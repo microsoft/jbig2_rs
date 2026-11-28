@@ -1,4 +1,7 @@
-use super::support::sample_bitmap;
+pub(super) use super::support::{
+    sample_bitmap, GENERIC_TEMPLATE_0, GENERIC_TEMPLATE_0_EXTENDED, GENERIC_TEMPLATE_1,
+    GENERIC_TEMPLATE_2, GENERIC_TEMPLATE_3,
+};
 use super::{
     GenericContextDescriptor, GenericRowContext, GenericSlot, GenericTemplate, TemplateOffset,
 };
@@ -32,109 +35,6 @@ pub(super) const fn generic_at(x: i32, y: i32, number: u8) -> GenericSlot {
     }
 }
 
-macro_rules! generic_slot_const {
-    ($x:expr, $y:expr) => {
-        GenericSlot {
-            nominal: TemplateOffset { x: $x, y: $y },
-            adaptive: None,
-        }
-    };
-}
-
-macro_rules! generic_at_const {
-    ($x:expr, $y:expr, $number:expr) => {
-        GenericSlot {
-            nominal: TemplateOffset { x: $x, y: $y },
-            adaptive: Some($number),
-        }
-    };
-}
-
-#[cfg_attr(verus_keep_ghost, verus_verify)]
-pub(super) const GENERIC_TEMPLATE_0: [GenericSlot; 16] = [
-    generic_at_const!(-2, -2, 4),
-    generic_slot_const!(-1, -2),
-    generic_slot_const!(0, -2),
-    generic_slot_const!(1, -2),
-    generic_at_const!(2, -2, 3),
-    generic_at_const!(-3, -1, 2),
-    generic_slot_const!(-2, -1),
-    generic_slot_const!(-1, -1),
-    generic_slot_const!(0, -1),
-    generic_slot_const!(1, -1),
-    generic_slot_const!(2, -1),
-    generic_at_const!(3, -1, 1),
-    generic_slot_const!(-4, 0),
-    generic_slot_const!(-3, 0),
-    generic_slot_const!(-2, 0),
-    generic_slot_const!(-1, 0),
-];
-
-#[cfg_attr(verus_keep_ghost, verus_verify)]
-pub(super) const GENERIC_TEMPLATE_0_EXTENDED: [GenericSlot; 16] = [
-    generic_at_const!(-2, -2, 11),
-    generic_at_const!(-1, -2, 4),
-    generic_at_const!(0, -2, 2),
-    generic_at_const!(1, -2, 5),
-    generic_at_const!(2, -2, 9),
-    generic_at_const!(-3, -1, 12),
-    generic_at_const!(-2, -1, 3),
-    generic_slot_const!(-1, -1),
-    generic_slot_const!(0, -1),
-    generic_slot_const!(1, -1),
-    generic_at_const!(2, -1, 6),
-    generic_at_const!(3, -1, 10),
-    generic_at_const!(-4, 0, 8),
-    generic_at_const!(-3, 0, 7),
-    generic_at_const!(-2, 0, 1),
-    generic_slot_const!(-1, 0),
-];
-
-#[cfg_attr(verus_keep_ghost, verus_verify)]
-pub(super) const GENERIC_TEMPLATE_1: [GenericSlot; 13] = [
-    generic_slot_const!(-1, -2),
-    generic_slot_const!(0, -2),
-    generic_slot_const!(1, -2),
-    generic_slot_const!(2, -2),
-    generic_slot_const!(-2, -1),
-    generic_slot_const!(-1, -1),
-    generic_slot_const!(0, -1),
-    generic_slot_const!(1, -1),
-    generic_slot_const!(2, -1),
-    generic_at_const!(3, -1, 1),
-    generic_slot_const!(-3, 0),
-    generic_slot_const!(-2, 0),
-    generic_slot_const!(-1, 0),
-];
-
-#[cfg_attr(verus_keep_ghost, verus_verify)]
-pub(super) const GENERIC_TEMPLATE_2: [GenericSlot; 10] = [
-    generic_slot_const!(-1, -2),
-    generic_slot_const!(0, -2),
-    generic_slot_const!(1, -2),
-    generic_slot_const!(-2, -1),
-    generic_slot_const!(-1, -1),
-    generic_slot_const!(0, -1),
-    generic_slot_const!(1, -1),
-    generic_at_const!(2, -1, 1),
-    generic_slot_const!(-2, 0),
-    generic_slot_const!(-1, 0),
-];
-
-#[cfg_attr(verus_keep_ghost, verus_verify)]
-pub(super) const GENERIC_TEMPLATE_3: [GenericSlot; 10] = [
-    generic_slot_const!(-3, -1),
-    generic_slot_const!(-2, -1),
-    generic_slot_const!(-1, -1),
-    generic_slot_const!(0, -1),
-    generic_slot_const!(1, -1),
-    generic_at_const!(2, -1, 1),
-    generic_slot_const!(-4, 0),
-    generic_slot_const!(-3, 0),
-    generic_slot_const!(-2, 0),
-    generic_slot_const!(-1, 0),
-];
-
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures out == if 1 <= number && number <= 12 { adaptive@[(number - 1) as int] } else { nominal },
 ))]
@@ -160,8 +60,13 @@ pub(super) fn generic_adaptive_offset(
     }
 }
 
-#[cfg_attr(verus_keep_ghost, verus_spec(
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::spec::bitmap::storage_valid(bitmap),
+    ensures out < match template {
+        GenericTemplate::Template0 => 65536usize,
+        GenericTemplate::Template1 => 8192usize,
+        GenericTemplate::Template2 | GenericTemplate::Template3 => 1024usize,
+    },
 ))]
 #[allow(clippy::bool_to_int_with_if)]
 pub(super) fn generic_context(
@@ -179,10 +84,13 @@ pub(super) fn generic_context(
     };
     let mut context = 0_usize;
     let mut index = 0_usize;
+    #[cfg(verus_keep_ghost)]
+    proof! { super::generic_region_shared::context_pow2_bounds(); }
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
             index <= count,
             count <= 16,
+            context < (1usize << index),
             count == match template {
                 GenericTemplate::Template0 => 16usize,
                 GenericTemplate::Template1 => 13usize,
@@ -208,14 +116,21 @@ pub(super) fn generic_context(
         } else {
             0
         };
+        #[cfg(verus_keep_ghost)]
+        proof! { super::generic_region_shared::context_shift_or_bound(context, index, bit); }
         context = (context << 1) | bit;
         index += 1;
     }
+    #[cfg(verus_keep_ghost)]
+    proof! { super::generic_region_shared::context_pow2_bounds(); }
     context
 }
 
 impl GenericContextDescriptor {
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures super::generic_region_spec::refinement::descriptor_matches_template(template, out),
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(super) fn new(
         template: GenericTemplate,
         extended: bool,
@@ -296,73 +211,108 @@ impl GenericContextDescriptor {
         }
     }
 
-    #[allow(clippy::similar_names)]
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
+    #[allow(clippy::similar_names, clippy::cast_lossless, clippy::too_many_lines)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures out < super::generic_region_spec::refinement::descriptor_context_limit(*self),
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(super) fn context(&self, bitmap: &Bitmap, x: u32, y: u32, history: usize) -> usize {
         match self {
             Self::NominalTemplate0 => {
                 let top = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 2, -2, 5);
                 let previous = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -3, 7);
-                (top << 11) | (previous << 4) | history & 0x0f
+                let out = (top << 11) | (previous << 4) | history & 0x0f;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(top, previous, history, 0, 0, 0, 0); }
+                out
             }
             Self::Template0(adaptive) => {
                 let top_fixed = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 2, -1, 3);
                 let previous_fixed = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -2, 5);
-                let a4 = usize::from(sample_cached(bitmap, x, y, adaptive[3]));
-                let a3 = usize::from(sample_cached(bitmap, x, y, adaptive[2]));
-                let a2 = usize::from(sample_cached(bitmap, x, y, adaptive[1]));
-                let a1 = usize::from(sample_cached(bitmap, x, y, adaptive[0]));
+                let a4 = sample_cached(bitmap, x, y, adaptive[3]) as usize;
+                let a3 = sample_cached(bitmap, x, y, adaptive[2]) as usize;
+                let a2 = sample_cached(bitmap, x, y, adaptive[1]) as usize;
+                let a1 = sample_cached(bitmap, x, y, adaptive[0]) as usize;
                 let mut context = (a4 << 3) | top_fixed;
                 context = (context << 1) | a3;
                 context = (context << 1) | a2;
                 context = (context << 5) | previous_fixed;
                 context = (context << 1) | a1;
-                (context << 4) | history & 0x0f
+                let out = (context << 4) | history & 0x0f;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(top_fixed, previous_fixed, history, a4, a3, a2, a1); }
+                out
             }
             Self::Template0Extended(offsets) => {
                 let mut context = 0_usize;
                 let mut index = 0_usize;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::context_pow2_bounds(); }
                 #[cfg_attr(verus_keep_ghost, verus_spec(
-                    invariant index <= offsets@.len(),
+                    invariant
+                        index <= offsets@.len(),
+                        context < (1usize << index),
                     decreases offsets@.len() - index,
                 ))]
                 while index < offsets.len() {
-                    context =
-                        (context << 1) | usize::from(sample_cached(bitmap, x, y, offsets[index]));
+                    let bit = sample_cached(bitmap, x, y, offsets[index]) as usize;
+                    #[cfg(verus_keep_ghost)]
+                    proof! { super::generic_region_shared::context_shift_or_bound(context, index, bit); }
+                    context = (context << 1) | bit;
                     index += 1;
                 }
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::context_pow2_bounds(); }
                 context
             }
             Self::NominalTemplate1 => {
                 let top = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 2, -1, 4);
                 let previous = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -2, 6);
-                (top << 9) | (previous << 3) | history & 0x07
+                let out = (top << 9) | (previous << 3) | history & 0x07;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(top, previous, history, 0, 0, 0, 0); }
+                out
             }
             Self::Template1(adaptive) => {
                 let top = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 2, -1, 4);
                 let previous = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -2, 5);
-                let adaptive = usize::from(sample_cached(bitmap, x, y, *adaptive));
-                (((top << 5) | previous) << 4) | (adaptive << 3) | history & 0x07
+                let adaptive = sample_cached(bitmap, x, y, *adaptive) as usize;
+                let out = (((top << 5) | previous) << 4) | (adaptive << 3) | history & 0x07;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(top, previous, history, 0, 0, 0, adaptive); }
+                out
             }
             Self::NominalTemplate2 => {
                 let top = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 2, -1, 3);
                 let previous = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -2, 5);
-                (top << 7) | (previous << 2) | history & 0x03
+                let out = (top << 7) | (previous << 2) | history & 0x03;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(top, previous, history, 0, 0, 0, 0); }
+                out
             }
             Self::Template2(adaptive) => {
                 let top = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 2, -1, 3);
                 let previous = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -2, 4);
-                let adaptive = usize::from(sample_cached(bitmap, x, y, *adaptive));
-                (((top << 4) | previous) << 3) | (adaptive << 2) | history & 0x03
+                let adaptive = sample_cached(bitmap, x, y, *adaptive) as usize;
+                let out = (((top << 4) | previous) << 3) | (adaptive << 2) | history & 0x03;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(top, previous, history, 0, 0, 0, adaptive); }
+                out
             }
             Self::NominalTemplate3 => {
                 let previous = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -3, 6);
-                (previous << 4) | history & 0x0f
+                let out = (previous << 4) | history & 0x0f;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(0, previous, history, 0, 0, 0, 0); }
+                out
             }
             Self::Template3(adaptive) => {
                 let previous = packed_row_bits(bitmap, i64::from(x), i64::from(y) - 1, -3, 5);
-                let adaptive = usize::from(sample_cached(bitmap, x, y, *adaptive));
-                (previous << 5) | (adaptive << 4) | history & 0x0f
+                let adaptive = sample_cached(bitmap, x, y, *adaptive) as usize;
+                let out = (previous << 5) | (adaptive << 4) | history & 0x0f;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::generic_descriptor_bounds(0, previous, history, 0, 0, 0, adaptive); }
+                out
             }
         }
     }
@@ -383,7 +333,10 @@ pub(super) fn queue_exhausted(remaining: &mut u8) -> bool {
 }
 
 impl GenericRowContext {
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures super::generic_region_spec::refinement::row_context_valid(out),
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(super) fn new(descriptor: GenericContextDescriptor, bitmap: &Bitmap, y: u32) -> Self {
         let y = i64::from(y);
         match descriptor {
@@ -424,7 +377,11 @@ impl GenericRowContext {
         }
     }
 
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures super::generic_region_spec::refinement::row_context_valid(*final(self)),
+    ))]
+    #[allow(clippy::too_many_lines)]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(super) fn context_and_advance(
         &mut self,
         bitmap: &Bitmap,
@@ -444,6 +401,8 @@ impl GenericRowContext {
                 remaining,
             } => {
                 let context = (*top << 11) | (*previous << 4) | history & 0x0f;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::context_mask_bounds(); }
                 *top = ((*top << 1) | usize::from(*top_queue & 0x80 != 0)) & 0x1f;
                 *previous = ((*previous << 1) | usize::from(*previous_queue & 0x80 != 0)) & 0x7f;
                 *top_queue <<= 1;
@@ -465,6 +424,8 @@ impl GenericRowContext {
                 remaining,
             } => {
                 let context = (*top << 9) | (*previous << 3) | history & 0x07;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::context_mask_bounds(); }
                 *top = ((*top << 1) | usize::from(*top_queue & 0x80 != 0)) & 0x0f;
                 *previous = ((*previous << 1) | usize::from(*previous_queue & 0x80 != 0)) & 0x3f;
                 *top_queue <<= 1;
@@ -486,6 +447,8 @@ impl GenericRowContext {
                 remaining,
             } => {
                 let context = (*top << 7) | (*previous << 2) | history & 0x03;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::context_mask_bounds(); }
                 *top = ((*top << 1) | usize::from(*top_queue & 0x80 != 0)) & 0x07;
                 *previous = ((*previous << 1) | usize::from(*previous_queue & 0x80 != 0)) & 0x1f;
                 *top_queue <<= 1;
@@ -504,6 +467,8 @@ impl GenericRowContext {
                 remaining,
             } => {
                 let context = (*previous << 4) | history & 0x0f;
+                #[cfg(verus_keep_ghost)]
+                proof! { super::generic_region_shared::context_mask_bounds(); }
                 *previous = ((*previous << 1) | usize::from(*previous_queue & 0x80 != 0)) & 0x3f;
                 *previous_queue <<= 1;
                 if queue_exhausted(remaining) {
@@ -516,9 +481,14 @@ impl GenericRowContext {
         }
     }
 
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        ensures super::generic_region_spec::refinement::row_context_valid(*final(self)),
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(super) fn advance(&mut self, bitmap: &Bitmap, x: u32) {
         let x = i64::from(x);
+        #[cfg(verus_keep_ghost)]
+        proof! { super::generic_region_shared::context_mask_bounds(); }
         match self {
             Self::Template0 {
                 top,
@@ -595,7 +565,12 @@ impl GenericRowContext {
     }
 }
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures ((x as int) + (offset.x as int) < 0
+        || (y as int) + (offset.y as int) < 0
+        || (x as int) + (offset.x as int) >= bitmap.width as int
+        || (y as int) + (offset.y as int) >= bitmap.height as int) ==> !out,
+))]
 pub(super) fn sample_cached(bitmap: &Bitmap, x: u32, y: u32, offset: TemplateOffset) -> bool {
     packed_pixel(
         bitmap,
@@ -712,11 +687,17 @@ pub(super) fn packed_row_byte(bitmap: &Bitmap, row_start: Option<usize>, x: i64)
 
 // Specialize fixed-width refinement neighborhoods at their call sites.
 #[allow(
+    clippy::cast_lossless,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::inline_always
+    clippy::inline_always,
+    clippy::too_many_lines
 )]
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures
+        (count == 0 || count > 8 || row < 0 || row >= bitmap.height as i64) ==> out == 0usize,
+        out < super::generic_region_spec::refinement::row_bits_limit(count),
+))]
 #[inline(always)]
 pub(super) fn packed_row_bits(
     bitmap: &Bitmap,
@@ -737,8 +718,13 @@ pub(super) fn packed_row_bits(
     if start < 0 || end > i64::from(bitmap.width) {
         let mut bits = 0_usize;
         let mut offset = 0_u8;
+        #[cfg(verus_keep_ghost)]
+        proof! { super::generic_region_shared::context_pow2_bounds(); }
         #[cfg_attr(verus_keep_ghost, verus_spec(
-            invariant offset <= count,
+            invariant
+                offset <= count,
+                count <= 8,
+                bits < (1usize << (offset as usize)),
             decreases count - offset,
         ))]
         while offset < count {
@@ -748,9 +734,14 @@ pub(super) fn packed_row_bits(
             let Some(shifted) = bits.checked_mul(2) else {
                 return 0;
             };
-            bits = shifted | usize::from(packed_pixel(bitmap, sample_x, row));
+            let bit = packed_pixel(bitmap, sample_x, row) as usize;
+            #[cfg(verus_keep_ghost)]
+            proof! { super::generic_region_shared::context_shift_or_bound(bits, offset as usize, bit); }
+            bits = shifted | bit;
             offset += 1;
         }
+        #[cfg(verus_keep_ghost)]
+        proof! { super::generic_region_shared::context_pow2_bounds(); }
         return bits;
     }
 
@@ -782,7 +773,11 @@ pub(super) fn packed_row_bits(
         return 0;
     };
     if total_bits <= 8 {
-        return (usize::from(first) >> (8 - total_bits)) & mask;
+        let shifted = usize::from(first) >> (8 - total_bits);
+        let out = shifted & mask;
+        #[cfg(verus_keep_ghost)]
+        proof! { super::generic_region_shared::context_mask_bounds(); }
+        return out;
     }
     let second = match index.checked_add(1) {
         Some(next) => match bitmap.data.get(next) {
@@ -795,5 +790,8 @@ pub(super) fn packed_row_bits(
     let Some(shift) = 16_usize.checked_sub(total_bits) else {
         return 0;
     };
-    (combined >> shift) & mask
+    let out = (combined >> shift) & mask;
+    #[cfg(verus_keep_ghost)]
+    proof! { super::generic_region_shared::context_mask_bounds(); }
+    out
 }

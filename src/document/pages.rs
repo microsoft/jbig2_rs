@@ -242,7 +242,25 @@ pub(super) fn finalize_pages(
     Ok(pages)
 }
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures out.is_ok() ==> forall|i: int| 0 <= i < segments@.len()
+        && segments@[i].header.page_association == page
+        && (segments@[i].header.segment_type == SegmentType::ImmediateTextRegion
+            || segments@[i].header.segment_type == SegmentType::ImmediateLosslessTextRegion
+            || segments@[i].header.segment_type == SegmentType::ImmediateHalftoneRegion
+            || segments@[i].header.segment_type == SegmentType::ImmediateLosslessHalftoneRegion
+            || segments@[i].header.segment_type == SegmentType::ImmediateGenericRegion
+            || segments@[i].header.segment_type == SegmentType::ImmediateLosslessGenericRegion
+            || segments@[i].header.segment_type == SegmentType::ImmediateGenericRefinementRegion
+            || segments@[i].header.segment_type == SegmentType::ImmediateLosslessGenericRefinementRegion
+            || segments@[i].header.segment_type == SegmentType::IntermediateTextRegion
+            || segments@[i].header.segment_type == SegmentType::IntermediateHalftoneRegion
+            || segments@[i].header.segment_type == SegmentType::IntermediateGenericRegion
+            || segments@[i].header.segment_type == SegmentType::IntermediateGenericRefinementRegion)
+        ==> exists|j: int| i < j < segments@.len()
+            && segments@[j].header.page_association == page
+            && segments@[j].header.segment_type == SegmentType::EndOfStripe,
+))]
 pub(super) fn validate_implicit_stripes(
     segments: &[ParsedSegment<'_>],
     page: u32,
@@ -253,7 +271,25 @@ pub(super) fn validate_implicit_stripes(
     let mut bottom = 0_u64;
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant index <= segments@.len(),
+        invariant
+            index <= segments@.len(),
+            !region_since_stripe ==> forall|i: int| 0 <= i < index
+                && segments@[i].header.page_association == page
+                && (segments@[i].header.segment_type == SegmentType::ImmediateTextRegion
+                    || segments@[i].header.segment_type == SegmentType::ImmediateLosslessTextRegion
+                    || segments@[i].header.segment_type == SegmentType::ImmediateHalftoneRegion
+                    || segments@[i].header.segment_type == SegmentType::ImmediateLosslessHalftoneRegion
+                    || segments@[i].header.segment_type == SegmentType::ImmediateGenericRegion
+                    || segments@[i].header.segment_type == SegmentType::ImmediateLosslessGenericRegion
+                    || segments@[i].header.segment_type == SegmentType::ImmediateGenericRefinementRegion
+                    || segments@[i].header.segment_type == SegmentType::ImmediateLosslessGenericRefinementRegion
+                    || segments@[i].header.segment_type == SegmentType::IntermediateTextRegion
+                    || segments@[i].header.segment_type == SegmentType::IntermediateHalftoneRegion
+                    || segments@[i].header.segment_type == SegmentType::IntermediateGenericRegion
+                    || segments@[i].header.segment_type == SegmentType::IntermediateGenericRefinementRegion)
+                ==> exists|j: int| i < j < index
+                    && segments@[j].header.page_association == page
+                    && segments@[j].header.segment_type == SegmentType::EndOfStripe,
         decreases segments@.len() - index,
     ))]
     while index < segments.len() {

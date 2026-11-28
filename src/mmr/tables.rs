@@ -14,10 +14,13 @@ pub(super) const WHITE_RUN_INDEX: [u8; RUN_INDEX_SIZE] = build_run_index(false);
 pub(super) const BLACK_RUN_INDEX: [u8; RUN_INDEX_SIZE] = build_run_index(true);
 
 #[cfg_attr(verus_keep_ghost, verus_spec(res =>
-    ensures forall|i: int| 0 <= i < RUN_INDEX_SIZE
-        && (code.length > 13 || code.bits > 255
-            || i != code.length as int * 256 + code.bits as int)
-        ==> res@[i] == out@[i],
+    ensures
+        forall|i: int| 0 <= i < RUN_INDEX_SIZE
+            && (code.length > 13 || code.bits > 255
+                || i != code.length as int * 256 + code.bits as int)
+            ==> res@[i] == out@[i],
+        ((forall|i: int| 0 <= i < RUN_INDEX_SIZE ==> out@[i] <= 104u8) && ordinal < 104)
+            ==> forall|i: int| 0 <= i < RUN_INDEX_SIZE ==> res@[i] <= 104u8,
 ))]
 #[allow(clippy::cast_lossless, clippy::cast_possible_truncation)]
 const fn index_run_code(
@@ -39,7 +42,9 @@ const fn index_run_code(
 // Length and significant bits form the key. Entries are canonical-table
 // ordinals plus one; zero means absent, and dispatch validates the original key.
 // Unroll table ordinals so CTFE never executes ghost loop/decreases markers.
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures forall|k: int| 0 <= k < RUN_INDEX_SIZE ==> out@[k] <= 104u8,
+))]
 pub(super) const fn build_run_index(black: bool) -> [u8; RUN_INDEX_SIZE] {
     let terminating = if black {
         &BLACK_TERMINATING

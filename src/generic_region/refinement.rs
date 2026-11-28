@@ -539,7 +539,14 @@ impl RefinementContextDescriptor {
         }
     }
 
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
+    #[allow(clippy::cast_lossless)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures out < match self {
+            Self::Template1 => 1024usize,
+            Self::NominalTemplate0 | Self::Template0 { .. } => 8192usize,
+        },
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(super) fn context(
         self,
         target: &Bitmap,
@@ -563,19 +570,28 @@ impl RefinementContextDescriptor {
                 let mut context = (target_previous << 1) | history & 1;
                 context = (context << 3) | reference_previous;
                 context = (context << 3) | reference_current;
-                (context << 3) | reference_next
+                let out = (context << 3) | reference_next;
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    assert((((((((target_previous << 1usize) | (history & 1usize)) << 3usize)
+                        | reference_previous) << 3usize) | reference_current) << 3usize | reference_next)
+                        < 8192usize) by (bit_vector)
+                        requires target_previous < 8usize, reference_previous < 8usize,
+                            reference_current < 8usize, reference_next < 8usize;
+                }
+                out
             }
             Self::Template0 {
                 target: target_adaptive,
                 reference: reference_adaptive,
             } => {
-                let target_a = usize::from(sample_cached(target, x, y, target_adaptive));
+                let target_a = sample_cached(target, x, y, target_adaptive) as usize;
                 let target_previous = packed_row_bits(target, i64::from(x), i64::from(y) - 1, 0, 2);
-                let reference_a = usize::from(packed_pixel(
+                let reference_a = packed_pixel(
                     reference,
                     reference_x + i64::from(reference_adaptive.x),
                     reference_y + i64::from(reference_adaptive.y),
-                ));
+                ) as usize;
                 let reference_previous =
                     packed_row_bits(reference, reference_x, reference_y - 1, 0, 2);
                 let reference_current = packed_row_bits(reference, reference_x, reference_y, -1, 3);
@@ -586,25 +602,48 @@ impl RefinementContextDescriptor {
                 context = (context << 1) | reference_a;
                 context = (context << 2) | reference_previous;
                 context = (context << 3) | reference_current;
-                (context << 3) | reference_next
+                let out = (context << 3) | reference_next;
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    assert((((((((((((target_a << 2usize) | target_previous) << 1usize) | (history & 1usize))
+                        << 1usize) | reference_a) << 2usize) | reference_previous) << 3usize)
+                        | reference_current) << 3usize | reference_next) < 8192usize) by (bit_vector)
+                        requires target_a <= 1usize, target_previous < 4usize,
+                            reference_a <= 1usize, reference_previous < 4usize,
+                            reference_current < 8usize, reference_next < 8usize;
+                }
+                out
             }
             Self::Template1 => {
                 let target_previous =
                     packed_row_bits(target, i64::from(x), i64::from(y) - 1, -1, 3);
                 let reference_previous =
-                    usize::from(packed_pixel(reference, reference_x, reference_y - 1));
+                    packed_pixel(reference, reference_x, reference_y - 1) as usize;
                 let reference_current = packed_row_bits(reference, reference_x, reference_y, -1, 3);
                 let reference_next = packed_row_bits(reference, reference_x, reference_y + 1, 0, 2);
                 let mut context = (target_previous << 1) | history & 1;
                 context = (context << 1) | reference_previous;
                 context = (context << 3) | reference_current;
-                (context << 2) | reference_next
+                let out = (context << 2) | reference_next;
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    assert((((((((target_previous << 1usize) | (history & 1usize)) << 1usize)
+                        | reference_previous) << 3usize) | reference_current) << 2usize | reference_next)
+                        < 1024usize) by (bit_vector)
+                        requires target_previous < 8usize, reference_previous <= 1usize,
+                            reference_current < 8usize, reference_next < 4usize;
+                }
+                out
             }
         }
     }
 }
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures ((y as i64 - parameters.reference_dy as i64) + 1 < 0
+        || (y as i64 - parameters.reference_dy as i64) - 1 >= reference.height as i64)
+        ==> out == Some(false),
+))]
 pub(super) fn refinement_prediction_cached(
     reference: &Bitmap,
     x: u32,
@@ -616,6 +655,10 @@ pub(super) fn refinement_prediction_cached(
     let neighbourhood = (packed_row_bits(reference, reference_x, reference_y - 1, -1, 3) << 6)
         | (packed_row_bits(reference, reference_x, reference_y, -1, 3) << 3)
         | packed_row_bits(reference, reference_x, reference_y + 1, -1, 3);
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        assert(((0usize << 6usize) | (0usize << 3usize) | 0usize) == 0usize) by (bit_vector);
+    }
     match neighbourhood {
         0 => Some(false),
         0x01ff => Some(true),

@@ -147,8 +147,23 @@ pub(super) fn decode_global_resources(
     Ok(resources)
 }
 
+#[cfg(verus_keep_ghost)]
+macro_rules! decode_collector_loop_invariant {
+    (true, $cur:expr, $orig:expr) => {
+        decode_spec::collector_pages($cur).len() >= decode_spec::collector_pages(old($orig)).len()
+            && decode_spec::collector_memory_limit($cur)
+                == decode_spec::collector_memory_limit(old($orig))
+            && decode_spec::collector_decoded_limit($cur)
+                == decode_spec::collector_decoded_limit(old($orig))
+    };
+    (false, $cur:expr, $orig:expr) => {
+        true
+    };
+}
+
 macro_rules! decode_segments_body {
     (
+        @generic,
         $segments:expr,
         $info:expr,
         $initial_work:expr,
@@ -162,6 +177,38 @@ macro_rules! decode_segments_body {
         $text_recoveries:expr,
         $write_page:path
     ) => {{
+        let sink = $sink;
+        decode_segments_body!(
+            $segments,
+            $info,
+            $initial_work,
+            $initial_retained_bytes,
+            $limits,
+            $mmr_scratch,
+            $initial_resources,
+            sink,
+            $embedded,
+            $recoveries,
+            $text_recoveries,
+            $write_page,
+            false
+        )
+    }};
+    (
+        $segments:expr,
+        $info:expr,
+        $initial_work:expr,
+        $initial_retained_bytes:expr,
+        $limits:expr,
+        $mmr_scratch:expr,
+        $initial_resources:expr,
+        $sink:expr,
+        $embedded:expr,
+        $recoveries:expr,
+        $text_recoveries:expr,
+        $write_page:path,
+        $is_collector:tt
+    ) => {{
         let segments = $segments;
         let info = $info;
         let initial_work = $initial_work;
@@ -169,7 +216,6 @@ macro_rules! decode_segments_body {
         let limits = $limits;
         let mmr_scratch = $mmr_scratch;
         let initial_resources = $initial_resources;
-        let sink = $sink;
         let implicit_ends = crate::document::standalone::has_missing_end($recoveries);
         let (pattern_count, symbol_count, table_count, buffer_count) =
             count_resource_segments(segments);
@@ -295,6 +341,7 @@ macro_rules! decode_segments_body {
                                         decode_spec::region_buffers_valid(&buffers),
                                         decode_spec::pattern_store_valid(&patterns),
                                         decode_spec::symbol_store_valid(&symbols),
+                                        decode_collector_loop_invariant!($is_collector, $sink, $sink),
                                     decreases segments@.len() - segment_position,
                                 ))]
         while segment_position < segments.len() {
@@ -322,7 +369,7 @@ macro_rules! decode_segments_body {
                         }
                         let (number, page) = pages.remove(0);
                         retained.release(bitmap_byte_len(&page.bitmap)?)?;
-                        $write_page(sink, Page { number, bitmap: page.bitmap })?;
+                        $write_page($sink, Page { number, bitmap: page.bitmap })?;
                     }
                     let ParsedData::Page(page_data) = segment.data else {
                         return Err(MalformedError::InvalidPageState(
@@ -455,7 +502,7 @@ macro_rules! decode_segments_body {
                     }
                     retained.release(bitmap_byte_len(&page.bitmap)?)?;
                     $write_page(
-                        sink,
+                        $sink,
                         Page {
                             number,
                             bitmap: page.bitmap,
@@ -498,7 +545,7 @@ macro_rules! decode_segments_body {
             // Parsing has validated the complete embedded stream and final page.
             let (number, page) = pages.remove(0);
             retained.release(bitmap_byte_len(&page.bitmap)?)?;
-            $write_page(sink, Page { number, bitmap: page.bitmap })?;
+            $write_page($sink, Page { number, bitmap: page.bitmap })?;
         }
         Ok(())
     }};
@@ -510,6 +557,13 @@ macro_rules! decode_segments_body {
         Some(resources) => decode_spec::initial_resources_valid(&resources),
         None => true,
     },
+    ensures
+        decode_spec::collector_pages(final(sink)).len()
+            >= decode_spec::collector_pages(old(sink)).len(),
+        decode_spec::collector_memory_limit(final(sink))
+            == decode_spec::collector_memory_limit(old(sink)),
+        decode_spec::collector_decoded_limit(final(sink))
+            == decode_spec::collector_decoded_limit(old(sink)),
 ))]
 pub(super) fn decode_segments_collected(
     segments: &[ParsedSegment<'_>],
@@ -534,7 +588,8 @@ pub(super) fn decode_segments_collected(
         embedded,
         &[],
         None::<&mut Vec<crate::Recovery>>,
-        PageCollector::push_page
+        PageCollector::push_page,
+        true
     )
 }
 
@@ -550,6 +605,7 @@ pub(super) fn decode_segments<S: PageSink>(
     sink: &mut S,
 ) -> Result<(), DecodeError> {
     decode_segments_body!(
+        @generic,
         segments,
         info,
         initial_work,
@@ -566,7 +622,15 @@ pub(super) fn decode_segments<S: PageSink>(
 }
 
 #[allow(clippy::too_many_arguments)]
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures
+        decode_spec::collector_pages(final(sink)).len()
+            >= decode_spec::collector_pages(old(sink)).len(),
+        decode_spec::collector_memory_limit(final(sink))
+            == decode_spec::collector_memory_limit(old(sink)),
+        decode_spec::collector_decoded_limit(final(sink))
+            == decode_spec::collector_decoded_limit(old(sink)),
+))]
 pub(super) fn decode_segments_compatible_collected(
     segments: &[ParsedSegment<'_>],
     info: &DocumentInfo,
@@ -588,6 +652,7 @@ pub(super) fn decode_segments_compatible_collected(
         true,
         &*recoveries,
         Some(&mut *recoveries),
-        PageCollector::push_page
+        PageCollector::push_page,
+        true
     )
 }

@@ -138,4 +138,92 @@ pub(crate) open spec fn refinement_predicted_pixel(
     }
 }
 
+// Model navigation: spec::descriptor_matches_template [proof-support]
+// Purpose: Generic context descriptor variant matches the selected template.
+// Mapping: no registered requirement/locator mapping.
+// Fidelity: unresolved; no independent normative approval.
+pub(in crate::generic_region) open spec fn descriptor_matches_template(
+    template: crate::generic_region::GenericTemplate,
+    descriptor: crate::generic_region::GenericContextDescriptor,
+) -> bool {
+    match template {
+        crate::generic_region::GenericTemplate::Template0 => match descriptor {
+            crate::generic_region::GenericContextDescriptor::NominalTemplate0
+            | crate::generic_region::GenericContextDescriptor::Template0(_)
+            | crate::generic_region::GenericContextDescriptor::Template0Extended(_) => true,
+            _ => false,
+        },
+        crate::generic_region::GenericTemplate::Template1 => match descriptor {
+            crate::generic_region::GenericContextDescriptor::NominalTemplate1
+            | crate::generic_region::GenericContextDescriptor::Template1(_) => true,
+            _ => false,
+        },
+        crate::generic_region::GenericTemplate::Template2 => match descriptor {
+            crate::generic_region::GenericContextDescriptor::NominalTemplate2
+            | crate::generic_region::GenericContextDescriptor::Template2(_) => true,
+            _ => false,
+        },
+        crate::generic_region::GenericTemplate::Template3 => match descriptor {
+            crate::generic_region::GenericContextDescriptor::NominalTemplate3
+            | crate::generic_region::GenericContextDescriptor::Template3(_) => true,
+            _ => false,
+        },
+    }
+}
+
+// Model navigation: spec::descriptor_context_limit [proof-support]
+// Purpose: Context bank size bound for a generic context descriptor.
+// Mapping: no registered requirement/locator mapping.
+// Fidelity: unresolved; no independent normative approval.
+pub(in crate::generic_region) open spec fn descriptor_context_limit(
+    descriptor: crate::generic_region::GenericContextDescriptor,
+) -> usize {
+    match descriptor {
+        crate::generic_region::GenericContextDescriptor::NominalTemplate0
+        | crate::generic_region::GenericContextDescriptor::Template0(_)
+        | crate::generic_region::GenericContextDescriptor::Template0Extended(_) => 65536usize,
+        crate::generic_region::GenericContextDescriptor::NominalTemplate1
+        | crate::generic_region::GenericContextDescriptor::Template1(_) => 8192usize,
+        _ => 1024usize,
+    }
+}
+
+// Model navigation: spec::row_context_valid [representation-invariant]
+// Purpose: Bit-window range bounds on streaming GenericRowContext states.
+// Mapping: no registered requirement/locator mapping.
+// Fidelity: unresolved; no independent normative approval.
+pub(in crate::generic_region) open spec fn row_context_valid(
+    ctx: crate::generic_region::GenericRowContext,
+) -> bool {
+    match ctx {
+        crate::generic_region::GenericRowContext::Template0 { top, previous, .. } =>
+            top < 32 && previous < 128,
+        crate::generic_region::GenericRowContext::Template1 { top, previous, .. } =>
+            top < 16 && previous < 64,
+        crate::generic_region::GenericRowContext::Template2 { top, previous, .. } =>
+            top < 8 && previous < 32,
+        crate::generic_region::GenericRowContext::Template3 { previous, .. } =>
+            previous < 64,
+        crate::generic_region::GenericRowContext::Adaptive(_) => true,
+    }
+}
+
+// Model navigation: spec::row_bits_limit [proof-support]
+// Purpose: Upper bound on count-bit packed row extracts (0..=8 bits).
+// Mapping: no registered requirement/locator mapping.
+// Fidelity: unresolved; no independent normative approval.
+pub(crate) open spec fn row_bits_limit(count: u8) -> usize {
+    match count {
+        1 => 2usize,
+        2 => 4usize,
+        3 => 8usize,
+        4 => 16usize,
+        5 => 32usize,
+        6 => 64usize,
+        7 => 128usize,
+        8 => 256usize,
+        _ => 1usize,
+    }
+}
+
 }
