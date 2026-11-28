@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "f67ecce18a803161f6ad57bd1dad01a65ef8e41ca9613da1a7b8fe45350cabb0",
+    "project_source_sha256": "40d3ad23c4638b8412e26c6a4b9109a6bea58567c92ea267deba00c432505508",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -1747,6 +1747,26 @@
         "classification": "project-result-model",
         "justification": "Symbol dictionary height-class width/total-width recurrences and open-class guards, plus clipped text symbol composition overlap work accounting and empty-overlap frame.",
         "ambiguity": ""
+      },
+      {
+        "file": "specs/generic_region/refinement.rs",
+        "members": [
+          "spec::descriptor_context_limit",
+          "spec::descriptor_matches_template",
+          "spec::row_bits_limit"
+        ],
+        "classification": "proof-support",
+        "justification": "Template-to-descriptor variant matching, context bank size limits and packed row-bit extract bounds.",
+        "ambiguity": ""
+      },
+      {
+        "file": "specs/generic_region/refinement.rs",
+        "members": [
+          "spec::row_context_valid"
+        ],
+        "classification": "representation-invariant",
+        "justification": "Bit-window range bounds on streaming GenericRowContext states.",
+        "ambiguity": ""
       }
     ]
   },
@@ -2412,9 +2432,9 @@
     "specs/document/results.rs": "85542554b59fb2bd8f2a03d6e8d5843104eafc739567d380185edce5f8ef8cc2",
     "specs/document/scope.rs": "6e6f38f6d401b652cbd63cef51df870439163bb6e8353e0ef0223ef09da1de6e",
     "specs/file_header.rs": "d7bfe82359473ce879ac27879ccdac8130a401bacb8a9fd69fe1b3571e86d599",
-    "specs/generic_region.rs": "f943dc2ca526c8c6eea70d4137aace7322449f6963320365bd1b4314198d5ad9",
+    "specs/generic_region.rs": "f2078df9e7d45699171f909767cde7004d22c52246fb6a7049bc5e9e1a4f563d",
     "specs/generic_region/framing.rs": "23db47cf183d7f2c490db16611119d5fe1e485b4800cb6af9904516032c6ccea",
-    "specs/generic_region/refinement.rs": "d92b3690c1883cf6e383f15e093966b4e83e72d78ac88230d4d834c338bc4270",
+    "specs/generic_region/refinement.rs": "e30358e6be299b87c865e1bf033bb31f6469b99e247ef8bc63958a1e1ef63cc4",
     "specs/halftone.rs": "7e29211db03fd266e0b3aa9f042100e85032cf727a6551aadfd267509288d16b",
     "specs/huffman.rs": "599ccf5cb555006962434d18bbb6dad8021d72bb3fed223be40c6705ed46a6cb",
     "specs/huffman/encoded.rs": "7387ed85b522e6e96e03c12902fe8dc0383baf847511750fb9b51985ff39b07a",
@@ -2442,7 +2462,7 @@
     "src/bitmap/storage.rs": "8f6ce10586869f2b0ec85214156dcd6ead236b88f7465f107f54df90698524e4",
     "src/bitmap/tests/composition.rs": "6e1643c277251306450aa427f99a143a82be3e1d32cb81ef037d6b527c92a9ba",
     "src/bitmap/tests/layout_and_access.rs": "794454828d33bf94749c93ec3091be8d216a05375088d42e68aafe44effad84a",
-    "src/decode.rs": "4cba8777cc9bd7c8275cbd201fe0db07bb71a7b920bca16523e2c4e664b8ec07",
+    "src/decode.rs": "ca55845eed6e436994f8356f88277b8d0e65228bcc5203122153097aaf0923d5",
     "src/decode/api.rs": "49d45b828fd56924b7176ac54283e1fadc70f93bec1d45945095db975ee6082c",
     "src/decode/dispatch/references.rs": "e116f97db975f999375a27a94e13508eee44384b4c62d4bd1a071043b70dd44b",
     "src/decode/rendering.rs": "2c2fb10afbd6758390880f6bf68cee91fbcf7fcf455179ebeb362da9c0d71e13",
@@ -2451,7 +2471,7 @@
     "src/decode/tests/direct_and_reuse.rs": "d46a5cbd0ee0791141d8b6115f090faa7a0315dc51437dcfb643dce6b58e116c",
     "src/decode/tests/symbol_resources.rs": "8b1f5260bcf7b6d300895b700ecbb10748742d0d124a563872710938fba26256",
     "src/document.rs": "e9ac0a112e6e6b195c7c7a22af5f3da1e685a5f19380109ea906770dd7aca6a5",
-    "src/document/pages.rs": "8d04c87cd65d98523cc4a116ea0a9f18c38992d542250fd6d4f902628149eb0e",
+    "src/document/pages.rs": "071628491754cf70897f774bcea07f457f3a20103208a972534f3a5427b47336",
     "src/document/parsing.rs": "41056c45213a2886feaff0cd2781c9df514296527bd9afd32137a5ea1e28244d",
     "src/document/references.rs": "8b8e45356e4cb4eb97cceb3e2d5be445d984a008ba18ed0f1d06f15d9db0f217",
     "src/document/tests.rs": "83c40558470af241ab9be812667f186de6b6dbffed8f3c8f03f5d5ab20923063",
@@ -2462,9 +2482,9 @@
     "src/generic_region/contexts.rs": "151952854c5bec7722a870504b3fa4cb1d99a40733a8a7ae1b546af9f0668ccf",
     "src/generic_region/generic.rs": "82be4cab40efea3040e40feefd022d03fd03c323e5d24306995cb52c17fc8836",
     "src/generic_region/headers.rs": "caf8b61b2d425bc26e3284458150fa8a4e6665be91cd1b39fe177816446d6e78",
-    "src/generic_region/refinement.rs": "64eb30909de1975bf15c01ee283383d914e68bb9ce4144e62af64eec2f108dc2",
+    "src/generic_region/refinement.rs": "345db9272ee81bf6a79d41e9ee95079a9b62ff9773fa4639377fd578a7e39e84",
     "src/generic_region/segments.rs": "a1b5f93875d0b4d5e1e6a59c3ae68737561433f04e195a9b53d5ffe6cdbc30e5",
-    "src/generic_region/support.rs": "c2c6ee8c0b02ac5cd512c5c65e89a4f623e22593510249d30f82741a0fa0e6a2",
+    "src/generic_region/support.rs": "8f1a7ce404b97738b8c127256b26ef4191cc0ee6f73e7c9f3dcd0fc00bc6ffe2",
     "src/generic_region/tests/diagnostics.rs": "e9da25dc92483a7dbf4064643a245784c0aaa67ebb4ee15c0186351bfbbd3161",
     "src/generic_region/tests/headers_and_prediction.rs": "4dcb5015504f8a05453f8aef00a5e7129ddf84632b1585bb1a2b9faff691f8c0",
     "src/generic_region/tests/raster_parity.rs": "c1c98c7941a717d947524632fb103f3188fc0b417af2692a037775546c31250b",

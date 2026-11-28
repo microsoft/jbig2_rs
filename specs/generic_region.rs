@@ -13,7 +13,7 @@ pub(crate) use framing::{
 };
 
 #[path = "generic_region/refinement.rs"]
-mod refinement;
+pub(crate) mod refinement;
 pub(crate) use refinement::{
     bitmap_pixel_at, refinement_adaptive_fields, refinement_adaptive_selected,
     refinement_predicted_pixel, refinement_reference_pixel, signed_offset_value,

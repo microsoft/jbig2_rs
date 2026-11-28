@@ -1,9 +1,112 @@
 #[cfg(verus_keep_ghost)]
 use super::generic_region_spec;
-use super::{GenericRegionError, TemplateOffset};
+use super::{GenericRegionError, GenericSlot, TemplateOffset};
 use crate::{Bitmap, DecodeError, LimitExceeded, LimitKind, Limits, MalformedError};
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
+
+macro_rules! generic_slot_const {
+    ($x:expr, $y:expr) => {
+        GenericSlot {
+            nominal: TemplateOffset { x: $x, y: $y },
+            adaptive: None,
+        }
+    };
+}
+
+macro_rules! generic_at_const {
+    ($x:expr, $y:expr, $number:expr) => {
+        GenericSlot {
+            nominal: TemplateOffset { x: $x, y: $y },
+            adaptive: Some($number),
+        }
+    };
+}
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) const GENERIC_TEMPLATE_0: [GenericSlot; 16] = [
+    generic_at_const!(-2, -2, 4),
+    generic_slot_const!(-1, -2),
+    generic_slot_const!(0, -2),
+    generic_slot_const!(1, -2),
+    generic_at_const!(2, -2, 3),
+    generic_at_const!(-3, -1, 2),
+    generic_slot_const!(-2, -1),
+    generic_slot_const!(-1, -1),
+    generic_slot_const!(0, -1),
+    generic_slot_const!(1, -1),
+    generic_slot_const!(2, -1),
+    generic_at_const!(3, -1, 1),
+    generic_slot_const!(-4, 0),
+    generic_slot_const!(-3, 0),
+    generic_slot_const!(-2, 0),
+    generic_slot_const!(-1, 0),
+];
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) const GENERIC_TEMPLATE_0_EXTENDED: [GenericSlot; 16] = [
+    generic_at_const!(-2, -2, 11),
+    generic_at_const!(-1, -2, 4),
+    generic_at_const!(0, -2, 2),
+    generic_at_const!(1, -2, 5),
+    generic_at_const!(2, -2, 9),
+    generic_at_const!(-3, -1, 12),
+    generic_at_const!(-2, -1, 3),
+    generic_slot_const!(-1, -1),
+    generic_slot_const!(0, -1),
+    generic_slot_const!(1, -1),
+    generic_at_const!(2, -1, 6),
+    generic_at_const!(3, -1, 10),
+    generic_at_const!(-4, 0, 8),
+    generic_at_const!(-3, 0, 7),
+    generic_at_const!(-2, 0, 1),
+    generic_slot_const!(-1, 0),
+];
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) const GENERIC_TEMPLATE_1: [GenericSlot; 13] = [
+    generic_slot_const!(-1, -2),
+    generic_slot_const!(0, -2),
+    generic_slot_const!(1, -2),
+    generic_slot_const!(2, -2),
+    generic_slot_const!(-2, -1),
+    generic_slot_const!(-1, -1),
+    generic_slot_const!(0, -1),
+    generic_slot_const!(1, -1),
+    generic_slot_const!(2, -1),
+    generic_at_const!(3, -1, 1),
+    generic_slot_const!(-3, 0),
+    generic_slot_const!(-2, 0),
+    generic_slot_const!(-1, 0),
+];
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) const GENERIC_TEMPLATE_2: [GenericSlot; 10] = [
+    generic_slot_const!(-1, -2),
+    generic_slot_const!(0, -2),
+    generic_slot_const!(1, -2),
+    generic_slot_const!(-2, -1),
+    generic_slot_const!(-1, -1),
+    generic_slot_const!(0, -1),
+    generic_slot_const!(1, -1),
+    generic_at_const!(2, -1, 1),
+    generic_slot_const!(-2, 0),
+    generic_slot_const!(-1, 0),
+];
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) const GENERIC_TEMPLATE_3: [GenericSlot; 10] = [
+    generic_slot_const!(-3, -1),
+    generic_slot_const!(-2, -1),
+    generic_slot_const!(-1, -1),
+    generic_slot_const!(0, -1),
+    generic_slot_const!(1, -1),
+    generic_at_const!(2, -1, 1),
+    generic_slot_const!(-4, 0),
+    generic_slot_const!(-3, 0),
+    generic_slot_const!(-2, 0),
+    generic_slot_const!(-1, 0),
+];
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures out == match index {

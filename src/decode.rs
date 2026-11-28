@@ -298,6 +298,12 @@ impl PageCollector {
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures decode_spec::collector_result(old(self), final(self), page, out),
+            decode_spec::collector_pages(final(self)).len()
+                >= decode_spec::collector_pages(old(self)).len(),
+            decode_spec::collector_memory_limit(final(self))
+                == decode_spec::collector_memory_limit(old(self)),
+            decode_spec::collector_decoded_limit(final(self))
+                == decode_spec::collector_decoded_limit(old(self)),
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     fn collect_page(&mut self, page: Page) -> Result<(), DecodeError> {
@@ -358,6 +364,12 @@ impl PageCollector {
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures decode_spec::collector_result(old(self), final(self), page, out),
+            decode_spec::collector_pages(final(self)).len()
+                >= decode_spec::collector_pages(old(self)).len(),
+            decode_spec::collector_memory_limit(final(self))
+                == decode_spec::collector_memory_limit(old(self)),
+            decode_spec::collector_decoded_limit(final(self))
+                == decode_spec::collector_decoded_limit(old(self)),
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     fn push_page(&mut self, page: Page) -> Result<(), DecodeError> {
