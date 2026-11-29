@@ -87,10 +87,9 @@ pub(super) fn dictionary_context_source(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::symbol_store_valid(old(symbols)),
-    ensures match out {
-        Ok(()) => decode_spec::symbol_store_valid(final(symbols)),
-        Err(_) => true,
-    },
+    ensures
+        out.is_ok() ==> decode_spec::symbol_store_valid(final(symbols)),
+        decode_spec::resource_store_dispatch(old(symbols)@, final(symbols)@, *old(retained), *final(retained), *old(work), *final(work), segment.header.number, out),
 ))]
 pub(super) fn decode_symbol_dictionary_segment(
     segment: &ParsedSegment<'_>,
@@ -148,7 +147,9 @@ pub(super) fn decode_symbol_dictionary_segment(
     let mut symbol_work = 0_u64;
     let mut work_index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant work_index <= output.exported_symbols@.len(),
+        invariant
+            work_index <= output.exported_symbols@.len(),
+            forall|i: int| 0 <= i < old(symbols)@.len() ==> old(symbols)@[i].0 != segment.header.number,
         decreases output.exported_symbols@.len() - work_index,
     ))]
     while work_index < output.exported_symbols.len() {
@@ -174,16 +175,9 @@ pub(super) fn decode_symbol_dictionary_segment(
 
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::runtime_pages_valid(old(pages)),
-        decode_spec::region_buffers_valid(old(buffers)),
-        decode_spec::symbol_store_valid(symbols),
-    ensures match out {
-        Ok(()) =>
-            decode_spec::runtime_pages_valid(final(pages))
-                && decode_spec::region_buffers_valid(final(buffers)),
-        Err(_) => true,
-    },
+    requires decode_spec::runtime_pages_valid(old(pages)), decode_spec::region_buffers_valid(old(buffers)), decode_spec::symbol_store_valid(symbols),
+    ensures out.is_ok() ==> decode_spec::runtime_pages_valid(final(pages)) && decode_spec::region_buffers_valid(final(buffers))
+        && decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateTextRegion),
 ))]
 pub(super) fn decode_text_segment(
     segment: &ParsedSegment<'_>,
@@ -239,7 +233,10 @@ pub(super) fn decode_text_segment(
         .checked_mul(u64::from(output.region.height))
         .ok_or(MalformedError::IntegerOverflow)?;
     work.charge(region_work, limits)?;
-    if segment.header.segment_type == SegmentType::IntermediateTextRegion {
+    if matches!(
+        segment.header.segment_type,
+        SegmentType::IntermediateTextRegion
+    ) {
         require_auxiliary_page(segment, pages)?;
         insert_buffer(
             buffers,
@@ -249,6 +246,11 @@ pub(super) fn decode_text_segment(
             retained,
             limits,
         )?;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(decode_spec::buffer_insertion_result);
+            assert(buffers@.len() == old(buffers)@.len() + 1 && buffers@.last().0 == segment.header.number);
+        }
     } else {
         compose_immediate(
             segment,
@@ -266,7 +268,9 @@ pub(super) fn decode_text_segment(
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::runtime_pages_valid(pages),
     ensures match out {
-        Some(index) => index < pages@.len(),
+        Some(index) => index < pages@.len()
+            && pages@[index as int].0 == segment.header.page_association
+            && segment.header.segment_type != SegmentType::IntermediateGenericRegion,
         None => true,
     },
 ))]
@@ -317,9 +321,15 @@ pub(super) fn direct_generic_page_index(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        crate::spec::bitmap::storage_valid(&old(page).bitmap),
-    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(&final(page).bitmap),
+    requires crate::spec::bitmap::storage_valid(&old(page).bitmap),
+    ensures match out {
+        Ok(applied) => crate::spec::bitmap::storage_valid(&final(page).bitmap)
+            && final(page).bitmap.width == old(page).bitmap.width
+            && final(page).bitmap.height == old(page).bitmap.height
+            && (!applied ==> *final(page) == *old(page) && *final(work) == *old(work))
+            && (applied ==> !final(page).pristine && decode_spec::work_used(final(work)) >= decode_spec::work_used(old(work))),
+        Err(_) => true,
+    },
 ))]
 pub(super) fn decode_generic_segment_direct_on_page(
     segment: &ParsedSegment<'_>,
@@ -369,15 +379,9 @@ pub(super) fn decode_generic_segment_direct_on_page(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::runtime_pages_valid(old(pages)),
-        decode_spec::region_buffers_valid(old(buffers)),
-    ensures match out {
-        Ok(()) =>
-            decode_spec::runtime_pages_valid(final(pages))
-                && decode_spec::region_buffers_valid(final(buffers)),
-        Err(_) => true,
-    },
+    requires decode_spec::runtime_pages_valid(old(pages)), decode_spec::region_buffers_valid(old(buffers)),
+    ensures out.is_ok() ==> decode_spec::runtime_pages_valid(final(pages)) && decode_spec::region_buffers_valid(final(buffers))
+        && decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateGenericRegion),
 ))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn decode_generic_segment(
@@ -396,6 +400,8 @@ pub(super) fn decode_generic_segment(
     };
     if arithmetic {
         if let Some(index) = direct_generic_page_index(segment, pages, work, limits) {
+            #[cfg(verus_keep_ghost)]
+            proof_decl! { let ghost original_pages = pages@; }
             if decode_generic_segment_direct_on_page(
                 segment,
                 &mut pages[index].1,
@@ -403,6 +409,11 @@ pub(super) fn decode_generic_segment(
                 limits,
                 generic_scratch,
             )? {
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    assert forall|i: int| 0 <= i < original_pages.len() && original_pages[i].0 != segment.header.page_association
+                        implies pages@[i] == original_pages[i] by { assert(i != index); }
+                }
                 return Ok(());
             }
         }
@@ -420,15 +431,9 @@ pub(super) fn decode_generic_segment(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::runtime_pages_valid(old(pages)),
-        decode_spec::region_buffers_valid(old(buffers)),
-    ensures match out {
-        Ok(()) =>
-            decode_spec::runtime_pages_valid(final(pages))
-                && decode_spec::region_buffers_valid(final(buffers)),
-        Err(_) => true,
-    },
+    requires decode_spec::runtime_pages_valid(old(pages)), decode_spec::region_buffers_valid(old(buffers)),
+    ensures out.is_ok() ==> decode_spec::runtime_pages_valid(final(pages)) && decode_spec::region_buffers_valid(final(buffers))
+        && decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateGenericRegion),
 ))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn decode_generic_segment_buffered(
@@ -463,7 +468,10 @@ pub(super) fn decode_generic_segment_buffered(
         .and_then(|pixels| pixels.checked_mul(18))
         .ok_or(MalformedError::IntegerOverflow)?;
     work.charge(region_work, limits)?;
-    if segment.header.segment_type == SegmentType::IntermediateGenericRegion {
+    if matches!(
+        segment.header.segment_type,
+        SegmentType::IntermediateGenericRegion
+    ) {
         require_auxiliary_page(segment, pages)?;
         insert_buffer(
             buffers,
@@ -473,6 +481,11 @@ pub(super) fn decode_generic_segment_buffered(
             retained,
             limits,
         )?;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(decode_spec::buffer_insertion_result);
+            assert(buffers@.len() == old(buffers)@.len() + 1 && buffers@.last().0 == segment.header.number);
+        }
     } else {
         compose_immediate(
             segment,
@@ -488,15 +501,9 @@ pub(super) fn decode_generic_segment_buffered(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::runtime_pages_valid(old(pages)),
-        decode_spec::region_buffers_valid(old(buffers)),
-    ensures match out {
-        Ok(()) =>
-            decode_spec::runtime_pages_valid(final(pages))
-                && decode_spec::region_buffers_valid(final(buffers)),
-        Err(_) => true,
-    },
+    requires decode_spec::runtime_pages_valid(old(pages)), decode_spec::region_buffers_valid(old(buffers)),
+    ensures out.is_ok() ==> decode_spec::runtime_pages_valid(final(pages)) && decode_spec::region_buffers_valid(final(buffers))
+        && decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateGenericRefinementRegion),
 ))]
 pub(super) fn decode_refinement_segment(
     segment: &ParsedSegment<'_>,
@@ -551,7 +558,10 @@ pub(super) fn decode_refinement_segment(
         .ok_or(MalformedError::IntegerOverflow)?;
     work.charge(refinement_work, limits)?;
 
-    if segment.header.segment_type == SegmentType::IntermediateGenericRefinementRegion {
+    if matches!(
+        segment.header.segment_type,
+        SegmentType::IntermediateGenericRefinementRegion
+    ) {
         require_auxiliary_page(segment, pages)?;
         insert_buffer(
             buffers,
@@ -561,6 +571,11 @@ pub(super) fn decode_refinement_segment(
             retained,
             limits,
         )?;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(decode_spec::buffer_insertion_result);
+            assert(buffers@.len() == old(buffers)@.len() + 1 && buffers@.last().0 == segment.header.number);
+        }
     } else {
         let page = get_runtime_page(pages, segment.header.page_association).ok_or(
             MalformedError::MissingPageInformation(segment.header.page_association),
@@ -578,10 +593,9 @@ pub(super) fn decode_refinement_segment(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::pattern_store_valid(old(patterns)),
-    ensures match out {
-        Ok(()) => decode_spec::pattern_store_valid(final(patterns)),
-        Err(_) => true,
-    },
+    ensures
+        out.is_ok() ==> decode_spec::pattern_store_valid(final(patterns)),
+        decode_spec::resource_store_dispatch(old(patterns)@, final(patterns)@, *old(retained), *final(retained), *old(cumulative_work), *final(cumulative_work), segment.header.number, out),
 ))]
 pub(super) fn decode_pattern_segment(
     segment: &ParsedSegment<'_>,
@@ -629,7 +643,9 @@ pub(super) fn decode_pattern_segment(
     let mut retained_bytes = 0_u64;
     let mut decoded_index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant decoded_index <= pattern_bitmaps@.len(),
+        invariant
+            decoded_index <= pattern_bitmaps@.len(),
+            forall|i: int| 0 <= i < old(patterns)@.len() ==> old(patterns)@[i].0 != segment.header.number,
         decreases pattern_bitmaps@.len() - decoded_index,
     ))]
     while decoded_index < pattern_bitmaps.len() {
@@ -648,16 +664,9 @@ pub(super) fn decode_pattern_segment(
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::runtime_pages_valid(old(pages)),
-        decode_spec::pattern_store_valid(patterns),
-        decode_spec::region_buffers_valid(old(buffers)),
-    ensures match out {
-        Ok(()) =>
-            decode_spec::runtime_pages_valid(final(pages))
-                && decode_spec::region_buffers_valid(final(buffers)),
-        Err(_) => true,
-    },
+    requires decode_spec::runtime_pages_valid(old(pages)), decode_spec::pattern_store_valid(patterns), decode_spec::region_buffers_valid(old(buffers)),
+    ensures out.is_ok() ==> decode_spec::runtime_pages_valid(final(pages)) && decode_spec::region_buffers_valid(final(buffers))
+        && decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateHalftoneRegion),
 ))]
 pub(super) fn decode_halftone_segment(
     segment: &ParsedSegment<'_>,
@@ -711,7 +720,10 @@ pub(super) fn decode_halftone_segment(
     let bitmap = outcome?;
 
     cumulative_work.charge(work.used(), limits)?;
-    if segment.header.segment_type == SegmentType::IntermediateHalftoneRegion {
+    if matches!(
+        segment.header.segment_type,
+        SegmentType::IntermediateHalftoneRegion
+    ) {
         require_auxiliary_page(segment, pages)?;
         insert_buffer(
             buffers,
@@ -721,6 +733,11 @@ pub(super) fn decode_halftone_segment(
             retained,
             limits,
         )?;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(decode_spec::buffer_insertion_result);
+            assert(buffers@.len() == old(buffers)@.len() + 1 && buffers@.last().0 == segment.header.number);
+        }
     } else {
         compose_immediate(
             segment,

@@ -357,7 +357,7 @@ pub(crate) fn new_halftone_arithmetic_state<'a>(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures halftone_spec::decoder_state_valid(&out),
+    ensures halftone_spec::decoder_state_valid(&out) && out == (GenericRegionState::PatternMmr { coded, limits: *limits, used: false }),
 ))]
 pub(crate) fn new_pattern_mmr_state<'a>(
     coded: &'a [u8],
@@ -371,9 +371,7 @@ pub(crate) fn new_pattern_mmr_state<'a>(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures
-        halftone_spec::decoder_state_valid(&out),
-        matches!(out, GenericRegionState::GrayMmr { .. }),
+    ensures halftone_spec::decoder_state_valid(&out) && out == (GenericRegionState::GrayMmr { coded, limits: *limits, offset: 0 }),
 ))]
 pub(crate) fn new_gray_mmr_state<'a>(coded: &'a [u8], limits: &Limits) -> GenericRegionState<'a> {
     GenericRegionState::GrayMmr {
@@ -397,12 +395,14 @@ impl<'a> GenericRegionState<'a> {
                 Some(skip) => crate::spec::bitmap::storage_valid(skip),
                 None => true,
             },
-        ensures match out {
-            Ok(bitmap) =>
-                halftone_spec::decoder_state_valid(final(self))
-                    && crate::spec::bitmap::storage_valid(&bitmap),
-            Err(_) => true,
-        },
+        ensures
+            matches!(*old(self), Self::ZeroPlanes) ==> out.is_err(),
+            match out {
+                Ok(bitmap) => halftone_spec::decoder_state_valid(final(self))
+                    && crate::spec::bitmap::storage_valid(&bitmap)
+                    && bitmap.width == request.width && bitmap.height == request.height,
+                Err(_) => true,
+            },
     ))]
     #[allow(clippy::too_many_lines)]
     fn decode_generic_region(

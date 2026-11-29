@@ -85,6 +85,8 @@ pub(crate) fn decode_arithmetic_refinement(
     ensures match out {
         Ok(bitmap) =>
             crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == call.width
+            && bitmap.height == call.height
             && crate::arithmetic::arithmetic_spec::decoder_valid(final(decoder))
             && generic_region_spec::refinement_contexts_valid(final(contexts)),
         Err(_) => true,

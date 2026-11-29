@@ -18,8 +18,12 @@ use super::{
     requires crate::huffman::huffman_spec::reader_valid(old(reader)),
     ensures
         crate::huffman::huffman_spec::reader_valid(final(reader)),
+        final(reader).bytes@ == old(reader).bytes@,
         match out {
-            Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap),
+            Ok(bitmap) =>
+                crate::spec::bitmap::storage_valid(&bitmap)
+                    && bitmap.width == width
+                    && bitmap.height == height,
             Err(_) => true,
         },
 ))]

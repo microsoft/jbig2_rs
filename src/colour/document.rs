@@ -147,10 +147,15 @@ struct Frame {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures match out {
-        Ok(output) => super::colour_spec::document_valid(&output.value),
-        Err(_) => true,
-    },
+    ensures
+        input@.len() as u64 > limits.max_stream_bytes ==> out.is_err(),
+        match out {
+            Ok(output) =>
+                super::colour_spec::document_valid(&output.value)
+                    && input@.len() as u64 <= limits.max_stream_bytes
+                    && (policy == DecodePolicy::Strict ==> output.recoveries@.len() == 0),
+            Err(_) => true,
+        },
 ))]
 #[allow(clippy::too_many_lines)]
 pub(super) fn decode(
@@ -205,6 +210,7 @@ pub(super) fn decode(
     let compatible = matches!(policy, DecodePolicy::Compatibility);
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant reader.position <= reader.bytes@.len(),
+            compatible || recoveries@.len() == 0,
             forall|index:int| 0 <= index < pages@.len() ==> pages@[index].number > 0
                 && super::colour_spec::storage_valid(&pages@[index].bitmap),
             match &frame {Some(frame) => frame.number > 0 && super::colour_spec::storage_valid(&frame.bitmap), None => true},

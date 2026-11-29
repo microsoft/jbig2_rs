@@ -471,8 +471,15 @@ pub(crate) fn parse_symbol_dictionary_header(
 /// Parses a text-region segment data header and returns its byte length.
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
-        Ok((header, _)) =>
-            symbol_text_spec::valid_strip_size(header.config.strip_size),
+        Ok((header, header_len)) =>
+            header_len <= payload@.len()
+                && symbol_text_spec::valid_strip_size(header.config.strip_size)
+                && header.number_of_instances as u64 <= limits.max_work_units
+                && (!header.config.refinement || header.config.refinement_template != 0 ==>
+                    header.refinement_adaptive == [
+                        TemplateOffset { x: 0, y: 0 },
+                        TemplateOffset { x: 0, y: 0 },
+                    ]),
         Err(_) => true,
     },
 ))]

@@ -256,9 +256,12 @@ impl HuffmanCodec<'_> {
             crate::spec::bitmap::storage_valid(request.reference),
         ensures
             crate::huffman::huffman_spec::reader_valid(&final(self).reader),
+            request.declared_data_size.is_none() ==> out.is_err(),
             match out {
                 Ok(bitmap) =>
                     crate::spec::bitmap::storage_valid(&bitmap)
+                        && bitmap.width == request.geometry.width
+                        && bitmap.height == request.geometry.height
                         && match &final(self).refinement {
                             Some(contexts) =>
                                 crate::generic_region::generic_region_spec::refinement_contexts_valid(
