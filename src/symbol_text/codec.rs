@@ -119,7 +119,9 @@ impl<'a> SymbolCodec<'a> {
         ensures match out {
             Ok(bitmap) =>
                 symbol_text_spec::codec_valid(final(self))
-                    && crate::spec::bitmap::storage_valid(&bitmap),
+                    && crate::spec::bitmap::storage_valid(&bitmap)
+                    && bitmap.width == request.geometry.width
+                    && bitmap.height == request.geometry.height,
             Err(_) => true,
         },
     ))]

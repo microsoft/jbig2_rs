@@ -258,24 +258,28 @@ impl ArithmeticCodec<'_> {
                 None => true,
             },
             crate::spec::bitmap::storage_valid(request.reference),
-        ensures match out {
-            Ok(bitmap) =>
-                crate::spec::bitmap::storage_valid(&bitmap)
-                    && crate::arithmetic::arithmetic_spec::decoder_valid(
-                        &final(self).decoder
-                    )
-                    && match &final(self).refinement {
-                        Some(contexts) =>
-                            crate::generic_region::generic_region_spec::refinement_contexts_valid(
-                                contexts,
-                            ),
-                        None => true,
-                    }
-                    && final(self).integers.slots@ == old(self).integers.slots@
-                    && final(self).iaid@ == old(self).iaid@
-                    && final(self).prefix.is_none(),
-            Err(_) => true,
-        },
+        ensures
+            old(self).refinement.is_none() ==> out.is_err(),
+            match out {
+                Ok(bitmap) =>
+                    crate::spec::bitmap::storage_valid(&bitmap)
+                        && bitmap.width == request.geometry.width
+                        && bitmap.height == request.geometry.height
+                        && crate::arithmetic::arithmetic_spec::decoder_valid(
+                            &final(self).decoder
+                        )
+                        && match &final(self).refinement {
+                            Some(contexts) =>
+                                crate::generic_region::generic_region_spec::refinement_contexts_valid(
+                                    contexts,
+                                ),
+                            None => true,
+                        }
+                        && final(self).integers.slots@ == old(self).integers.slots@
+                        && final(self).iaid@ == old(self).iaid@
+                        && final(self).prefix.is_none(),
+                Err(_) => true,
+            },
     ))]
     pub(in crate::symbol_text) fn decode_refinement(
         &mut self,
@@ -331,6 +335,8 @@ impl ArithmeticCodec<'_> {
         ensures match out {
             Ok(bitmap) =>
                 crate::spec::bitmap::storage_valid(&bitmap)
+                    && bitmap.width == call.width
+                    && bitmap.height == call.height
                     && crate::arithmetic::arithmetic_spec::decoder_valid(
                         &final(self).decoder
                     )

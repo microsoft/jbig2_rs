@@ -172,7 +172,13 @@ pub(super) fn decode_known_bitmap(
 /// blank bitmap. Unsupported encodings return `Ok(None)` before modification.
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::spec::bitmap::storage_valid(old(bitmap)),
-    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap)),
+    ensures match out {
+        Ok(Some(_)) => crate::spec::bitmap::storage_valid(final(bitmap))
+            && final(bitmap).width == old(bitmap).width
+            && final(bitmap).height == old(bitmap).height,
+        Ok(None) => *final(bitmap) == *old(bitmap),
+        Err(_) => true,
+    },
 ))]
 #[allow(dead_code)]
 pub(crate) fn decode_generic_region_segment_into(
@@ -193,7 +199,13 @@ pub(crate) fn decode_generic_region_segment_into(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::spec::bitmap::storage_valid(old(bitmap)),
-    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap)),
+    ensures match out {
+        Ok(Some(_)) => crate::spec::bitmap::storage_valid(final(bitmap))
+            && final(bitmap).width == old(bitmap).width
+            && final(bitmap).height == old(bitmap).height,
+        Ok(None) => *final(bitmap) == *old(bitmap),
+        Err(_) => true,
+    },
 ))]
 pub(crate) fn decode_generic_region_segment_into_with_scratch(
     payload: &[u8],
@@ -308,7 +320,9 @@ pub(super) fn decode_arithmetic_generic_with_scratch(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::spec::bitmap::storage_valid(old(bitmap)),
-    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap)),
+    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap))
+        && final(bitmap).width == old(bitmap).width
+        && final(bitmap).height == old(bitmap).height,
 ))]
 pub(super) fn decode_arithmetic_generic_into_with_scratch(
     coded: &[u8],
@@ -361,7 +375,10 @@ pub(super) fn decode_arithmetic_generic_into_with_scratch(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
-        Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap),
+        Ok(bitmap) =>
+            crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == header.region.width
+            && bitmap.height == header.region.height,
         Err(_) => true,
     },
 ))]
@@ -476,7 +493,9 @@ pub(super) fn decode_known_length_arithmetic_generic_into(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::spec::bitmap::storage_valid(old(bitmap)),
-    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap)),
+    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap))
+        && final(bitmap).width == old(bitmap).width
+        && final(bitmap).height == old(bitmap).height,
 ))]
 pub(super) fn decode_known_length_arithmetic_generic_into_with_scratch(
     coded: &[u8],

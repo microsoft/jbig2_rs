@@ -74,10 +74,16 @@ impl Decoder {
     ///
     /// Returns typed framing, palette, entropy, resource or profile errors.
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-        ensures match out {
-            Ok(output) => colour_spec::document_valid(&output),
-            Err(_) => true,
-        },
+        ensures
+            input@.len() as u64 > crate::document::decoder_limits(self).max_stream_bytes
+                ==> out.is_err(),
+            match out {
+                Ok(output) =>
+                    colour_spec::document_valid(&output)
+                        && input@.len() as u64
+                            <= crate::document::decoder_limits(self).max_stream_bytes,
+                Err(_) => true,
+            },
     ))]
     pub fn decode_rgb(&self, input: &[u8]) -> Result<DecodedColourDocument, DecodeError> {
         Ok(self
@@ -95,10 +101,17 @@ impl Decoder {
     ///
     /// Every region and page must complete; errors return no pages or recoveries.
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-        ensures match out {
-            Ok(output) => colour_spec::document_valid(&output.value),
-            Err(_) => true,
-        },
+        ensures
+            input@.len() as u64 > crate::document::decoder_limits(self).max_stream_bytes
+                ==> out.is_err(),
+            match out {
+                Ok(output) =>
+                    colour_spec::document_valid(&output.value)
+                        && input@.len() as u64
+                            <= crate::document::decoder_limits(self).max_stream_bytes
+                        && (policy == DecodePolicy::Strict ==> output.recoveries@.len() == 0),
+                Err(_) => true,
+            },
     ))]
     pub fn decode_rgb_with_policy(
         &self,

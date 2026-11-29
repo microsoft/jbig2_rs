@@ -511,6 +511,54 @@ pub(super) open spec fn buffer_insertion_result(
         }
 }
 
+// Model navigation: spec::region_dispatch_frame [proof-support]
+// Purpose: Private decode/resource projections, dispatch codes and intersection vocabulary.
+// Mapping: no registered requirement/locator mapping.
+// Fidelity: unresolved; no independent normative approval.
+pub(super) open spec fn region_dispatch_frame(
+    before_pages: Seq<(u32, super::RuntimePage)>,
+    after_pages: Seq<(u32, super::RuntimePage)>,
+    before_buffers: Seq<(u32, super::RegionBuffer)>,
+    after_buffers: Seq<(u32, super::RegionBuffer)>,
+    segment_number: u32,
+    page_association: u32,
+    intermediate: bool,
+) -> bool {
+    if intermediate {
+        after_pages == before_pages
+            && after_buffers.len() == before_buffers.len() + 1
+            && after_buffers.last().0 == segment_number
+    } else {
+        after_buffers == before_buffers
+            && after_pages.len() == before_pages.len()
+            && forall|i: int| 0 <= i < before_pages.len() && before_pages[i].0 != page_association
+                ==> after_pages[i] == before_pages[i]
+    }
+}
+
+// Model navigation: spec::resource_store_dispatch [proof-support]
+// Purpose: Private decode/resource projections, dispatch codes and intersection vocabulary.
+// Mapping: no registered requirement/locator mapping.
+// Fidelity: unresolved; no independent normative approval.
+pub(super) open spec fn resource_store_dispatch<T>(
+    before: Seq<(u32, T)>,
+    after: Seq<(u32, T)>,
+    before_retained: super::RetainedBudget,
+    after_retained: super::RetainedBudget,
+    before_work: super::DecodeWork,
+    after_work: super::DecodeWork,
+    number: u32,
+    result: Result<(), crate::DecodeError>,
+) -> bool {
+    ((exists|i: int| 0 <= i < before.len() && before[i].0 == number) ==>
+        result.is_err() && after == before && after_retained == before_retained && after_work == before_work)
+    && match result {
+        Ok(()) => after.len() == before.len() + 1 && after.last().0 == number
+            && after_retained.bytes >= before_retained.bytes && after_work.used >= before_work.used,
+        Err(_) => true,
+    }
+}
+
 }
 
 // Preserve the logical owner and private-field access of the model bridges.

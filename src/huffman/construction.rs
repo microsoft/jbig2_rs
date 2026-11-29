@@ -26,10 +26,14 @@ impl HuffmanTable {
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-        ensures match out {
-            Ok(table) => huffman_lookup_spec::table_lookup_valid(&table),
-            Err(_) => true,
-        },
+        ensures
+            lengths@.len() > i32::MAX as int + 1 ==> out.is_err(),
+            match out {
+                Ok(table) =>
+                    huffman_lookup_spec::table_lookup_valid(&table)
+                        && lengths@.len() <= i32::MAX as int + 1,
+                Err(_) => true,
+            },
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(crate) fn new_symbol_ids(lengths: &[u8], limits: &Limits) -> Result<Self, HuffmanError> {
@@ -675,7 +679,10 @@ impl HuffmanTable {
     /// `limits` memory checks identically to owned construction.
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures match out {
-            Ok(table) => huffman_lookup_spec::table_lookup_valid(table),
+            Ok(table) =>
+                huffman_lookup_spec::table_lookup_valid(table)
+                    && !table.prefer_prefix_lookup
+                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 0,
             Err(_) => true,
         },
     ))]
@@ -701,7 +708,11 @@ impl HuffmanTable {
     /// Constructs one of the standard tables in T.88 B.5.
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures match out {
-            Ok(table) => huffman_lookup_spec::table_lookup_valid(&table),
+            Ok(table) =>
+                huffman_lookup_spec::table_lookup_valid(&table)
+                    && !table.prefer_prefix_lookup
+                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 0
+                    && table.long_tables.is_none(),
             Err(_) => true,
         },
     ))]

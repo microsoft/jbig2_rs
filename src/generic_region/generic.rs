@@ -170,7 +170,9 @@ impl<'a> GenericArithmeticSession<'a> {
             bitmap.width == call.width,
             bitmap.height == call.height,
         ensures
-            out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap)),
+            out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap))
+                && final(bitmap).width == old(bitmap).width
+                && final(bitmap).height == old(bitmap).height,
             out.is_ok() ==> generic_region_spec::generic_session_valid(final(self)),
     ))]
     pub(super) fn decode_bitmap_rows_into(
@@ -283,13 +285,17 @@ pub(crate) fn decode_arithmetic_generic(
             Some(mask) => crate::spec::bitmap::storage_valid(mask),
             None => true,
         },
-    ensures match out {
-        Ok(bitmap) =>
-            crate::spec::bitmap::storage_valid(&bitmap)
-            && crate::arithmetic::arithmetic_spec::decoder_valid(final(decoder))
-            && generic_region_spec::generic_contexts_valid(final(contexts)),
-        Err(_) => true,
-    },
+    ensures
+        rows > call.height ==> out.is_err(),
+        match out {
+            Ok(bitmap) =>
+                crate::spec::bitmap::storage_valid(&bitmap)
+                && bitmap.width == call.width
+                && bitmap.height == call.height
+                && crate::arithmetic::arithmetic_spec::decoder_valid(final(decoder))
+                && generic_region_spec::generic_contexts_valid(final(contexts)),
+            Err(_) => true,
+        },
 ))]
 #[allow(clippy::collapsible_if, clippy::too_many_lines)]
 pub(crate) fn decode_generic_on(
@@ -433,7 +439,9 @@ pub(crate) fn decode_generic_on_validated(
         bitmap.width == call.width,
         bitmap.height == call.height,
     ensures
-        out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap)),
+        out.is_ok() ==> crate::spec::bitmap::storage_valid(final(bitmap))
+            && final(bitmap).width == old(bitmap).width
+            && final(bitmap).height == old(bitmap).height,
         out.is_ok() ==>
             crate::arithmetic::arithmetic_spec::decoder_valid(final(decoder))
             && generic_region_spec::generic_contexts_valid(final(contexts)),
