@@ -23,7 +23,10 @@ use vstd::prelude::*;
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::spec::bitmap::storage_valid(reference),
     ensures match out {
-        Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap),
+        Ok(bitmap) =>
+            crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == header.region.width
+            && bitmap.height == header.region.height,
         Err(_) => true,
     },
 ))]
@@ -124,6 +127,8 @@ pub(crate) fn decode_refinement_on(
     ensures match out {
         Ok(bitmap) =>
             crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == call.width
+            && bitmap.height == call.height
             && crate::arithmetic::arithmetic_spec::decoder_valid(final(decoder))
             && generic_region_spec::refinement_contexts_valid(final(contexts)),
         Err(_) => true,

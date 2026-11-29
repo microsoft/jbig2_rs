@@ -56,16 +56,22 @@ pub(super) fn get_runtime_page(pages: &RuntimePages, number: u32) -> Option<&Run
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::runtime_pages_valid(old(pages)),
-        crate::spec::bitmap::storage_valid(&page.bitmap),
-    ensures decode_spec::runtime_pages_valid(final(pages)),
+    requires decode_spec::runtime_pages_valid(old(pages)), crate::spec::bitmap::storage_valid(&page.bitmap),
+    ensures
+        decode_spec::runtime_pages_valid(final(pages)),
+        exists|i: int| 0 <= i < final(pages)@.len() && final(pages)@[i].0 == number && final(pages)@[i].1 == page,
+        (forall|i: int| 0 <= i < old(pages)@.len() ==> old(pages)@[i].0 != number) ==> final(pages)@ == old(pages)@.push((number, page)),
+        (exists|i: int| 0 <= i < old(pages)@.len() && old(pages)@[i].0 == number) ==> final(pages)@.len() == old(pages)@.len(),
 ))]
 pub(super) fn insert_runtime_page(pages: &mut RuntimePages, number: u32, page: RuntimePage) {
     if let Some(index) = runtime_page_index(pages, number) {
         pages[index].1 = page;
+        #[cfg(verus_keep_ghost)]
+        proof! { assert(pages@[index as int].0 == number && pages@[index as int].1 == page); }
     } else {
         pages.push((number, page));
+        #[cfg(verus_keep_ghost)]
+        proof! { assert(pages@[pages@.len() - 1].0 == number && pages@[pages@.len() - 1].1 == page); }
     }
 }
 
@@ -100,8 +106,9 @@ pub(super) fn region_buffer_index(buffers: &[(u32, RegionBuffer)], number: u32) 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::region_buffers_valid(buffers),
     ensures match out {
-        Some(buffer) => crate::spec::bitmap::storage_valid(&buffer.bitmap),
-        None => true,
+        Some(buffer) => crate::spec::bitmap::storage_valid(&buffer.bitmap)
+            && exists|i: int| 0 <= i < buffers@.len() && buffers@[i].0 == number && &buffers@[i].1 == buffer,
+        None => forall|i: int| 0 <= i < buffers@.len() ==> buffers@[i].0 != number,
     },
 ))]
 pub(super) fn get_region_buffer(buffers: &RegionBuffers, number: u32) -> Option<&RegionBuffer> {
@@ -155,10 +162,12 @@ pub(super) fn get_symbol_resource(symbols: &SymbolStore, number: u32) -> Option<
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::symbol_store_valid(old(symbols)),
-        crate::halftone::halftone_spec::bitmaps_valid(resource.exported@),
-    ensures decode_spec::symbol_store_valid(final(symbols)),
+    requires decode_spec::symbol_store_valid(old(symbols)), crate::halftone::halftone_spec::bitmaps_valid(resource.exported@),
+    ensures
+        decode_spec::symbol_store_valid(final(symbols)),
+        out == !(exists|i: int| 0 <= i < old(symbols)@.len() && old(symbols)@[i].0 == number),
+        out ==> final(symbols)@ == old(symbols)@.push((number, resource)),
+        !out ==> final(symbols)@ == old(symbols)@,
 ))]
 pub(super) fn insert_symbol_resource(
     symbols: &mut SymbolStore,
@@ -259,9 +268,9 @@ pub(super) fn pattern_index(patterns: &[(u32, Vec<Bitmap>)], number: u32) -> Opt
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::pattern_store_valid(patterns),
     ensures match out {
-        Some(bitmaps) =>
-            crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
-        None => true,
+        Some(bitmaps) => crate::halftone::halftone_spec::bitmaps_valid(bitmaps@)
+            && exists|i: int| 0 <= i < patterns@.len() && patterns@[i].0 == number && patterns@[i].1@ == bitmaps@,
+        None => forall|i: int| 0 <= i < patterns@.len() ==> patterns@[i].0 != number,
     },
 ))]
 pub(super) fn get_patterns(patterns: &PatternStore, number: u32) -> Option<&[Bitmap]> {
@@ -270,10 +279,12 @@ pub(super) fn get_patterns(patterns: &PatternStore, number: u32) -> Option<&[Bit
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::pattern_store_valid(old(patterns)),
-        crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
-    ensures decode_spec::pattern_store_valid(final(patterns)),
+    requires decode_spec::pattern_store_valid(old(patterns)), crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
+    ensures
+        decode_spec::pattern_store_valid(final(patterns)),
+        out == !(exists|i: int| 0 <= i < old(patterns)@.len() && old(patterns)@[i].0 == number),
+        out ==> final(patterns)@ == old(patterns)@.push((number, bitmaps)),
+        !out ==> final(patterns)@ == old(patterns)@,
 ))]
 pub(super) fn insert_patterns(
     patterns: &mut PatternStore,
@@ -467,7 +478,8 @@ pub(super) fn insert_buffer(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::region_buffers_valid(old(buffers)),
-    ensures decode_spec::region_buffers_valid(final(buffers)),
+    ensures decode_spec::region_buffers_valid(final(buffers)), final(buffers)@.len() <= old(buffers)@.len(),
+        decode_spec::retained_bytes(final(retained)) <= decode_spec::retained_bytes(old(retained)),
 ))]
 pub(super) fn release_referred_buffers(
     segment: &ParsedSegment<'_>,
@@ -476,9 +488,8 @@ pub(super) fn release_referred_buffers(
 ) -> Result<(), DecodeError> {
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant
-            index <= segment.header.referred_segments@.len(),
-            decode_spec::region_buffers_valid(buffers),
+        invariant index <= segment.header.referred_segments@.len(), decode_spec::region_buffers_valid(buffers),
+            buffers@.len() <= old(buffers)@.len(), decode_spec::retained_bytes(retained) <= decode_spec::retained_bytes(old(retained)),
         decreases segment.header.referred_segments@.len() - index,
     ))]
     while index < segment.header.referred_segments.len() {
@@ -540,7 +551,8 @@ pub(super) fn release_bitmap(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::pattern_store_valid(old(patterns)),
-    ensures decode_spec::pattern_store_valid(final(patterns)),
+    ensures decode_spec::pattern_store_valid(final(patterns)), final(patterns)@.len() <= old(patterns)@.len(),
+        decode_spec::retained_bytes(final(retained)) <= decode_spec::retained_bytes(old(retained)),
 ))]
 pub(super) fn release_referred_patterns(
     segment: &ParsedSegment<'_>,
@@ -549,9 +561,8 @@ pub(super) fn release_referred_patterns(
 ) -> Result<(), DecodeError> {
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant
-            index <= segment.header.referred_segments@.len(),
-            decode_spec::pattern_store_valid(patterns),
+        invariant index <= segment.header.referred_segments@.len(), decode_spec::pattern_store_valid(patterns),
+            patterns@.len() <= old(patterns)@.len(), decode_spec::retained_bytes(retained) <= decode_spec::retained_bytes(old(retained)),
         decreases segment.header.referred_segments@.len() - index,
     ))]
     while index < segment.header.referred_segments.len() {
@@ -573,9 +584,8 @@ pub(super) fn release_referred_patterns(
                 let mut bitmap_index = 0_usize;
                 let mut released = 0_u64;
                 #[cfg_attr(verus_keep_ghost, verus_spec(
-                    invariant
-                        bitmap_index <= bitmaps@.len(),
-                        decode_spec::pattern_store_valid(patterns),
+                    invariant bitmap_index <= bitmaps@.len(), decode_spec::pattern_store_valid(patterns),
+                        patterns@.len() <= old(patterns)@.len(), decode_spec::retained_bytes(retained) <= decode_spec::retained_bytes(old(retained)),
                         crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
                     decreases bitmaps@.len() - bitmap_index,
                 ))]
@@ -595,7 +605,8 @@ pub(super) fn release_referred_patterns(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::symbol_store_valid(old(symbols)),
-    ensures decode_spec::symbol_store_valid(final(symbols)),
+    ensures decode_spec::symbol_store_valid(final(symbols)), final(symbols)@.len() <= old(symbols)@.len(),
+        decode_spec::retained_bytes(final(retained)) <= decode_spec::retained_bytes(old(retained)),
 ))]
 pub(super) fn release_referred_symbols(
     segment: &ParsedSegment<'_>,
@@ -604,9 +615,8 @@ pub(super) fn release_referred_symbols(
 ) -> Result<(), DecodeError> {
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant
-            index <= segment.header.referred_segments@.len(),
-            decode_spec::symbol_store_valid(symbols),
+        invariant index <= segment.header.referred_segments@.len(), decode_spec::symbol_store_valid(symbols),
+            symbols@.len() <= old(symbols)@.len(), decode_spec::retained_bytes(retained) <= decode_spec::retained_bytes(old(retained)),
         decreases segment.header.referred_segments@.len() - index,
     ))]
     while index < segment.header.referred_segments.len() {
@@ -628,9 +638,8 @@ pub(super) fn release_referred_symbols(
                 let mut bitmap_index = 0_usize;
                 let mut released = 0_u64;
                 #[cfg_attr(verus_keep_ghost, verus_spec(
-                    invariant
-                        bitmap_index <= resource.exported@.len(),
-                        decode_spec::symbol_store_valid(symbols),
+                    invariant bitmap_index <= resource.exported@.len(), decode_spec::symbol_store_valid(symbols),
+                        symbols@.len() <= old(symbols)@.len(), decode_spec::retained_bytes(retained) <= decode_spec::retained_bytes(old(retained)),
                     decreases resource.exported@.len() - bitmap_index,
                 ))]
                 while bitmap_index < resource.exported.len() {

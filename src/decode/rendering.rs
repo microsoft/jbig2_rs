@@ -82,7 +82,33 @@ pub(super) fn require_matching_geometry(equal: bool) -> Result<(), DecodeError> 
     requires
         decode_spec::runtime_pages_valid(old(pages)),
         crate::spec::bitmap::storage_valid(bitmap),
-    ensures decode_spec::runtime_pages_valid(final(pages)),
+    ensures
+        decode_spec::runtime_pages_valid(final(pages)),
+        final(pages)@.len() == old(pages)@.len(),
+        (forall|i: int| 0 <= i < old(pages)@.len() ==>
+            old(pages)@[i].0 != segment.header.page_association)
+            ==> (out.is_err()
+                && final(pages)@ == old(pages)@
+                && decode_spec::work_used(final(work)) == decode_spec::work_used(old(work))),
+        forall|i: int| 0 <= i < old(pages)@.len()
+            && old(pages)@[i].0 != segment.header.page_association
+            ==> final(pages)@[i] == old(pages)@[i],
+        match out {
+            Ok(()) =>
+                decode_spec::work_used(final(work)) as nat
+                    == decode_spec::work_used(old(work)) as nat
+                        + crate::views::bitmap_width(bitmap) as nat
+                            * crate::views::bitmap_height(bitmap) as nat
+                && decode_spec::work_used(final(work)) <= limits.max_work_units
+                && exists|i: int| 0 <= i < final(pages)@.len()
+                    && final(pages)@[i].0 == segment.header.page_association
+                    && !final(pages)@[i].1.pristine
+                    && crate::views::bitmap_width(&final(pages)@[i].1.bitmap)
+                        == crate::views::bitmap_width(&old(pages)@[i].1.bitmap)
+                    && crate::views::bitmap_height(&final(pages)@[i].1.bitmap)
+                        == crate::views::bitmap_height(&old(pages)@[i].1.bitmap),
+            Err(_) => true,
+        },
 ))]
 pub(super) fn compose_immediate(
     segment: &ParsedSegment<'_>,
@@ -120,6 +146,11 @@ pub(super) fn compose_immediate(
                 assert(pages@[entry] == original_pages[entry]);
             }
         }
+        assert forall|entry: int| 0 <= entry < original_pages.len()
+            && original_pages[entry].0 != segment.header.page_association
+            implies pages@[entry] == original_pages[entry] by {
+            assert(entry != index);
+        }
     }
     result
 }
@@ -128,7 +159,47 @@ pub(super) fn compose_immediate(
     requires
         crate::spec::bitmap::storage_valid(&old(page).bitmap),
         crate::spec::bitmap::storage_valid(bitmap),
-    ensures crate::spec::bitmap::storage_valid(&final(page).bitmap),
+    ensures
+        crate::spec::bitmap::storage_valid(&final(page).bitmap),
+        crate::views::bitmap_width(&final(page).bitmap)
+            == crate::views::bitmap_width(&old(page).bitmap),
+        crate::views::bitmap_height(&final(page).bitmap)
+            == crate::views::bitmap_height(&old(page).bitmap),
+        crate::views::bitmap_stride(&final(page).bitmap)
+            == crate::views::bitmap_stride(&old(page).bitmap),
+        crate::views::bitmap_data(&final(page).bitmap).len()
+            == crate::views::bitmap_data(&old(page).bitmap).len(),
+        final(page).combination_override == old(page).combination_override,
+        final(page).default_operator == old(page).default_operator,
+        final(page).auxiliary_allowed == old(page).auxiliary_allowed,
+        final(page).last_stripe_end == old(page).last_stripe_end,
+        match out {
+            Ok(()) =>
+                (old(page).combination_override
+                    || region.operator == old(page).default_operator
+                    || refinement)
+                && !final(page).pristine
+                && decode_spec::work_used(final(work)) as nat
+                    == decode_spec::work_used(old(work)) as nat
+                        + crate::views::bitmap_width(bitmap) as nat
+                            * crate::views::bitmap_height(bitmap) as nat
+                && decode_spec::work_used(final(work)) <= limits.max_work_units
+                && forall|index: int|
+                    0 <= index < crate::views::bitmap_data(&old(page).bitmap).len()
+                    && !crate::spec::bitmap::compose_byte_may_change(
+                        index,
+                        crate::views::bitmap_stride(&old(page).bitmap),
+                        crate::views::bitmap_width(&old(page).bitmap),
+                        crate::views::bitmap_height(&old(page).bitmap),
+                        crate::views::bitmap_width(bitmap),
+                        crate::views::bitmap_height(bitmap),
+                        region.x,
+                        region.y,
+                    )
+                    ==> crate::views::bitmap_data(&final(page).bitmap)[index]
+                        == crate::views::bitmap_data(&old(page).bitmap)[index],
+            Err(_) => final(page).bitmap == old(page).bitmap,
+        },
 ))]
 pub(super) fn compose_immediate_on_page(
     page: &mut RuntimePage,
@@ -218,10 +289,15 @@ pub(super) fn checked_page_write_state(
     requires crate::spec::bitmap::storage_valid(&old(page).bitmap),
     ensures
         crate::spec::bitmap::storage_valid(&final(page).bitmap),
+        final(page).bitmap == old(page).bitmap,
         final(page).bitmap.width == old(page).bitmap.width,
         final(page).bitmap.height == old(page).bitmap.height,
         final(page).bitmap.stride == old(page).bitmap.stride,
         final(page).bitmap.data@ == old(page).bitmap.data@,
+        final(page).combination_override == old(page).combination_override,
+        final(page).default_operator == old(page).default_operator,
+        final(page).auxiliary_allowed == old(page).auxiliary_allowed,
+        final(page).last_stripe_end == old(page).last_stripe_end,
 ))]
 pub(super) fn note_page_write(
     page: &mut RuntimePage,
@@ -272,7 +348,20 @@ pub(super) fn checked_seal_stripe_state(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::runtime_pages_valid(old(pages)),
-    ensures decode_spec::runtime_pages_valid(final(pages)),
+    ensures
+        decode_spec::runtime_pages_valid(final(pages)),
+        final(pages)@.len() == old(pages)@.len(),
+        (forall|i: int| 0 <= i < old(pages)@.len() ==> old(pages)@[i].0 != page_number)
+            ==> (out.is_err() && final(pages)@ == old(pages)@),
+        forall|i: int| 0 <= i < old(pages)@.len() && old(pages)@[i].0 != page_number
+            ==> final(pages)@[i] == old(pages)@[i],
+        match out {
+            Ok(()) => exists|i: int| 0 <= i < final(pages)@.len()
+                && final(pages)@[i].0 == page_number
+                && final(pages)@[i].1.last_stripe_end == Some(row)
+                && final(pages)@[i].1.bitmap == old(pages)@[i].1.bitmap,
+            Err(_) => true,
+        },
 ))]
 pub(super) fn seal_stripe(
     pages: &mut RuntimePages,
@@ -298,13 +387,24 @@ pub(super) fn seal_stripe(
                 assert(pages@[entry] == original_pages[entry]);
             }
         }
+        assert forall|entry: int| 0 <= entry < original_pages.len()
+            && original_pages[entry].0 != page_number
+            implies pages@[entry] == original_pages[entry] by {
+            assert(entry != index);
+        }
     }
     result
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::spec::bitmap::storage_valid(&old(page).bitmap),
-    ensures crate::spec::bitmap::storage_valid(&final(page).bitmap),
+    ensures
+        crate::spec::bitmap::storage_valid(&final(page).bitmap),
+        final(page).bitmap == old(page).bitmap,
+        match out {
+            Ok(()) => final(page).last_stripe_end == Some(row),
+            Err(_) => *final(page) == *old(page),
+        },
 ))]
 pub(super) fn seal_stripe_on_page(page: &mut RuntimePage, row: u32) -> Result<(), DecodeError> {
     let next_open = checked_seal_stripe_state(page.open_stripe_max_row, row)?;

@@ -19,7 +19,10 @@ use vstd::prelude::*;
 /// returned `consumed_bytes` stops immediately after the terminal row count.
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
-        Ok(decoded) => crate::spec::bitmap::storage_valid(&decoded.bitmap),
+        Ok(decoded) =>
+            crate::spec::bitmap::storage_valid(&decoded.bitmap)
+            && decoded.bitmap.width == decoded.header.region.width
+            && decoded.bitmap.height == decoded.header.region.height,
         Err(_) => true,
     },
 ))]
@@ -34,7 +37,10 @@ pub(crate) fn decode_generic_region_segment(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
-        Ok(decoded) => crate::spec::bitmap::storage_valid(&decoded.bitmap),
+        Ok(decoded) =>
+            crate::spec::bitmap::storage_valid(&decoded.bitmap)
+            && decoded.bitmap.width == decoded.header.region.width
+            && decoded.bitmap.height == decoded.header.region.height,
         Err(_) => true,
     },
 ))]
@@ -56,7 +62,10 @@ pub(crate) fn decode_generic_region_segment_reused(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
-        Ok(decoded) => crate::spec::bitmap::storage_valid(&decoded.bitmap),
+        Ok(decoded) =>
+            crate::spec::bitmap::storage_valid(&decoded.bitmap)
+            && decoded.bitmap.width == decoded.header.region.width
+            && decoded.bitmap.height == decoded.header.region.height,
         Err(_) => true,
     },
 ))]
@@ -123,7 +132,13 @@ pub(crate) fn decode_generic_region_segment_reused_with_scratch(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures out.is_ok() ==> crate::spec::bitmap::storage_valid(&out.unwrap()),
+    ensures match out {
+        Ok(bitmap) =>
+            crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == header.region.width
+            && bitmap.height == header.region.height,
+        Err(_) => true,
+    },
 ))]
 pub(super) fn decode_known_bitmap(
     coded: &[u8],
@@ -236,7 +251,10 @@ pub(crate) fn decode_generic_region_segment_into_with_scratch(
         None => true,
     },
     ensures match out {
-        Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap),
+        Ok(bitmap) =>
+            crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == header.region.width
+            && bitmap.height == header.region.height,
         Err(_) => true,
     },
 ))]
@@ -366,7 +384,10 @@ pub(super) fn decode_known_length_arithmetic_generic(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
-        Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap),
+        Ok(bitmap) =>
+            crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == header.region.width
+            && bitmap.height == header.region.height,
         Err(_) => true,
     },
 ))]

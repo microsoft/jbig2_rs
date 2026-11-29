@@ -97,8 +97,10 @@ impl<'a> PlacementBatch<'a> {
             symbol_text_spec::placement_batch_valid(old(self), _destination),
             symbol_text_spec::prepared_placement_valid(prepared, _destination),
         ensures match out {
-            Ok(()) => symbol_text_spec::placement_batch_valid(final(self), _destination),
-            Err(_) => true,
+            Ok(()) =>
+                symbol_text_spec::placement_batch_valid(final(self), _destination)
+                && final(self).blits@ == old(self).blits@.push(prepared.blit),
+            Err(_) => *final(self) == *old(self),
         },
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
