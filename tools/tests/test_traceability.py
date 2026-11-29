@@ -2211,9 +2211,13 @@ class TraceabilityTests(unittest.TestCase):
         self.assertEqual(set(rows), original | added)
         self.assertEqual(len(added), 138)
         functional = {
+            "INTERFACE",
+            "DRIVER-INIT",
             "REGISTER-LOW-INPUT",
             *(f"RENORM-{suffix}" for suffix in groups["RENORM"]),
-            *(f"DECODE-{suffix}" for suffix in groups["DECODE"] if suffix != "QE-LOOKUP"),
+            *(f"DECODE-{suffix}" for suffix in groups["DECODE"]),
+            *(f"BYTEIN-{suffix}" for suffix in groups["BYTEIN"]),
+            *(f"INITDEC-{suffix}" for suffix in groups["INITDEC"]),
             "INTEGER-CONTEXT-SELECT", "INTEGER-HISTORY-GROW", "INTEGER-HISTORY-ROLL",
             "INTEGER-HISTORY-SEED", "INTEGER-SIGN-DECISION", "INTEGER-PAYLOAD-ORDER",
             *(f"INTEGER-MAGNITUDE-LEAF-{index}" for index in range(1, 7)),
@@ -2241,6 +2245,8 @@ class TraceabilityTests(unittest.TestCase):
                             "arithmetic-iaid-state", "arithmetic-integer-state",
                             "arithmetic-integer-bits-run",
                             "arithmetic-exchange-normalization",
+                            "arithmetic-refill-step", "arithmetic-initialized-state",
+                            "arithmetic-decision-state",
                             "generic-snapshot-view", "refinement-snapshot-view",
                         } & set(row["models"])
                     )
@@ -2303,7 +2309,7 @@ class TraceabilityTests(unittest.TestCase):
         self.assertTrue(feature["remaining_scope"])
         self.assertEqual(rows["RESET-ONE"]["strength"], "functional_contract")
         self.assertEqual(rows["RESET-SET"]["strength"], "functional_contract")
-        self.assertEqual(rows["DECISION"]["strength"], "state_preservation")
+        self.assertEqual(rows["DECISION"]["strength"], "functional_contract")
 
     def test_session_framing_is_local_project_result_support_not_normative_closure(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")

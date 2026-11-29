@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "45200a7514d64811229a908c155303e6cf91143bd54e8d9f2d279ab4508c35e3",
+    "project_source_sha256": "8a914275a026a050ae36ee58dfbc35a593fe1fe0539f6b03a462977946e933bb",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2426,7 +2426,7 @@
     "proofs/spec_properties/arithmetic.rs": "b7b295aa683b29142722d573c73f5a2f94cd97ed29102f1ec9eef2796fb857be",
     "proofs/spec_properties/mmr.rs": "16035dc09a1720c7677dcf3f57fd5e92cec44efd3af3c672716a2614e6e7844c",
     "proofs/spec_properties/readers.rs": "599ebd5fd161e1ff76faa1d35ab8866d792ffec9d4e4985cf7acfbe4b8133e8a",
-    "specs/arithmetic.rs": "c5f01faf6459ef2d86e6ce902bedbadfd44e8ce86c0b3d078c667d32cbf32ca5",
+    "specs/arithmetic.rs": "ef57f9618ab50fa5eccfec98a188ffcdb2b4b35311471147badfb0b1e1e351c2",
     "specs/bitmap.rs": "9d4da6608d7ee55fdf0ab7d8d47f6105e75e656c1f31589610d47a67a61218cf",
     "specs/decode.rs": "1b35bc9da7f1615f36f4c94021fd37c83f9df2f4a13fc88059ff48e87f6fc271",
     "specs/document.rs": "e3382987d764109e8360f8ac195cc1022ef261ec957b831a11d1942e0f0cdc26",
@@ -11843,7 +11843,8 @@
       ],
       "models": [
         "context-valid",
-        "decoder-valid"
+        "decoder-valid",
+        "arithmetic-decision-state"
       ],
       "proof_macros": [],
       "tests": [
@@ -11860,9 +11861,9 @@
           "name": "arithmetic::tests::decoder_registers::exchange_context_update_precedes_truncation_and_keeps_supplied_mps_distinct"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The exposed postcondition bounds the signal and preserves decoder/context validity. Successful decisions additionally match the project Qe-table entry decision and exact next probability-context index/MPS relative to the entry interval/code. Exact renormalized registers, input consumption, initialization/refill and normative translation are not established by this partial relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved decision contracts, not independent normative approval. ArithmeticDecoder::decode_signal proves exact output signal, register transitions, and probability-context index/MPS updates against arithmetic_spec::decision_state and entry_index/entry_mps. Independent normative Table E.1 review and full caller composition remain separate.",
       "assumptions": [
         "Valid input decoder/context state and reviewed probability tables; the Annex-H-derived test is not proof of all decisions.",
         "This pre-existing aggregate decision record is retained; the DECODE and EXCHANGE rows enumerate its constituent steps without counting their tests as independent semantic proofs."
@@ -11870,7 +11871,17 @@
       "gaps": [
         "The successful decision/context relation still needs faithful normative-model review, exact renormalized-register and input-consumption postconditions, and composition with initialization/refill and callers."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::decode_signal",
+          "section": "ensures",
+          "tokens": [
+            "out == arithmetic_spec::decision_state(old(self), *old(context)).0",
+            "arithmetic_spec::context_index(*final(context)) == arithmetic_spec::entry_index(old(self).interval, old(self).code, arithmetic_spec::context_index(*old(context)),)",
+            "arithmetic_spec::context_mps(*final(context)) == arithmetic_spec::entry_mps(old(self).interval, old(self).code, arithmetic_spec::context_index(*old(context)), arithmetic_spec::context_mps(*old(context)),)"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::decode_signal",
@@ -14620,7 +14631,9 @@
         "arithmetic::decoding::ArithmeticDecoder::decode"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-decision-state",
+        "arithmetic-signal-error"
       ],
       "proof_macros": [],
       "tests": [
@@ -14633,9 +14646,9 @@
           "name": "arithmetic::tests::integer_procedures::annex_h_decodes_all_256_decisions"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity and context validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved decode interface contracts, not independent normative approval. ArithmeticDecoder::decode proves exact binary decision/error classification and register/context transitions against arithmetic_spec::decision_state and error_for_signal. Independent normative review and caller composition remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem."
@@ -14643,7 +14656,17 @@
       "gaps": [
         "The result is bounded to a bit on success, but the contract does not tie that bit to compressed input and the selected context."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::decode",
+          "section": "ensures",
+          "tokens": [
+            "decision == arithmetic_spec::decision_state(old(self), *old(context)).0",
+            "out.is_ok() == (arithmetic_spec::decision_state(old(self), *old(context)).0 <= 1)",
+            "error == arithmetic_spec::error_for_signal(final(self), arithmetic_spec::decision_state(old(self), *old(context)).0,)"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::decode",
@@ -14665,7 +14688,9 @@
         "arithmetic::decoding::ArithmeticDecoder::decode"
       ],
       "models": [
-        "decoder-valid"
+        "decoder-valid",
+        "arithmetic-initialized-state",
+        "arithmetic-decision-state"
       ],
       "proof_macros": [],
       "tests": [
@@ -14678,9 +14703,9 @@
           "name": "arithmetic::tests::integer_procedures::annex_h_decodes_all_256_decisions"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The constructor now accepts exactly inputs with at least two bytes and returns the exact project initialized state composed from refill, including input, interval, position/current byte, code, count and marker. Normative interpretation and caller slice selection remain unreviewed.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved initialization and decision contracts, not independent normative approval. ArithmeticDecoder::new and decode establish initialized_state followed by decision_state register and context transitions. Independent normative stream-driver and caller loop composition remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem."
@@ -14688,7 +14713,23 @@
       "gaps": [
         "Constructor validity does not prove stream identity, caller initialization timing, or a complete context-loop result."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
+          "section": "ensures",
+          "tokens": [
+            "decoder.interval == MIN_INTERVAL",
+            "decoder.code == arithmetic_spec::initialized_state(bytes).unwrap().2"
+          ]
+        },
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::decode",
+          "section": "ensures",
+          "tokens": [
+            "decision == arithmetic_spec::decision_state(old(self), *old(context)).0"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
@@ -15102,7 +15143,8 @@
         "arithmetic::decoding::ArithmeticDecoder::decode_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-decision-state"
       ],
       "proof_macros": [
         "arithmetic-qe-transition-bounds"
@@ -15117,9 +15159,9 @@
           "name": "arithmetic::tests::integer_procedures::annex_h_decodes_all_256_decisions"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity and context validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved decision contracts, not independent normative approval. ArithmeticDecoder::decode_signal proves exact Qe lookup and interval/decision register transitions against arithmetic_spec::decision_state via entry_model_equations. Independent Table E.1 row-by-row normative review remains separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -15128,7 +15170,16 @@
       "gaps": [
         "Bounds on the context index and table transition do not prove the selected normative estimate or old-context identity."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::decode_signal",
+          "section": "ensures",
+          "tokens": [
+            "out == arithmetic_spec::decision_state(old(self), *old(context)).0",
+            "final(self).interval == arithmetic_spec::decision_state(old(self), *old(context)).1"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::decode_signal",
@@ -16633,9 +16684,9 @@
           "name": "arithmetic::tests::decoder_registers::refill_eof_and_existing_markers_preserve_exact_error_order_and_frames"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "Both refill helpers expose exact signal/checked-success and position/current-byte/code/count/marker outputs against the project refill_step model, including EOF and overflow ordering. Existing validity, input and interval frames remain. Normative translation and caller composition remain unproved.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16644,7 +16695,16 @@
       "gaps": [
         "The project refill_step now specifies exact branch outputs and EOF/overflow frames. Independent normative-model review and composition with CT-zero caller timing remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "out == arithmetic_spec::refill_step(old(self)).0",
+            "final(self).marker == arithmetic_spec::refill_step(old(self)).5"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -16665,7 +16725,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -16682,9 +16743,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16693,7 +16754,16 @@
       "gaps": [
         "The project step now specifies the available-input marker threshold including equality. Faithful normative translation and marker application by callers remain unreviewed."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "out == arithmetic_spec::refill_step(old(self)).0",
+            "final(self).marker == arithmetic_spec::refill_step(old(self)).5"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -16714,7 +16784,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -16731,9 +16802,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16742,7 +16813,16 @@
       "gaps": [
         "The project step now preserves the pointer on successful marker discovery/repeated fill and on marker overflow. Caller marker policy and full renormalization consumption remain separate obligations."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).byte_position == arithmetic_spec::refill_step(old(self)).1",
+            "final(self).current_byte == arithmetic_spec::refill_step(old(self)).2"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -16763,7 +16843,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -16780,9 +16861,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16791,7 +16872,15 @@
       "gaps": [
         "The project step now specifies code plus 0xff00 when representable, with unchanged code on overflow; raw truncation returns EOF without state changes. Normative register/overflow interpretation and caller composition remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).code == arithmetic_spec::refill_step(old(self)).3"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -16812,7 +16901,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -16829,9 +16919,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16840,7 +16930,15 @@
       "gaps": [
         "The project step now fixes the counter to eight on marker success and preserves its old value on error. Normative-model review and composition with renormalization remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).bit_count == arithmetic_spec::refill_step(old(self)).4"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -16861,7 +16959,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -16878,9 +16977,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16889,7 +16988,16 @@
       "gaps": [
         "The project step now advances exactly one byte before a consuming-branch overflow check; EOF consumes nothing. Normative error-state treatment and caller sequence composition remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).byte_position == arithmetic_spec::refill_step(old(self)).1",
+            "final(self).current_byte == arithmetic_spec::refill_step(old(self)).2"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -16910,7 +17018,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -16927,9 +17036,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16938,7 +17047,15 @@
       "gaps": [
         "The project step now specifies old code plus the next byte shifted by nine when representable, and unchanged code on overflow. Logical-register/stuffing translation and caller composition remain unreviewed."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).code == arithmetic_spec::refill_step(old(self)).3"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -16959,7 +17076,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -16976,9 +17094,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -16987,7 +17105,15 @@
       "gaps": [
         "The project step now fixes the counter to seven on stuffed-byte success and preserves its old value on error. Normative bit-availability interpretation and caller timing remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).bit_count == arithmetic_spec::refill_step(old(self)).4"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -17008,7 +17134,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -17025,9 +17152,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17036,7 +17163,16 @@
       "gaps": [
         "The project step now consumes exactly one available ordinary byte even when code addition overflows. CT-zero caller timing and the complete input-state recurrence remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).byte_position == arithmetic_spec::refill_step(old(self)).1",
+            "final(self).current_byte == arithmetic_spec::refill_step(old(self)).2"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -17057,7 +17193,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -17074,9 +17211,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17085,7 +17222,15 @@
       "gaps": [
         "The project step now specifies old code plus the next byte shifted by eight when representable, and unchanged code on overflow. Normative unsigned-register/overflow interpretation remains unreviewed."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).code == arithmetic_spec::refill_step(old(self)).3"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -17106,7 +17251,8 @@
         "arithmetic::refill::ArithmeticDecoder::byte_in_signal"
       ],
       "models": [
-        "decoder-state-valid"
+        "decoder-state-valid",
+        "arithmetic-refill-step"
       ],
       "proof_macros": [],
       "tests": [
@@ -17123,9 +17269,9 @@
           "name": "arithmetic::tests::integer_procedures::unchecked_hot_decoder_matches_checked_oracle_randomized"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The linked production postcondition preserves decoder state validity; it does not express this row's normative input/output relation.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved refill contracts, not independent normative approval. ArithmeticDecoder::byte_in_signal proves exact signal, byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::refill_step, including EOF and overflow ordering. Independent T.88 E.3.4/Figure E.19 model review and full caller timing remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17134,7 +17280,15 @@
       "gaps": [
         "The project step now fixes the counter to eight on ordinary success and preserves its old value on error. Normative-model review and caller composition remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
+          "section": "ensures",
+          "tokens": [
+            "final(self).bit_count == arithmetic_spec::refill_step(old(self)).4"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::refill::ArithmeticDecoder::byte_in_signal",
@@ -17155,7 +17309,8 @@
         "arithmetic::decoding::ArithmeticDecoder::new"
       ],
       "models": [
-        "decoder-valid"
+        "decoder-valid",
+        "arithmetic-initialized-state"
       ],
       "proof_macros": [],
       "tests": [
@@ -17172,9 +17327,9 @@
           "name": "arithmetic::tests::decoder_registers::initialization_and_byte_in_reject_truncation"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "Successful construction establishes normalized decoder validity only.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved initialization contracts, not independent normative approval. ArithmeticDecoder::new proves out.is_ok() == (bytes@.len() >= 2), interval == MIN_INTERVAL, and exact byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::initialized_state. Independent T.88 E.3.5/Figure E.20 model review and caller stream selection remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17183,7 +17338,16 @@
       "gaps": [
         "The composed project model starts with pointer zero and preserves the provided slice; the returned pointer is zero or one according to refill consumption. Normative caller slice selection and logical pointer interpretation remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
+          "section": "ensures",
+          "tokens": [
+            "decoder.byte_position == arithmetic_spec::initialized_state(bytes).unwrap().0",
+            "decoder.current_byte == arithmetic_spec::initialized_state(bytes).unwrap().1"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
@@ -17204,7 +17368,8 @@
         "arithmetic::decoding::ArithmeticDecoder::new"
       ],
       "models": [
-        "decoder-valid"
+        "decoder-valid",
+        "arithmetic-initialized-state"
       ],
       "proof_macros": [],
       "tests": [
@@ -17221,9 +17386,9 @@
           "name": "arithmetic::tests::decoder_registers::initialization_and_byte_in_reject_truncation"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The constructor now accepts exactly inputs with at least two bytes and returns the exact project initialized state composed from refill, including input, interval, position/current byte, code, count and marker. Normative interpretation and caller slice selection remain unreviewed.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved initialization contracts, not independent normative approval. ArithmeticDecoder::new proves out.is_ok() == (bytes@.len() >= 2), interval == MIN_INTERVAL, and exact byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::initialized_state. Independent T.88 E.3.5/Figure E.20 model review and caller stream selection remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17232,7 +17397,16 @@
       "gaps": [
         "The project model now composes the first-byte seed with exact refill and scaling. Independent normative code-register interpretation and caller composition remain unreviewed."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
+          "section": "ensures",
+          "tokens": [
+            "decoder.current_byte == arithmetic_spec::initialized_state(bytes).unwrap().1",
+            "decoder.code == arithmetic_spec::initialized_state(bytes).unwrap().2"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
@@ -17279,9 +17453,9 @@
           "name": "arithmetic::tests::decoder_registers::initialization_short_input_errors_preserve_exact_offsets"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The constructor now accepts exactly inputs with at least two bytes and returns the exact project initialized state composed from refill, including input, interval, position/current byte, code, count and marker. Normative interpretation and caller slice selection remain unreviewed.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved initialization contracts, not independent normative approval. ArithmeticDecoder::new proves out.is_ok() == (bytes@.len() >= 2), interval == MIN_INTERVAL, and exact byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::initialized_state. Independent T.88 E.3.5/Figure E.20 model review and caller stream selection remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17290,7 +17464,16 @@
       "gaps": [
         "Constructor postconditions now compose the project seed/refill/output model, including marker, pointer and count. Faithful normative translation, stream normalization and later decoder composition remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
+          "section": "ensures",
+          "tokens": [
+            "out.is_ok() == (bytes@.len() >= 2)",
+            "decoder.marker == arithmetic_spec::initialized_state(bytes).unwrap().4"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
@@ -17311,7 +17494,8 @@
         "arithmetic::decoding::ArithmeticDecoder::new"
       ],
       "models": [
-        "decoder-valid"
+        "decoder-valid",
+        "arithmetic-initialized-state"
       ],
       "proof_macros": [],
       "tests": [
@@ -17328,9 +17512,9 @@
           "name": "arithmetic::tests::decoder_registers::initialization_and_byte_in_reject_truncation"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The constructor now accepts exactly inputs with at least two bytes and returns the exact project initialized state composed from refill, including input, interval, position/current byte, code, count and marker. Normative interpretation and caller slice selection remain unreviewed.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved initialization contracts, not independent normative approval. ArithmeticDecoder::new proves out.is_ok() == (bytes@.len() >= 2), interval == MIN_INTERVAL, and exact byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::initialized_state. Independent T.88 E.3.5/Figure E.20 model review and caller stream selection remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17339,7 +17523,15 @@
       "gaps": [
         "The project constructor model now specifies exact code scaling by 128; a proved bit-vector bridge connects the native shift constant. Normative alignment/overflow interpretation remains unreviewed."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
+          "section": "ensures",
+          "tokens": [
+            "decoder.code == arithmetic_spec::initialized_state(bytes).unwrap().2"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
@@ -17360,7 +17552,8 @@
         "arithmetic::decoding::ArithmeticDecoder::new"
       ],
       "models": [
-        "decoder-valid"
+        "decoder-valid",
+        "arithmetic-initialized-state"
       ],
       "proof_macros": [],
       "tests": [
@@ -17377,9 +17570,9 @@
           "name": "arithmetic::tests::decoder_registers::initialization_and_byte_in_reject_truncation"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The constructor now accepts exactly inputs with at least two bytes and returns the exact project initialized state composed from refill, including input, interval, position/current byte, code, count and marker. Normative interpretation and caller slice selection remain unreviewed.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved initialization contracts, not independent normative approval. ArithmeticDecoder::new proves out.is_ok() == (bytes@.len() >= 2), interval == MIN_INTERVAL, and exact byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::initialized_state. Independent T.88 E.3.5/Figure E.20 model review and caller stream selection remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17388,7 +17581,15 @@
       "gaps": [
         "The project initialized count now equals the refill count minus seven, including zero for stuffed input and one otherwise. Normative bit-availability interpretation and later caller use remain open."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
+          "section": "ensures",
+          "tokens": [
+            "decoder.bit_count == arithmetic_spec::initialized_state(bytes).unwrap().3"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
@@ -17409,7 +17610,8 @@
         "arithmetic::decoding::ArithmeticDecoder::new"
       ],
       "models": [
-        "decoder-valid"
+        "decoder-valid",
+        "arithmetic-initialized-state"
       ],
       "proof_macros": [],
       "tests": [
@@ -17426,9 +17628,9 @@
           "name": "arithmetic::tests::decoder_registers::initialization_and_byte_in_reject_truncation"
         }
       ],
-      "strength": "state_preservation",
+      "strength": "functional_contract",
       "review": "provisional",
-      "scope_of_formal_result": "The constructor now accepts exactly inputs with at least two bytes and returns the exact project initialized state composed from refill, including input, interval, position/current byte, code, count and marker. Normative interpretation and caller slice selection remain unreviewed.",
+      "scope_of_formal_result": "Evidence reconciliation for already-proved initialization contracts, not independent normative approval. ArithmeticDecoder::new proves out.is_ok() == (bytes@.len() >= 2), interval == MIN_INTERVAL, and exact byte_position, current_byte, code, bit_count, and marker outputs against arithmetic_spec::initialized_state. Independent T.88 E.3.5/Figure E.20 model review and caller stream selection remain separate.",
       "assumptions": [
         "Source locator resolves to the hash-pinned T.88 edition in standards and source_consultations; this is an unapproved original paraphrase.",
         "Only the requires/ensures and explicitly identified bound lemmas are formal evidence; an existing test link is not an all-input semantic theorem.",
@@ -17437,7 +17639,15 @@
       "gaps": [
         "The project constructor now exposes the exact initial interval of 0x8000. Independent normative register interpretation and composition with later decision/renormalization steps remain unreviewed."
       ],
-      "functional_evidence": [],
+      "functional_evidence": [
+        {
+          "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
+          "section": "ensures",
+          "tokens": [
+            "decoder.interval == MIN_INTERVAL"
+          ]
+        }
+      ],
       "invariant_evidence": [
         {
           "runtime": "arithmetic::decoding::ArithmeticDecoder::new",
