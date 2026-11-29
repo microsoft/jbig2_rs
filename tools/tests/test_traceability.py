@@ -63,8 +63,8 @@ class OwnerReviewConfirmationTests(unittest.TestCase):
         self.assertFalse(confirmation["exhaustive_requirement_coverage"])
         self.assertFalse(confirmation["complete_functional_proof"])
         self.assertFalse(confirmation["independent_certificate"])
-        self.assertEqual(len(self.ledger["requirements"]), 266)
-        self.assertEqual(sum(bool(row["gaps"]) for row in self.ledger["requirements"]), 257)
+        self.assertEqual(len(self.ledger["requirements"]), 318)
+        self.assertEqual(sum(bool(row["gaps"]) for row in self.ledger["requirements"]), 309)
         confirmation["instruction"] = "local copy mutation"
         self.assertNotEqual(
             confirmation["instruction"], self.ledger["owner_review_confirmation"]["instruction"],
@@ -2137,7 +2137,7 @@ class TraceabilityTests(unittest.TestCase):
     def test_checked_repository_ledger_is_schema_valid_and_provisional(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")
         validate(ledger, "traceability")
-        self.assertEqual(len(ledger["requirements"]), 266)
+        self.assertEqual(len(ledger["requirements"]), 318)
         self.assertTrue(all(entry["review"] == "provisional" for entry in ledger["requirements"]))
 
     def test_selected_header_fields_are_exact_and_still_provisional(self):
@@ -2206,12 +2206,16 @@ class TraceabilityTests(unittest.TestCase):
                   + [f"TABLE-INDEX-{i:02}" for i in range(47)],
         }
         original = {"RESET-ONE", "RESET-SET", "DECISION"}
-        added = {"INTERFACE"} | {f"{group}-{suffix}"
-                                 for group, suffixes in groups.items() for suffix in suffixes}
+        added = {"INTERFACE", "RESYNC-MARKER", "CONTEXT-SAVE-RESTORE"} | {
+            f"{group}-{suffix}"
+            for group, suffixes in groups.items() for suffix in suffixes
+        }
         self.assertEqual(set(rows), original | added)
-        self.assertEqual(len(added), 138)
+        self.assertEqual(len(added), 140)
         functional = {
             "INTERFACE",
+            "RESYNC-MARKER",
+            "CONTEXT-SAVE-RESTORE",
             "DRIVER-INIT",
             "REGISTER-LOW-INPUT",
             *(f"RENORM-{suffix}" for suffix in groups["RENORM"]),
@@ -2247,12 +2251,14 @@ class TraceabilityTests(unittest.TestCase):
                             "arithmetic-exchange-normalization",
                             "arithmetic-refill-step", "arithmetic-initialized-state",
                             "arithmetic-decision-state",
+                            "generic-observed-marker-result",
                             "generic-snapshot-view", "refinement-snapshot-view",
                         } & set(row["models"])
                     )
                 else:
                     self.assertEqual(row["functional_evidence"], [])
-                self.assertTrue(row["invariant_evidence"])
+                if name not in {"RESYNC-MARKER", "CONTEXT-SAVE-RESTORE"}:
+                    self.assertTrue(row["invariant_evidence"])
                 self.assertTrue(row["gaps"])
                 self.assertEqual(row["standard"], "ITU-T T.88 (08/2018)")
                 callers = {
@@ -2262,6 +2268,14 @@ class TraceabilityTests(unittest.TestCase):
                 } if name in {
                     "INTEGER-PROCEDURE-BANKS", "IAID-LENGTH", "IAID-STORAGE",
                 } else set()
+                if name == "RESYNC-MARKER":
+                    callers = {"generic_region::segments::validate_observed_marker"}
+                if name == "CONTEXT-SAVE-RESTORE":
+                    callers = {
+                        "generic_region::contexts::GenericContexts::try_snapshot",
+                        "generic_region::contexts::RefinementContexts::try_snapshot",
+                        "decode::dispatch::dictionary_context_source",
+                    }
                 if name in {"INTEGER-PROCEDURE-BANKS", "IAID-STORAGE"}:
                     callers |= {
                         "symbol_text::codec::arithmetic::new_arithmetic_codec",
@@ -2411,8 +2425,8 @@ class TraceabilityTests(unittest.TestCase):
                 self.assertIn("not a newly authored", row["scope_of_formal_result"])
                 self.assertIn("supplied", row["scope_of_formal_result"])
                 self.assertIn("arithmetic-exchange-decision", row["models"])
-        self.assertEqual(len(ledger["requirements"]), 266)
-        self.assertEqual(sum(bool(row["gaps"]) for row in ledger["requirements"]), 257)
+        self.assertEqual(len(ledger["requirements"]), 318)
+        self.assertEqual(sum(bool(row["gaps"]) for row in ledger["requirements"]), 309)
 
     def test_fresh_banks_and_enum_composition_have_actual_caller_and_literal_test_bindings(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")
@@ -2464,8 +2478,8 @@ class TraceabilityTests(unittest.TestCase):
                 self.assertIn("rendered", row["gaps"][0])
                 self.assertTrue(any("checked_literal_ids_" in test["name"] for test in row["tests"]))
                 self.assertTrue(any("huffman_symbol_ids::" in test["name"] for test in row["tests"]))
-        self.assertEqual(len(ledger["requirements"]), 266)
-        self.assertEqual(sum(bool(row["gaps"]) for row in ledger["requirements"]), 257)
+        self.assertEqual(len(ledger["requirements"]), 318)
+        self.assertEqual(sum(bool(row["gaps"]) for row in ledger["requirements"]), 309)
 
     def test_actual_caller_request_witnesses_preserve_explicit_upstream_gaps(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")
@@ -2542,7 +2556,7 @@ class TraceabilityTests(unittest.TestCase):
         definition = ledger["definitions"]["segment-header-fields"]
         self.assertEqual(definition["module_path"], ["spec", "segments"])
         self.assertEqual(definition["name"], "segment_header_fields")
-        self.assertEqual(len(ledger["requirements"]), 266)
+        self.assertEqual(len(ledger["requirements"]), 318)
 
     def test_repository_feature_accounting_is_exact_but_still_incomplete(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")
@@ -2646,7 +2660,7 @@ class TraceabilityTests(unittest.TestCase):
         self.assertTrue(any(
             "terminator" in gap for gap in rows["T88-SEGMENT-UNKNOWN-LENGTH"]["gaps"]
         ))
-        self.assertEqual(len(rows), 266)
+        self.assertEqual(len(rows), 318)
 
     def test_random_access_records_require_separate_windows_order_eof_and_caller_evidence(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")
@@ -2665,7 +2679,7 @@ class TraceabilityTests(unittest.TestCase):
                 for function in ("document::parsing::parse_random_access", "document::parsing::parse_standalone_document"):
                     self.assertTrue(any("random_access_container_fields(" in token for token in claims[function]))
                 self.assertTrue(row["gaps"])
-        self.assertEqual(len(rows), 266)
+        self.assertEqual(len(rows), 318)
 
     def test_page_metadata_fields_require_input_correspondence_and_stay_provisional(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")
@@ -2693,7 +2707,7 @@ class TraceabilityTests(unittest.TestCase):
             self.assertIn("container-segment-metadata", rows[name]["models"])
             self.assertIn("profiles-payload-fields", rows[name]["models"])
             self.assertEqual(rows[name]["review"], "provisional")
-        self.assertEqual(len(rows), 266)
+        self.assertEqual(len(rows), 318)
 
     def test_all_feature_worklists_have_started_without_claiming_full_decomposition(self):
         ledger = load_json(TOOLS.parent / "validation/traceability/requirements.json")

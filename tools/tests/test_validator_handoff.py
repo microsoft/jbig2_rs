@@ -2,10 +2,12 @@
 
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build_validator_handoff as handoff
 
 
@@ -15,6 +17,7 @@ class ValidatorHandoffTests(unittest.TestCase):
             root = Path(tmp)
             for rel in (
                 "validation/traceability/requirements.json",
+                "validation/traceability/clause-coverage.json",
                 "verification/proof-dispositions.json",
                 "verification/proof-attestation.json",
                 "verification/production-proof-coverage.json",
@@ -113,7 +116,8 @@ class ValidatorHandoffTests(unittest.TestCase):
             with mock.patch.object(handoff, "validate_compiler", return_value=fake_compiler), \
                  mock.patch.object(handoff, "validate_snapshot", return_value=fake_profile), \
                  mock.patch.object(handoff, "validate_expanded", return_value=fake_expanded), \
-                 mock.patch.object(handoff, "validate_reachability", return_value=fake_reach):
+                 mock.patch.object(handoff, "validate_reachability", return_value=fake_reach), \
+                 mock.patch.object(handoff, "validate_clause_coverage", return_value={"total_clause_entries": 241}):
                 packet = handoff.build_packet(
                     root, compiler_dir, profile_path, expanded_dir, reach_dir,
                     verifier_report_path, verus_json,

@@ -1846,7 +1846,14 @@
         "T88-SEGMENT-FLAG-FIELDS",
         "T88-SEGMENT-PAGE-ASSOCIATION",
         "T88-SEGMENT-KNOWN-LENGTH",
-        "T88-SEGMENT-UNKNOWN-LENGTH"
+        "T88-SEGMENT-UNKNOWN-LENGTH",
+        "T88-BIT-NUMBERING",
+        "T88-SEGMENT-HEADER-FIELDS",
+        "T88-SEGMENT-NUMBER-FIELD",
+        "T88-PROFILES-SEGMENT",
+        "T88-EXTENSION-SEGMENT",
+        "T88-EXTENSION-DEFINED-TYPES",
+        "T88-DECODER-MODEL"
       ],
       "remaining_scope": [
         "Accepted sequential/random-access raw windows and typed structural ParsedData correspondence compose through callers. Full valid-input/typed-error/resource semantics, complete codec/raster/page/graph/deferred lifecycle and independently reviewed exhaustive normative decomposition remain open."
@@ -1872,7 +1879,8 @@
         "T88-HEADER-EXTENDED-DECLARATION",
         "T88-HEADER-COLOUR-DECLARATION",
         "T88-HEADER-RESERVED-FLAGS",
-        "T88-HEADER-COUNT-VALUE"
+        "T88-HEADER-COUNT-VALUE",
+        "T88-END-OF-FILE-SEGMENT"
       ],
       "remaining_scope": [
         "Complete header-to-body dispatch, document lifecycle and rejection completeness remain unenumerated or unproved."
@@ -2096,7 +2104,9 @@
         "T88-ARITHMETIC-QE-TABLE-INDEX-43",
         "T88-ARITHMETIC-QE-TABLE-INDEX-44",
         "T88-ARITHMETIC-QE-TABLE-INDEX-45",
-        "T88-ARITHMETIC-QE-TABLE-INDEX-46"
+        "T88-ARITHMETIC-QE-TABLE-INDEX-46",
+        "T88-ARITHMETIC-RESYNC-MARKER",
+        "T88-ARITHMETIC-CONTEXT-SAVE-RESTORE"
       ],
       "remaining_scope": [
         "The selected A.1-A.3, E.3-E.3.5, E.3.7 and decoder-shared E.2.5/Table E.1 accounting is provisional; owner review may identify further obligations. No exhaustive-denominator or approved-decomposition claim is made.",
@@ -2133,7 +2143,8 @@
         "T88-HUFFMAN-SIGNED-BOUNDS",
         "T88-HUFFMAN-NORMAL-LINES",
         "T88-HUFFMAN-SPECIAL-LINES",
-        "T88-HUFFMAN-CANONICAL-ASSIGNMENT"
+        "T88-HUFFMAN-CANONICAL-ASSIGNMENT",
+        "T88-CODE-TABLE-SEGMENT"
       ],
       "remaining_scope": [
         "Raw-line success now carries a provisional histogram, checked-wide first-prefix recurrence, bucket-start and stable original-order result. Complete B.2/B.3 enumeration, encoded-table output relation, mathematical prefix-freedom, independent model review and caller selection remain open; shared B.4 helper evidence is recorded under standard_huffman_tables, not independently duplicated here."
@@ -2177,7 +2188,13 @@
       "requirement_ids": [
         "T88-GENERIC-CONTEXT-SIZE",
         "T88-GENERIC-SLTP-CONTEXT",
-        "T88-GENERIC-TYPICAL-ROW"
+        "T88-GENERIC-TYPICAL-ROW",
+        "T88-GENERIC-CODING-ORDER-EDGE",
+        "T88-GENERIC-ADAPTIVE-PIXELS",
+        "T88-GENERIC-SKIPPED-PIXELS",
+        "T88-GENERIC-SEGMENT-FLAGS",
+        "T88-GENERIC-SEGMENT-AT-FLAGS",
+        "T88-GENERIC-SEGMENT-DECODE"
       ],
       "remaining_scope": [
         "Remaining template geometry, skip/typical prediction timing, first-row behavior and complete generic raster semantics need decomposition and review."
@@ -2191,7 +2208,11 @@
         "T88-REFINEMENT-CONTEXT-SIZE",
         "T88-REFINEMENT-SLTP-CONTEXT",
         "T88-REFINEMENT-ADAPTIVE-PIXELS",
-        "T88-REFINEMENT-TYPICAL-PREDICTION"
+        "T88-REFINEMENT-TYPICAL-PREDICTION",
+        "T88-REFINEMENT-CODING-ORDER-EDGE",
+        "T88-REFINEMENT-SEGMENT-FLAGS",
+        "T88-REFINEMENT-REFERENCE-SELECTION",
+        "T88-REFINEMENT-SEGMENT-DECODE"
       ],
       "remaining_scope": [
         "Diagram-to-gather-order review, adaptive/reference alignment, edge pixels, prediction timing, arithmetic state and complete refinement raster/reference selection semantics remain open."
@@ -2205,7 +2226,14 @@
         "T88-DICTIONARY-CODING-FLAGS",
         "T88-DICTIONARY-HEIGHT-CLASS-STATE",
         "T88-DICTIONARY-EXPORT-COUNT",
-        "T88-DICTIONARY-EXPORT-ORDER"
+        "T88-DICTIONARY-EXPORT-ORDER",
+        "T88-DICTIONARY-DIRECT-SYMBOL-BITMAP",
+        "T88-DICTIONARY-COLLECTIVE-BITMAP",
+        "T88-SD-HEADER-AT-FLAGS",
+        "T88-SD-HEADER-REFINEMENT-AT-FLAGS",
+        "T88-SD-HEADER-NUM-NEW-SYMS",
+        "T88-SD-HUFFMAN-TABLE-SELECTION",
+        "T88-SD-SEGMENT-DECODE"
       ],
       "remaining_scope": [
         "Existing header fields, checked symbol-ID composition, actual segment count/width derivation and fresh Huffman setup do not complete encoded flag/table/codec selection, imported contents, height/width recurrences, collective/direct/refined bitmaps, export-run interpretation or context save/restore. These still need statement decomposition and consistent caller/output coverage; deeper full-output proofs follow validation unless needed for the readiness baseline."
@@ -2219,7 +2247,16 @@
         "T88-TEXT-CODING-FLAGS",
         "T88-TEXT-INSTANCE-COORDINATES",
         "T88-TEXT-SYMBOL-ID",
-        "T88-TEXT-CLIPPED-COMPOSITION"
+        "T88-TEXT-CLIPPED-COMPOSITION",
+        "T88-TEXT-STRIP-DELTA-T",
+        "T88-TEXT-SUBSEQUENT-S",
+        "T88-TEXT-HEADER-HUFFMAN-FLAGS",
+        "T88-TEXT-HEADER-REFINEMENT-AT-FLAGS",
+        "T88-TEXT-HEADER-NUM-INSTANCES",
+        "T88-TEXT-SYMBOL-ID-HUFFMAN-TABLE",
+        "T88-TEXT-HUFFMAN-TABLE-SELECTION",
+        "T88-TEXT-SYMBOL-ID-RUNCODE-DECODE",
+        "T88-TEXT-SEGMENT-DECODE"
       ],
       "remaining_scope": [
         "Existing header fields, actual ID request extent/width forwarding, enclosing segment width and fresh Huffman setup do not complete encoded flag/table/codec choice, strip-delta recurrences, instance order, refinement selection or visible-output composition. A current-state placement theorem is not a whole text-region theorem; deeper full-output proofs follow validation unless needed for the readiness baseline."
@@ -2238,7 +2275,8 @@
         "T88-PATTERN-HEADER-RESERVED",
         "T88-PATTERN-HEADER-WIDTH",
         "T88-PATTERN-HEADER-HEIGHT",
-        "T88-PATTERN-HEADER-GRAYMAX"
+        "T88-PATTERN-HEADER-GRAYMAX",
+        "T88-PATTERN-SEGMENT-DECODE"
       ],
       "remaining_scope": [
         "Selected raw header fields and exact project acceptance now have provisional records; independent enumeration/model review, typed partial errors/cursors, region-information/caller/resource binding and full decoded output semantics remain open."
@@ -2264,7 +2302,8 @@
         "T88-HALFTONE-HEADER-GRID-X",
         "T88-HALFTONE-HEADER-GRID-Y",
         "T88-HALFTONE-HEADER-VECTOR-X",
-        "T88-HALFTONE-HEADER-VECTOR-Y"
+        "T88-HALFTONE-HEADER-VECTOR-Y",
+        "T88-HALFTONE-SEGMENT-DECODE"
       ],
       "remaining_scope": [
         "Selected raw header fields and exact project acceptance now have provisional records; independent enumeration/model review, typed partial errors/cursors, region-information/caller/resource binding and full decoded output semantics remain open."
@@ -2277,7 +2316,11 @@
       "requirement_ids": [
         "T88-IMMEDIATE-DIRECT-PAGE",
         "T88-IMMEDIATE-CLIPPED-PAGE",
-        "T88-IMMEDIATE-SEALED-STRIPE"
+        "T88-IMMEDIATE-SEALED-STRIPE",
+        "T88-REGION-INFO-WIDTH",
+        "T88-REGION-INFO-HEIGHT",
+        "T88-REGION-INFO-X",
+        "T88-REGION-INFO-Y"
       ],
       "remaining_scope": [
         "Visible page composition, direct/refinement distinctions, lossless-type constraints and complete dispatch/caller propagation remain open. Sealed-stripe guard evidence does not prove all page-write bounds."
@@ -2301,7 +2344,11 @@
       "decomposition": "partial",
       "requirement_ids": [
         "T88-AGGREGATION-MODE-FLAG",
-        "T88-AGGREGATION-TEXT-REFINEMENT-GEOMETRY"
+        "T88-AGGREGATION-TEXT-REFINEMENT-GEOMETRY",
+        "T88-REFINEMENT-AGG-INSTANCE-COUNT",
+        "T88-REFINEMENT-AGG-SINGLE-INSTANCE",
+        "T88-REFINEMENT-AGG-SYMBOL-CODES",
+        "T88-REFINEMENT-AGG-SBSYMS"
       ],
       "remaining_scope": [
         "Aggregation instance-count decoding, single-versus-multiple dispatch, Table 17 parameter propagation and aggregate bitmap outputs remain open; shared text-refinement geometry does not prove the dictionary's count-one path."
@@ -2348,7 +2395,8 @@
       "decomposition": "partial",
       "requirement_ids": [
         "T88-SEGMENT-REFERENCE-WIDTH",
-        "T88-SEGMENT-REFERENCE-PRECEDENCE"
+        "T88-SEGMENT-REFERENCE-PRECEDENCE",
+        "T88-SEGMENT-REFERENCE-RULES"
       ],
       "remaining_scope": [
         "Reference resolution, allowed types, cross-page scope, retention interaction and full graph/lifecycle semantics remain open."
@@ -2386,7 +2434,11 @@
       "decomposition": "partial",
       "requirement_ids": [
         "T88-PROFILE-COLOUR-PAGE-REJECTION",
-        "T88-PROFILE-PALETTE-REJECTION"
+        "T88-PROFILE-PALETTE-REJECTION",
+        "T88-GENERIC-COLOUR-EXTENSION",
+        "T88-TEXT-COLOUR-SECTION",
+        "T88-COLOUR-PALETTE-DECODE",
+        "T88-COLOUR-PALETTE-DEFAULT-SET"
       ],
       "remaining_scope": [
         "These rows trace project-profile typed rejection, not T.88's colour decoding procedure. Complete colour declaration/segment detection and rejection proofs remain open; unsupported is not excluded."
@@ -2464,9 +2516,13 @@
     "src/bitmap/storage.rs": "8f6ce10586869f2b0ec85214156dcd6ead236b88f7465f107f54df90698524e4",
     "src/bitmap/tests/composition.rs": "6e1643c277251306450aa427f99a143a82be3e1d32cb81ef037d6b527c92a9ba",
     "src/bitmap/tests/layout_and_access.rs": "794454828d33bf94749c93ec3091be8d216a05375088d42e68aafe44effad84a",
+    "src/colour/document.rs": "08b6c36832edc0c18614a689c8f8b23f4cd31c70f63af651b2a48e193506a931",
+    "src/colour/palette.rs": "d4296badb1126042934d4bc674421938803ff5888dc14da9e17077f67cb6a18f",
     "src/decode.rs": "ca55845eed6e436994f8356f88277b8d0e65228bcc5203122153097aaf0923d5",
     "src/decode/api.rs": "49d45b828fd56924b7176ac54283e1fadc70f93bec1d45945095db975ee6082c",
+    "src/decode/dispatch.rs": "9074d828d310405187ac0ff0dd7d34c6231ad3f38a4c187bfcc94fed6a076214",
     "src/decode/dispatch/references.rs": "e116f97db975f999375a27a94e13508eee44384b4c62d4bd1a071043b70dd44b",
+    "src/decode/orchestration.rs": "94b1c22681bd8a1dd89c3d9f858b06b65026cbecda47010ff5e5d9da4456ba75",
     "src/decode/rendering.rs": "d823f711b52d29d94768d2a5e0f3950160acfd5ea773df781eea7bfe30787709",
     "src/decode/resources.rs": "80bae8a983bbf524fb44c588fc5413179ec4cbe786a7a659da06c1965de923a6",
     "src/decode/tests/container_routes.rs": "d84b63cd8fa430c1adec78535df904cf3521f33212cdefe8ee28241bc4c56b39",
@@ -20828,6 +20884,2381 @@
           "tokens": [
             "halftone_spec::halftone_header_fields(header, old(reader).bytes@, old(reader).position as int,)",
             "out.is_ok() == halftone_spec::halftone_header_accepted(old(reader).bytes@, old(reader).position as int,)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-BIT-NUMBERING",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.4.3 (p. 12)",
+      "title": "Extract multi-bit fields in MSB-first bit order across packed octets",
+      "feature": "decoder",
+      "runtime": [
+        "reader::BitReader::read_bits"
+      ],
+      "models": [
+        "bit-value"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_flag_byte_has_exact_type_page_and_deferred_fields"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::complete_headers_at_nonzero_cursors_match_literal_fields_and_exact_extent"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "BitReader::read_bits proves exact MSB-first bit extraction against crate::spec::readers::bits_value for 0..=32 bits.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of bit-packing across all higher-level callers remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "reader::BitReader::read_bits",
+          "section": "ensures",
+          "tokens": [
+            "value as nat == crate::spec::readers::bits_value( old(self).bytes@, old(self).bit_position as nat, count as nat, )"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "reader::BitReader::read_bits",
+          "section": "ensures",
+          "tokens": [
+            "final(self).bytes@ == old(self).bytes@"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-GENERIC-CODING-ORDER-EDGE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.2 (p. 15)",
+      "title": "Decode generic-region pixels in raster row-major order with zero outside-bitmap edge sampling",
+      "feature": "generic_regions",
+      "runtime": [
+        "generic_region::generic::decode_generic_with"
+      ],
+      "models": [
+        "bitmap-storage-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::generic_template_geometry_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_generic_with preserves target bitmap geometry, storage validity, and context/decoder validity over raster rows.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full pixel-by-pixel equivalence to T.88 6.2.5.2 raster edge semantics remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::generic::decode_generic_with",
+          "section": "ensures",
+          "tokens": [
+            "final(bitmap).width == old(bitmap).width",
+            "final(bitmap).height == old(bitmap).height"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "generic_region::generic::decode_generic_with",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::bitmap::storage_valid(final(bitmap))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-GENERIC-ADAPTIVE-PIXELS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.4 (p. 17)",
+      "title": "Validate generic-region adaptive template pixel offsets against allowed prior-coded coordinates",
+      "feature": "generic_regions",
+      "runtime": [
+        "generic_region::headers::validate_generic_adaptive_values"
+      ],
+      "models": [
+        "generic-signed-offset-value"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::generic_template_geometry_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "validate_generic_adaptive_values proves exact template-dependent adaptive offset count and causal coordinate bounds.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of extended 12-pixel vs 4-pixel AT geometry remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::headers::validate_generic_adaptive_values",
+          "section": "ensures",
+          "tokens": [
+            "generic_region_spec::target_adaptive_valid(adaptive@[i])"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-GENERIC-SKIPPED-PIXELS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.6 (p. 18)",
+      "title": "Skip coding of pixels masked by a supplied skip bitmap while preserving bitmap geometry",
+      "feature": "generic_regions",
+      "runtime": [
+        "halftone::render::generate_skip_mask",
+        "generic_region::generic::decode_generic_with"
+      ],
+      "models": [
+        "bitmap-storage-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::generic_template_geometry_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "generate_skip_mask produces exact grid_width x grid_height storage-valid skip masks consumed by decode_generic_with.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full per-pixel skip-mask suppression equivalence in generic decoding remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "halftone::render::generate_skip_mask",
+          "section": "ensures",
+          "tokens": [
+            "crate::views::bitmap_width(&bitmap) == header.grid_width",
+            "crate::views::bitmap_height(&bitmap) == header.grid_height"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "generic_region::generic::decode_generic_with",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::bitmap::storage_valid(final(bitmap))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-GENERIC-COLOUR-EXTENSION",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.7 (p. 20)",
+      "title": "Handle generic-region colour extension flag according to active bi-level or RGB8 decoder profile",
+      "feature": "colour_palette",
+      "runtime": [
+        "colour::document::decode",
+        "generic_region::headers::parse_generic_region_header"
+      ],
+      "models": [
+        "header-colour"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "traceability_semantics",
+          "name": "coloured_page_rejection_is_a_typed_profile_policy"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "Bi-level generic parsing rejects colour flags while colour::document::decode enforces stream limits and zero strict recoveries.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full T.88 6.2.7 colour-section payload semantics beyond RGB8 profile support remain separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "colour::document::decode",
+          "section": "ensures",
+          "tokens": [
+            "input@.len() as u64 > limits.max_stream_bytes ==> out.is_err()",
+            "policy == DecodePolicy::Strict ==> output.recoveries@.len() == 0"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "colour::document::decode",
+          "section": "ensures",
+          "tokens": [
+            "super::colour_spec::document_valid(&output.value)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REFINEMENT-CODING-ORDER-EDGE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5.2 (p. 22)",
+      "title": "Decode refinement pixels in raster order with zero sampling outside target and reference bounds",
+      "feature": "generic_refinement_regions",
+      "runtime": [
+        "generic_region::refinement::decode_refinement_on"
+      ],
+      "models": [
+        "refinement-bitmap-pixel-at"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::refinement_templates_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_refinement_on proves exact target dimensions, storage validity, and context/decoder invariants across refinement rows.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full pixel-by-pixel refinement raster equivalence to T.88 6.3.5.2 remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::refinement::decode_refinement_on",
+          "section": "ensures",
+          "tokens": [
+            "bitmap.width == call.width",
+            "bitmap.height == call.height"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "generic_region::refinement::decode_refinement_on",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::bitmap::storage_valid(&bitmap)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-TEXT-STRIP-DELTA-T",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.6 (p. 30)",
+      "title": "Advance strip vertical baseline T by decoded strip delta while preserving decoded instance count",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::text::TextRegionState::begin_strip"
+      ],
+      "models": [
+        "text-current-placement"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "TextRegionState::begin_strip establishes an active strip state and preserves decoded_instances and text_state_valid.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full multi-strip delta-T recurrence and Huffman/arithmetic field-selection composition remain separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::text::TextRegionState::begin_strip",
+          "section": "ensures",
+          "tokens": [
+            "final(self).strip.is_some()",
+            "final(self).decoded_instances == old(self).decoded_instances"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::text::TextRegionState::begin_strip",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::text_state_valid(final(self))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-TEXT-SUBSEQUENT-S",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.8 (p. 30)",
+      "title": "Advance horizontal/transposed S coordinate for subsequent symbol instances in an active strip",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::text::TextRegionState::place_subsequent"
+      ],
+      "models": [
+        "text-current-placement"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "TextRegionState::place_subsequent increments decoded_instances by one while maintaining active strip and state invariants.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full subsequent-S signed arithmetic delta recurrence and visible pixel composition remain separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::text::TextRegionState::place_subsequent",
+          "section": "ensures",
+          "tokens": [
+            "final(self).decoded_instances == old(self).decoded_instances + 1",
+            "final(self).strip.is_some()"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::text::TextRegionState::place_subsequent",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::text_state_valid(final(self))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-TEXT-COLOUR-SECTION",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.12 (p. 32)",
+      "title": "Reject unsupported colour text-region sections in the bi-level decoder profile",
+      "feature": "colour_palette",
+      "runtime": [
+        "symbol_text::headers::parse_text_region_flags"
+      ],
+      "models": [
+        "text-config-safe"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "traceability_semantics",
+          "name": "coloured_page_rejection_is_a_typed_profile_policy"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_text_region_flags binds colour_extension handling into text_config_safe and rejects unsupported colour text flags.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Coloured text-region decoding (6.4.12) is outside the supported bi-level and RGB8 generic profiles."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::headers::parse_text_region_flags",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::text_config_safe( flags, huffman_flags, colour_extension, config )"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-DICTIONARY-DIRECT-SYMBOL-BITMAP",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.1 (p. 37)",
+      "title": "Decode a direct-coded symbol bitmap with exact width and height class dimensions",
+      "feature": "symbol_dictionaries",
+      "runtime": [
+        "symbol_text::dictionary::arithmetic::decode_one_new_symbol"
+      ],
+      "models": [
+        "bitmap-storage-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_one_new_symbol proves exact decoded symbol dimensions, storage validity, and codec validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full direct-symbol pixel equivalence and Huffman direct-coding composition remain separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::arithmetic::decode_one_new_symbol",
+          "section": "ensures",
+          "tokens": [
+            "crate::views::bitmap_width(&bitmap) == width",
+            "crate::views::bitmap_height(&bitmap) == height"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::arithmetic::decode_one_new_symbol",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::bitmap::storage_valid(&bitmap)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REFINEMENT-AGG-INSTANCE-COUNT",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.1 (p. 37)",
+      "title": "Decode and enforce positive refinement/aggregation symbol instance count REFAGGNINST",
+      "feature": "refinement_aggregation",
+      "runtime": [
+        "symbol_text::dictionary::arithmetic::decode_one_new_symbol"
+      ],
+      "models": [
+        "bitmap-storage-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        },
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::dictionary_dispatch::single_instance_refinement_reaches_the_existing_raw_callback"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_one_new_symbol dispatches single-instance vs multi-instance aggregation and proves exact symbol dimensions and codec validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Exact IAAGGINST integer-value postconditions and multi-instance aggregation raster composition remain separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::arithmetic::decode_one_new_symbol",
+          "section": "ensures",
+          "tokens": [
+            "crate::views::bitmap_width(&bitmap) == width",
+            "crate::views::bitmap_height(&bitmap) == height"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::arithmetic::decode_one_new_symbol",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::codec_valid(final(codec))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REFINEMENT-AGG-SINGLE-INSTANCE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.2 (p. 37)",
+      "title": "Decode single-instance refined symbol bitmap when REFAGGNINST equals one",
+      "feature": "refinement_aggregation",
+      "runtime": [
+        "symbol_text::dictionary::arithmetic::decode_dictionary_single_instance_refinement"
+      ],
+      "models": [
+        "bitmap-storage-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        },
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::dictionary_dispatch::single_instance_refinement_reaches_the_existing_raw_callback"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_dictionary_single_instance_refinement proves exact refined bitmap dimensions, storage validity, and codec validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full ID/RDX/RDY/refinement-pixel equivalence to T.88 6.5.8.2.2 remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::arithmetic::decode_dictionary_single_instance_refinement",
+          "section": "ensures",
+          "tokens": [
+            "crate::views::bitmap_width(&bitmap) == width",
+            "crate::views::bitmap_height(&bitmap) == height"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::arithmetic::decode_dictionary_single_instance_refinement",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::bitmap::storage_valid(&bitmap)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REFINEMENT-AGG-SYMBOL-CODES",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.3 (p. 39)",
+      "title": "Derive minimal SBSYMCODELEN symbol ID code length from total available dictionary symbols",
+      "feature": "refinement_aggregation",
+      "runtime": [
+        "symbol_text::codec::symbols::symbol_id_code_length"
+      ],
+      "models": [
+        "symbol-code-length-bounds"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        },
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::dictionary_dispatch::single_instance_refinement_reaches_the_existing_raw_callback"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "symbol_id_code_length proves exact minimal power-of-two width SBSYMCODELEN for any symbol_count.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of Huffman vs arithmetic SBSYMCODES construction remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::codec::symbols::symbol_id_code_length",
+          "section": "ensures",
+          "tokens": [
+            "length == symbol_text_spec::symbol_code_length_expected(symbol_count)",
+            "symbol_text_spec::symbol_code_length_bounds(symbol_count, length)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-REFINEMENT-AGG-SBSYMS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.4 (p. 39)",
+      "title": "Construct aggregation symbol codebook SBSYMS from imported and previously decoded new symbols",
+      "feature": "refinement_aggregation",
+      "runtime": [
+        "symbol_text::dictionary::decode_symbol_dictionary"
+      ],
+      "models": [
+        "symbol-bitmaps-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        },
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::dictionary_dispatch::single_instance_refinement_reaches_the_existing_raw_callback"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_symbol_dictionary maintains storage-valid imported + newly decoded symbols and bounded payload consumption.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "End-to-end concatenation ordering theorem for SBSYMS across all height classes remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::decode_symbol_dictionary",
+          "section": "ensures",
+          "tokens": [
+            "output.consumed_bytes <= input.payload@.len()"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::decode_symbol_dictionary",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::bitmaps_valid(output.exported_symbols@)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-DICTIONARY-COLLECTIVE-BITMAP",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.9 (p. 39)",
+      "title": "Decode uncompressed or MMR-coded height-class collective bitmap with exact total width and height",
+      "feature": "symbol_dictionaries",
+      "runtime": [
+        "symbol_text::dictionary::huffman::decode_collective_bitmap"
+      ],
+      "models": [
+        "bitmap-storage-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_collective_bitmap proves exact collective width/height, storage validity, and Huffman bit-reader preservation.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Per-symbol horizontal slicing pixel equivalence across height-class symbols remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::huffman::decode_collective_bitmap",
+          "section": "ensures",
+          "tokens": [
+            "bitmap.width == width",
+            "bitmap.height == height"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::dictionary::huffman::decode_collective_bitmap",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::bitmap::storage_valid(&bitmap)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-COLOUR-PALETTE-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8.4 (p. 46)",
+      "title": "Decode colour palette entries and bind palette segment number and page association in RGB8 profile",
+      "feature": "colour_palette",
+      "runtime": [
+        "colour::palette::parse"
+      ],
+      "models": [
+        "document-palette-segment-rejected"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "traceability_semantics",
+          "name": "coloured_page_rejection_is_a_typed_profile_policy"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "colour::palette::parse proves exact decoded RGB8 palette contents, segment number, and page association; bi-level entry points reject palette segments.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Non-RGB8 component counts, non-8-bit depths, and T.45 run-length colour coding remain outside the RGB8 profile."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "colour::palette::parse",
+          "section": "ensures",
+          "tokens": [
+            "super::colour_spec::palette_contents(payload@, palette.colours@)",
+            "palette.number == header.number",
+            "palette.page == header.page_association"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-COLOUR-PALETTE-DEFAULT-SET",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8.5 (p. 47)",
+      "title": "Enforce explicit colour palette profile boundaries and default colour handling in RGB8 decoding",
+      "feature": "colour_palette",
+      "runtime": [
+        "colour::document::decode"
+      ],
+      "models": [
+        "document-palette-segment-rejected"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "traceability_semantics",
+          "name": "coloured_page_rejection_is_a_typed_profile_policy"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "colour::document::decode enforces stream limits, strict zero-recovery policy, and RGB8 document validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full T.88 6.8.5 default palette indexing semantics across arbitrary colour spaces remain outside the RGB8 profile."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "colour::document::decode",
+          "section": "ensures",
+          "tokens": [
+            "input@.len() as u64 <= limits.max_stream_bytes",
+            "policy == DecodePolicy::Strict ==> output.recoveries@.len() == 0"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "colour::document::decode",
+          "section": "ensures",
+          "tokens": [
+            "super::colour_spec::document_valid(&output.value)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-SEGMENT-HEADER-FIELDS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.1 (p. 48)",
+      "title": "Parse complete segment header fields and advance cursor strictly within input bounds",
+      "feature": "decoder",
+      "runtime": [
+        "segment_header::parse_segment_header"
+      ],
+      "models": [
+        "segment-header-fields"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_flag_byte_has_exact_type_page_and_deferred_fields"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::complete_headers_at_nonzero_cursors_match_literal_fields_and_exact_extent"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_segment_header proves exact field decoding against segment_header_fields and strict bounded cursor progress.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of all reserved bit interactions remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_header::parse_segment_header",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).bytes@ == old(reader).bytes@",
+            "out.is_ok() ==> final(reader).position > old(reader).position"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "segment_header::parse_segment_header",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).position <= final(reader).bytes@.len()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-SEGMENT-NUMBER-FIELD",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.2 (p. 49)",
+      "title": "Decode 4-byte big-endian unsigned segment number field at start of every segment header",
+      "feature": "decoder",
+      "runtime": [
+        "segment_header::parse_segment_header"
+      ],
+      "models": [
+        "segment-header-fields"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_flag_byte_has_exact_type_page_and_deferred_fields"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::complete_headers_at_nonzero_cursors_match_literal_fields_and_exact_extent"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_segment_header proves exact big-endian 32-bit segment number correspondence via segment_header_fields.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of duplicate/monotonic segment numbering across embedded streams remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_header::parse_segment_header",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::segments::segment_header_fields( &header, old(reader).bytes@, old(reader).position as int, final(reader).position as int, )"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-SEGMENT-REFERENCE-RULES",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.3.1 (p. 53)",
+      "title": "Enforce allowed referred-to segment types, ordering, and global/page scope rules",
+      "feature": "referred_to_segment_handling",
+      "runtime": [
+        "document::references::validate_reference_links"
+      ],
+      "models": [
+        "document-reference-link-in-scope"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::reference_width_boundaries_and_retention_groups_round_trip"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_generated_header_prefix_is_a_typed_truncation"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "validate_reference_links proves every referred-to segment link satisfies document_spec::reference_link_in_scope.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative verification of the full Table 34 segment-type reference compatibility matrix remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "document::references::validate_reference_links",
+          "section": "ensures",
+          "tokens": [
+            "document_spec::reference_link_in_scope( segments@, indexes@, globals, s, segments@[s].header.referred_segments@[r], )"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-REGION-INFO-WIDTH",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.1 (p. 54)",
+      "title": "Decode 4-byte big-endian region segment bitmap width and enforce configured dimension limits",
+      "feature": "immediate_regions",
+      "runtime": [
+        "segment_data::parse_region_info"
+      ],
+      "models": [
+        "segment-combination-operator"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "decode::tests::direct_and_reuse::direct_page_matches_intermediate_compose_oracle"
+        },
+        {
+          "target": "traceability_semantics",
+          "name": "all_region_operator_codes_match_a_boolean_pixel_oracle"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_region_info decodes exact 17-byte region headers and proves width/height limits and cursor advance.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of zero-width region edge cases remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::segments::dimensions_within_limits(info.width, info.height, *limits)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).bytes@ == old(reader).bytes@"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REGION-INFO-HEIGHT",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.2 (p. 54)",
+      "title": "Decode 4-byte big-endian region segment bitmap height and enforce configured dimension limits",
+      "feature": "immediate_regions",
+      "runtime": [
+        "segment_data::parse_region_info"
+      ],
+      "models": [
+        "segment-combination-operator"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "decode::tests::direct_and_reuse::direct_page_matches_intermediate_compose_oracle"
+        },
+        {
+          "target": "traceability_semantics",
+          "name": "all_region_operator_codes_match_a_boolean_pixel_oracle"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_region_info decodes exact region bitmap height and enforces configured dimension limits.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of unknown-length generic region height override remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::segments::dimensions_within_limits(info.width, info.height, *limits)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).bytes@ == old(reader).bytes@"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REGION-INFO-X",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.3 (p. 54)",
+      "title": "Decode 4-byte big-endian region segment X location and advance reader by 17 bytes",
+      "feature": "immediate_regions",
+      "runtime": [
+        "segment_data::parse_region_info"
+      ],
+      "models": [
+        "segment-combination-operator"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "decode::tests::direct_and_reuse::direct_page_matches_intermediate_compose_oracle"
+        },
+        {
+          "target": "traceability_semantics",
+          "name": "all_region_operator_codes_match_a_boolean_pixel_oracle"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_region_info consumes the exact 17-byte region information field containing big-endian X offset.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full clipped X-origin pixel composition equivalence on pages remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).position == old(reader).position + 17"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).bytes@ == old(reader).bytes@"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REGION-INFO-Y",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.4 (p. 55)",
+      "title": "Decode 4-byte big-endian region segment Y location and advance reader by 17 bytes",
+      "feature": "immediate_regions",
+      "runtime": [
+        "segment_data::parse_region_info"
+      ],
+      "models": [
+        "segment-combination-operator"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "decode::tests::direct_and_reuse::direct_page_matches_intermediate_compose_oracle"
+        },
+        {
+          "target": "traceability_semantics",
+          "name": "all_region_operator_codes_match_a_boolean_pixel_oracle"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_region_info consumes the exact 17-byte region information field containing big-endian Y offset.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full clipped Y-origin pixel composition equivalence on pages remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).position == old(reader).position + 17"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "segment_data::parse_region_info",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).bytes@ == old(reader).bytes@"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-SD-HEADER-AT-FLAGS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.2 (p. 57)",
+      "title": "Parse symbol dictionary adaptive template flags for direct arithmetic coding",
+      "feature": "symbol_dictionaries",
+      "runtime": [
+        "symbol_text::headers::parse_symbol_dictionary_header"
+      ],
+      "models": [
+        "dictionary-config-safe"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_symbol_dictionary_header bounds adaptive_count <= 4 and header length within payload.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Exact wire-byte-to-offset correspondence for each SDAT flag byte remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::headers::parse_symbol_dictionary_header",
+          "section": "ensures",
+          "tokens": [
+            "header.adaptive_count <= 4",
+            "consumed <= payload@.len()"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-SD-HEADER-REFINEMENT-AT-FLAGS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.3 (p. 57)",
+      "title": "Parse symbol dictionary refinement adaptive template flags when refinement/aggregation template 0 is active",
+      "feature": "symbol_dictionaries",
+      "runtime": [
+        "symbol_text::headers::parse_symbol_dictionary_header"
+      ],
+      "models": [
+        "dictionary-config-safe"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_symbol_dictionary_header proves exact conditional 4-byte SDRAT header length and bounds consumed bytes.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Exact wire-byte correspondence for conditional SDRAT offsets remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::headers::parse_symbol_dictionary_header",
+          "section": "ensures",
+          "tokens": [
+            "consumed as nat == 10 + 2 * header.adaptive_count as nat + if header.config.refinement_aggregation && header.config.refinement_template == 0 { 4nat } else { 0nat }"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-SD-HEADER-NUM-NEW-SYMS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.5 (p. 58)",
+      "title": "Decode SDNUMNEWSYMS and enforce configured maximum symbol count limit",
+      "feature": "symbol_dictionaries",
+      "runtime": [
+        "symbol_text::headers::parse_symbol_dictionary_header"
+      ],
+      "models": [
+        "dictionary-config-safe"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_symbol_dictionary_header proves SDNUMNEWSYMS is bounded by limits.max_symbols within the exact parsed header length.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of zero-new-symbol export-only dictionaries remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::headers::parse_symbol_dictionary_header",
+          "section": "ensures",
+          "tokens": [
+            "header.new_symbols <= limits.max_symbols",
+            "consumed <= payload@.len()"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-SD-HUFFMAN-TABLE-SELECTION",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.6 (p. 58)",
+      "title": "Associate referred custom Huffman tables with symbol dictionary fields in normative selection order",
+      "feature": "symbol_dictionaries",
+      "runtime": [
+        "symbol_text::tables::associate_dictionary_tables"
+      ],
+      "models": [
+        "symbol-selected-field-table"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "associate_dictionary_tables enforces exact custom table consumption and produces valid table bindings.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full per-flag custom-table slot mapping proof for all 4 dictionary Huffman selectors remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::tables::associate_dictionary_tables",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::table_bindings_valid(&bindings)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-SD-SEGMENT-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.2 (p. 58)",
+      "title": "Decode a symbol dictionary segment, reject duplicate segment numbers, and store exported symbols",
+      "feature": "symbol_dictionaries",
+      "runtime": [
+        "decode::dispatch::decode_symbol_dictionary_segment"
+      ],
+      "models": [
+        "referred-symbol-count"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_symbol_dictionary_flags"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_symbol_dictionary_segment proves duplicate rejection with unchanged state, store append, and monotonic retained/work budgets.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full end-to-end exported symbol bitmap equivalence across chained dictionaries remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_symbol_dictionary_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::resource_store_dispatch(old(symbols)@, final(symbols)@, *old(retained), *final(retained), *old(work), *final(work), segment.header.number, out)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_symbol_dictionary_segment",
+          "section": "ensures",
+          "tokens": [
+            "out.is_ok() ==> decode_spec::symbol_store_valid(final(symbols))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-TEXT-HEADER-HUFFMAN-FLAGS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.2 (p. 61)",
+      "title": "Parse text region Huffman table selection flags and reject reserved/invalid combinations",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::headers::parse_text_huffman_flags"
+      ],
+      "models": [
+        "text-config-safe"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_text_huffman_flags proves exact bitfield validation against text_huffman_choices_safe.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of every Huffman flag bit position in Table 37 remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::headers::parse_text_huffman_flags",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::text_huffman_choices_safe( flags, refinement, choices )"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-TEXT-HEADER-REFINEMENT-AT-FLAGS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.3 (p. 62)",
+      "title": "Parse text region refinement AT flags conditionally and zero-initialize when absent",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::headers::parse_text_region_header"
+      ],
+      "models": [
+        "text-config-safe"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_text_region_header proves bounded header length, valid strip size, and zero default refinement AT offsets when absent.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Exact wire-byte correspondence for active SBRAT offsets remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::headers::parse_text_region_header",
+          "section": "ensures",
+          "tokens": [
+            "header_len <= payload@.len()",
+            "header.refinement_adaptive == [ TemplateOffset { x: 0, y: 0 }, TemplateOffset { x: 0, y: 0 }, ]"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-TEXT-HEADER-NUM-INSTANCES",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.4 (p. 62)",
+      "title": "Decode SBNUMINSTANCES and enforce configured work-unit upper bound",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::headers::parse_text_region_header"
+      ],
+      "models": [
+        "text-config-safe"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_text_region_header proves decoded SBNUMINSTANCES is bounded by limits.max_work_units.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Exact big-endian byte-offset correspondence for SBNUMINSTANCES remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::headers::parse_text_region_header",
+          "section": "ensures",
+          "tokens": [
+            "header.number_of_instances as u64 <= limits.max_work_units"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-TEXT-SYMBOL-ID-HUFFMAN-TABLE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.5 (p. 62)",
+      "title": "Decode exact symbol_count Huffman code lengths for text-region symbol IDs with maximum width 31",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::codec::symbols::decode_symbol_id_code_lengths"
+      ],
+      "models": [
+        "huffman-reader-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_symbol_id_code_lengths proves exact symbol_count output length, <=31 code widths, and reader validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full run-length expansion equivalence for codes 32/33/34 remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::codec::symbols::decode_symbol_id_code_lengths",
+          "section": "ensures",
+          "tokens": [
+            "lengths@.len() == symbol_count",
+            "lengths@[i] <= 31"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::codec::symbols::decode_symbol_id_code_lengths",
+          "section": "ensures",
+          "tokens": [
+            "crate::huffman::huffman_spec::reader_valid(final(reader))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-TEXT-HUFFMAN-TABLE-SELECTION",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.6 (p. 62)",
+      "title": "Associate referred custom Huffman tables with text region fields in normative selection order",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::tables::associate_text_tables"
+      ],
+      "models": [
+        "symbol-selected-field-table"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "associate_text_tables enforces custom-table validity and produces valid text-region table bindings.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full per-flag custom-table slot mapping across all 8 text Huffman fields remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::tables::associate_text_tables",
+          "section": "ensures",
+          "tokens": [
+            "symbol_text_spec::table_bindings_valid(&bindings)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-TEXT-SYMBOL-ID-RUNCODE-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.7 (p. 63)",
+      "title": "Read 35 four-bit runcode lengths (140 bits) and construct runcode Huffman lines for codes 0..34",
+      "feature": "text_regions",
+      "runtime": [
+        "symbol_text::codec::symbols::read_symbol_id_runcode_lines"
+      ],
+      "models": [
+        "huffman-reader-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "read_symbol_id_runcode_lines proves exact 140-bit consumption and exact 0..34 line range_low/range_len values.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Exact bit-for-bit prefix-length binding to each 4-bit field remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "symbol_text::codec::symbols::read_symbol_id_runcode_lines",
+          "section": "ensures",
+          "tokens": [
+            "final(reader).bit_position == old(reader).bit_position + 140",
+            "lines@[i].range_low == i && lines@[i].range_len == 0"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "symbol_text::codec::symbols::read_symbol_id_runcode_lines",
+          "section": "ensures",
+          "tokens": [
+            "crate::huffman::huffman_spec::reader_valid(final(reader))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-TEXT-SEGMENT-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.2 (p. 68)",
+      "title": "Decode a text region segment and route intermediate vs immediate page/buffer effects",
+      "feature": "text_regions",
+      "runtime": [
+        "decode::dispatch::decode_text_segment"
+      ],
+      "models": [
+        "runtime-pages-valid",
+        "region-buffers-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "symbol_text::tests::flags_and_tables::validates_text_flags_and_signed_offset"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_text_segment proves intermediate-vs-immediate page/buffer dispatch frame and storage validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full end-to-end rendered text-page pixel equivalence remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_text_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateTextRegion)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_text_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::runtime_pages_valid(final(pages))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-PATTERN-SEGMENT-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4.2 (p. 69)",
+      "title": "Decode a pattern dictionary segment, reject duplicates, and store sliced pattern bitmaps",
+      "feature": "pattern_dictionaries",
+      "runtime": [
+        "decode::dispatch::decode_pattern_segment"
+      ],
+      "models": [
+        "pattern-bitmaps-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "halftone::tests::headers_and_patterns::parses_pattern_header_and_rejects_invalid_flags_and_sizes"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_pattern_segment proves duplicate rejection with unchanged state, pattern store append, and monotonic retained/work budgets.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full end-to-end collective-to-sliced pattern pixel equivalence remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_pattern_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::resource_store_dispatch(old(patterns)@, final(patterns)@, *old(retained), *final(retained), *old(cumulative_work), *final(cumulative_work), segment.header.number, out)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_pattern_segment",
+          "section": "ensures",
+          "tokens": [
+            "out.is_ok() ==> decode_spec::pattern_store_valid(final(patterns))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-HALFTONE-SEGMENT-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.2 (p. 72)",
+      "title": "Decode a halftone region segment and route intermediate vs immediate page/buffer effects",
+      "feature": "halftone_regions",
+      "runtime": [
+        "decode::dispatch::decode_halftone_segment"
+      ],
+      "models": [
+        "runtime-pages-valid",
+        "region-buffers-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "halftone::tests::headers_and_patterns::grid_math_uses_signed_arithmetic_shift"
+        },
+        {
+          "target": "lib",
+          "name": "halftone::tests::headers_and_patterns::grid_math_extremes_fit_signed_intermediates"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_halftone_segment proves intermediate-vs-immediate page/buffer dispatch frame and storage validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full end-to-end halftone-grid rendered pixel equivalence on the page remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_halftone_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateHalftoneRegion)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_halftone_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::runtime_pages_valid(final(pages))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-GENERIC-SEGMENT-FLAGS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6.1; 7.4.6.2 (pp. 72-73)",
+      "title": "Parse generic region segment flags (MMR, GBTEMPLATE, TPGDON, EXTTEMPLATE) and header length",
+      "feature": "generic_regions",
+      "runtime": [
+        "generic_region::headers::parse_generic_region_header"
+      ],
+      "models": [
+        "template-bits"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::generic_template_geometry_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_generic_region_header proves exact flag-determined header length and payload bounds.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of reserved flag bits and colour-flag interaction remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::headers::parse_generic_region_header",
+          "section": "ensures",
+          "tokens": [
+            "length == generic_region_spec::generic_header_length(payload@[17])",
+            "length <= payload@.len()"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-GENERIC-SEGMENT-AT-FLAGS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6.3 (p. 73)",
+      "title": "Parse generic region AT pixel coordinate fields according to template and extended-template flags",
+      "feature": "generic_regions",
+      "runtime": [
+        "generic_region::headers::parse_generic_region_header"
+      ],
+      "models": [
+        "template-bits"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::generic_template_geometry_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_generic_region_header proves exact AT-byte header length (0, 2, 8, or 24 AT bytes) and validates all parsed AT coordinates.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of AT coordinate wire order remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::headers::parse_generic_region_header",
+          "section": "ensures",
+          "tokens": [
+            "length == generic_region_spec::generic_header_length(payload@[17])"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-GENERIC-SEGMENT-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6.4 (p. 74)",
+      "title": "Decode a generic region segment (MMR or arithmetic, known or unknown length) and dispatch to page or buffer",
+      "feature": "generic_regions",
+      "runtime": [
+        "generic_region::segments::decode_generic_region_segment_reused_with_scratch",
+        "decode::dispatch::decode_generic_segment"
+      ],
+      "models": [
+        "bitmap-storage-valid",
+        "runtime-pages-valid",
+        "region-buffers-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::generic_template_geometry_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "Proves exact decoded generic region dimensions and intermediate-vs-immediate page/buffer dispatch frame.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full end-to-end generic raster pixel equivalence on the page remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::segments::decode_generic_region_segment_reused_with_scratch",
+          "section": "ensures",
+          "tokens": [
+            "decoded.bitmap.width == decoded.header.region.width",
+            "decoded.bitmap.height == decoded.header.region.height"
+          ]
+        },
+        {
+          "runtime": "decode::dispatch::decode_generic_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateGenericRegion)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_generic_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::runtime_pages_valid(final(pages))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REFINEMENT-SEGMENT-FLAGS",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.1; 7.4.7.2 (pp. 75-76)",
+      "title": "Parse generic refinement region segment flags (GRTEMPLATE, TPGRON) and reject reserved bits",
+      "feature": "generic_refinement_regions",
+      "runtime": [
+        "generic_region::headers::parse_refinement_region_header"
+      ],
+      "models": [
+        "refinement-adaptive-fields"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::refinement_templates_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_refinement_region_header proves exact flag parsing and conditional AT field length via refinement_adaptive_fields.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of Table 40 reserved bit constraints remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::headers::parse_refinement_region_header",
+          "section": "ensures",
+          "tokens": [
+            "generic_region_spec::refinement_adaptive_fields(payload@, &header, header_len)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-REFINEMENT-REFERENCE-SELECTION",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.4 (p. 76)",
+      "title": "Select referenced auxiliary region buffer or page-region snapshot with matching geometry",
+      "feature": "generic_refinement_regions",
+      "runtime": [
+        "decode::dispatch::decode_refinement_segment"
+      ],
+      "models": [
+        "region-buffers-valid",
+        "runtime-pages-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::refinement_templates_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_refinement_segment enforces matching geometry on referred buffers, REPLACE-only page snapshot fallback, and dispatch frames.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full pixel-content equivalence of unreferenced page-region snapshot refinement remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_refinement_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateGenericRefinementRegion)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_refinement_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::region_buffers_valid(final(buffers))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-REFINEMENT-SEGMENT-DECODE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.5 (p. 77)",
+      "title": "Decode a generic refinement region segment and dispatch intermediate vs immediate page/buffer effects",
+      "feature": "generic_refinement_regions",
+      "runtime": [
+        "decode::dispatch::decode_refinement_segment"
+      ],
+      "models": [
+        "runtime-pages-valid",
+        "region-buffers-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "generic_region::tests::headers_and_prediction::refinement_templates_and_sltp_indices_are_exact"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_refinement_segment proves page-refinement permission enforcement and intermediate-vs-immediate dispatch frames.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full end-to-end refined page pixel equivalence remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_refinement_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::region_dispatch_frame(old(pages)@, final(pages)@, old(buffers)@, final(buffers)@, segment.header.number, segment.header.page_association, segment.header.segment_type == SegmentType::IntermediateGenericRefinementRegion)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "decode::dispatch::decode_refinement_segment",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::runtime_pages_valid(final(pages))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-END-OF-FILE-SEGMENT",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.11 (p. 80)",
+      "title": "Parse zero-length End of File segment data and terminate standalone stream parsing",
+      "feature": "standalone_file_organization",
+      "runtime": [
+        "document::parsing::parse_known_segment_data"
+      ],
+      "models": [
+        "known-segment-data-fields"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "spec_header",
+          "name": "signature_mismatch_is_rejected_at_each_octet"
+        },
+        {
+          "target": "spec_header",
+          "name": "every_valid_header_prefix_remains_truncated_until_complete"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_known_segment_data proves exact End of File segment syntax binding via known_segment_data_fields.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full trailing-bytes-after-EOF handling across standalone vs compatibility modes remains separately audited."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "document::parsing::parse_known_segment_data",
+          "section": "ensures",
+          "tokens": [
+            "document_spec::known_segment_data_fields(header.segment_type, payload@, data)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-PROFILES-SEGMENT",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.12 (p. 80)",
+      "title": "Parse Profiles segment 4-byte count and sequence of 4-byte profile identifiers",
+      "feature": "decoder",
+      "runtime": [
+        "segment_data::parse_profiles"
+      ],
+      "models": [
+        "profiles-payload-fields"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_flag_byte_has_exact_type_page_and_deferred_fields"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::complete_headers_at_nonzero_cursors_match_literal_fields_and_exact_extent"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_profiles proves exact 4-byte count and big-endian profile identifier parsing against profiles_payload_fields.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Annex F profile conformance enforcement is intentionally outside the project's broad bi-level decoder profile."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_data::parse_profiles",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::segments::profiles_payload_fields(payload@, profiles@)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-CODE-TABLE-SEGMENT",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.13 (p. 80)",
+      "title": "Parse Tables segment payload as a custom encoded Huffman table",
+      "feature": "custom_huffman_tables",
+      "runtime": [
+        "huffman::construction::HuffmanTable::from_encoded"
+      ],
+      "models": [
+        "huffman-encoded-normal-lines",
+        "huffman-encoded-special-lines"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "huffman::tests::table_validation::parses_oob_custom_table"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "HuffmanTable::from_encoded proves reserved-flag rejection, signed bounds, normal/special line validity, and lookup validity.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full mathematical prefix-freedom of arbitrary custom encoded tables remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "huffman::construction::HuffmanTable::from_encoded",
+          "section": "ensures",
+          "tokens": [
+            "huffman_spec::encoded_normal_lines_valid(bytes@, &table)",
+            "huffman_spec::encoded_special_lines_valid(bytes@, &table)"
+          ]
+        }
+      ],
+      "invariant_evidence": [
+        {
+          "runtime": "huffman::construction::HuffmanTable::from_encoded",
+          "section": "ensures",
+          "tokens": [
+            "huffman_lookup_spec::table_lookup_valid(&table)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T88-EXTENSION-SEGMENT",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.14 (p. 80)",
+      "title": "Parse Extension segment 4-byte type header and validate required/skippable extension flags",
+      "feature": "decoder",
+      "runtime": [
+        "segment_data::parse_extension"
+      ],
+      "models": [
+        "known-segment-data-fields"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_flag_byte_has_exact_type_page_and_deferred_fields"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::complete_headers_at_nonzero_cursors_match_literal_fields_and_exact_extent"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "parse_extension proves exact extension payload flag validation against extension_payload_flags_valid.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of future/vendor extension types remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_data::parse_extension",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::segments::extension_payload_flags_valid(payload@)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-EXTENSION-DEFINED-TYPES",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.15 (p. 80)",
+      "title": "Enforce T.88 extension type flags (necessary/dependent/reserved) including comment extensions",
+      "feature": "decoder",
+      "runtime": [
+        "segment_data::validate_extension_flags"
+      ],
+      "models": [
+        "known-segment-data-fields"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_flag_byte_has_exact_type_page_and_deferred_fields"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::complete_headers_at_nonzero_cursors_match_literal_fields_and_exact_extent"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "validate_extension_flags proves exact equivalence between acceptance and extension_flags_valid(extension_type).",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Comment payload character-set decoding (ISO/IEC 8859-1 / 10646) is not exposed in the decoder API."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "segment_data::validate_extension_flags",
+          "section": "ensures",
+          "tokens": [
+            "crate::spec::segments::extension_flags_valid(extension_type)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-DECODER-MODEL",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "8.1 (p. 82)",
+      "title": "Execute segment-stream decoding into an owned page collector with monotonic output and memory limits",
+      "feature": "decoder",
+      "runtime": [
+        "decode::orchestration::decode_segments_collected"
+      ],
+      "models": [
+        "runtime-pages-valid"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "segment_header::tests::every_flag_byte_has_exact_type_page_and_deferred_fields"
+        },
+        {
+          "target": "lib",
+          "name": "segment_header::tests::complete_headers_at_nonzero_cursors_match_literal_fields_and_exact_extent"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "decode_segments_collected proves monotonic page collection and preserved memory/decoded limits across full document decoding.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full end-to-end whole-document bitmap equivalence across arbitrary multi-segment graphs remains deeper post-validation work."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "decode::orchestration::decode_segments_collected",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::collector_pages(final(sink)).len() >= decode_spec::collector_pages(old(sink)).len()",
+            "decode_spec::collector_memory_limit(final(sink)) == decode_spec::collector_memory_limit(old(sink))"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-ARITHMETIC-RESYNC-MARKER",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.6 (p. 122)",
+      "title": "Validate arithmetic marker resynchronization boundary and reject premature markers before final terminator",
+      "feature": "arithmetic_coding",
+      "runtime": [
+        "generic_region::segments::validate_observed_marker"
+      ],
+      "models": [
+        "generic-observed-marker-result"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "arithmetic::tests::context_state::contexts_reset_and_restore_safely"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "validate_observed_marker proves exact acceptance/rejection of observed arithmetic markers against the segment boundary.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Independent normative review of E.3.6 error-resynchronization across corrupted streams remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::segments::validate_observed_marker",
+          "section": "ensures",
+          "tokens": [
+            "out == generic_region_spec::observed_marker_result(decoder.marker, coded_length)"
+          ]
+        }
+      ],
+      "invariant_evidence": []
+    },
+    {
+      "id": "T88-ARITHMETIC-CONTEXT-SAVE-RESTORE",
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.8 (p. 123)",
+      "title": "Save and restore GB/GR arithmetic context statistics across retained symbol dictionary segments",
+      "feature": "arithmetic_coding",
+      "runtime": [
+        "generic_region::contexts::GenericContexts::try_snapshot",
+        "generic_region::contexts::RefinementContexts::try_snapshot",
+        "decode::dispatch::dictionary_context_source"
+      ],
+      "models": [
+        "generic-snapshot-view",
+        "refinement-snapshot-view"
+      ],
+      "proof_macros": [],
+      "tests": [
+        {
+          "target": "lib",
+          "name": "arithmetic::tests::context_state::contexts_reset_and_restore_safely"
+        }
+      ],
+      "strength": "functional_contract",
+      "review": "provisional",
+      "scope_of_formal_result": "Proves exact GB/GR context snapshot preservation and flag-directed selection of the last referenced symbol dictionary.",
+      "assumptions": [
+        "Consulted directly against local authorized ITU-T T.88 (08/2018) PDF (SHA-256 dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6); no standards text reproduced. Independent normative review remains pending."
+      ],
+      "gaps": [
+        "Full multi-dictionary end-to-end arithmetic bit-stream equivalence with saved statistics remains separate."
+      ],
+      "functional_evidence": [
+        {
+          "runtime": "generic_region::contexts::GenericContexts::try_snapshot",
+          "section": "ensures",
+          "tokens": [
+            "generic_region_spec::generic_snapshot_view(&snapshot).0 == self.template"
+          ]
+        },
+        {
+          "runtime": "decode::dispatch::dictionary_context_source",
+          "section": "ensures",
+          "tokens": [
+            "decode_spec::dictionary_context_source(symbols@, referred@, context_used, out)"
           ]
         }
       ],
