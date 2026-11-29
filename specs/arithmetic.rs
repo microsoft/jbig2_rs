@@ -236,7 +236,7 @@ pub(crate) open spec fn refill_step(
 // Project initialization result, not independent approval of the standard translation.
 // Model navigation: spec::initialized_state [project-result-model]
 // Purpose: Exact project exchange, refill, initialization and normalized register results.
-// REQUIREMENT CONTEXT: T88-ARITHMETIC-INITDEC-BYTEIN | ITU-T T.88 (08/2018) | E.3.5, Figure E.20, BYTEIN call (p. 122)
+// REQUIREMENT CONTEXT: T88-ARITHMETIC-DRIVER-INIT | ITU-T T.88 (08/2018) | E.3, Figure E.14, INITDEC before context loop (p. 118)
 // Fidelity: unresolved; no independent normative approval.
 pub(crate) open spec fn initialized_state(
     bytes: &[u8],
@@ -404,7 +404,7 @@ pub(crate) open spec fn decision_registers(
 // Model navigation: spec::decision_state [project-result-model]
 // Purpose: Exact project exchange, refill, initialization and normalized register results.
 // Audit: arithmetic-decision-state
-// REQUIREMENT CONTEXT: T88-ARITHMETIC-INTEGER-CONTEXT-SELECT | ITU-T T.88 (08/2018) | A.2, step 2 (p. 89)
+// REQUIREMENT CONTEXT: T88-ARITHMETIC-DECISION | ITU-T T.88 (08/2018) | E.3.2; Figures E.15-E.17 (pp. 119-121)
 // Fidelity: unresolved; no independent normative approval.
 pub(crate) closed spec fn decision_state(
     decoder: &super::ArithmeticDecoder, context: super::ArithmeticContext,
@@ -438,7 +438,7 @@ pub(crate) open spec fn eof_error(
 // Model navigation: spec::error_for_signal [project-policy]
 // Purpose: Project arithmetic EOF/overflow diagnostics and DecodeError translation.
 // Audit: arithmetic-signal-error
-// REQUIREMENT CONTEXT: T88-ARITHMETIC-DRIVER-CONTEXT-SEQUENCE | ITU-T T.88 (08/2018) | E.3, Figure E.14, read CX / DECODE / Finished loop (p. 118)
+// REQUIREMENT CONTEXT: T88-ARITHMETIC-INTERFACE | ITU-T T.88 (08/2018) | E.3, Figure E.13 (p. 118)
 // Fidelity: unresolved; no independent normative approval.
 pub(crate) open spec fn error_for_signal(
     decoder: &super::ArithmeticDecoder, signal: u8,
