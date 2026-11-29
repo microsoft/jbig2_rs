@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sys
 
+from check_clause_coverage import validate as validate_clause_coverage
 from check_internal_profile import validate_snapshot
 from collect_compiler_inventory import validate_existing as validate_compiler
 from collect_proof_mode_inventory import validate_existing as validate_expanded
@@ -18,6 +19,7 @@ from evidence import load_json
 ROOT = Path(__file__).resolve().parents[1]
 HANDOFF_TOOLS = (
     "tools/build_validator_handoff.py",
+    "tools/check_clause_coverage.py",
     "tools/collect_reachability.py",
     "tools/collect_compiler_inventory.py",
     "tools/collect_proof_mode_inventory.py",
@@ -66,6 +68,7 @@ def build_packet(
     reachability = validate_reachability(
         root, compiler_dir, profile_path, reachability_dir, coverage_json,
     )
+    clause_coverage = validate_clause_coverage(root)
     verifier_report = load_json(verifier_report_path)
     ledger = load_json(root / "validation/traceability/requirements.json")
     dispositions = load_json(root / "verification/proof-dispositions.json")
@@ -128,6 +131,7 @@ def build_packet(
         "toolchain": profile["toolchain"],
         "artifacts": {
             "requirements_ledger_sha256": digest(root / "validation/traceability/requirements.json"),
+            "clause_coverage_sha256": digest(root / "validation/traceability/clause-coverage.json"),
             "proof_attestation_sha256": digest(root / "verification/proof-attestation.json"),
             "proof_dispositions_sha256": digest(root / "verification/proof-dispositions.json"),
             "production_proof_coverage_sha256": digest(coverage_json),
@@ -153,6 +157,7 @@ def build_packet(
             "requirement_count": len(matrix),
             "requirement_strengths": strength_counts,
             "requirement_reviews": review_counts,
+            "clause_coverage": clause_coverage,
             "feature_decomposition": readiness["statements"]["declared_feature_decomposition"],
         },
         "public_api_entries": [
@@ -170,9 +175,8 @@ def build_packet(
         "requirement_matrix": matrix,
         "reproducible_commands": REPRODUCIBLE_COMMANDS,
         "unresolved_external_prerequisites": [
-            "Exhaustive normative statement decomposition beyond the 266 provisional ledger records and 29 partial feature worklists requires authorized standards-text consultation against ITU-T T.88 (08/2018), ISO/IEC 14492:2019 Edition 2, and ITU-T T.6 (1988).",
+            "Independent normative review and approval of project models in specs/ and the 318 provisional requirement records remains external to this repository.",
             "External validator identity, version, input schema, and execution/adjudication rules remain external to this repository.",
-            "Independent normative approval of project models in specs/ remains pending external review.",
         ],
         "claim_boundary": (
             "Self-consistent, SHA-256-bound internal handoff packet over the current single-source "

@@ -1,0 +1,2593 @@
+{
+  "schema_version": 1,
+  "status": "complete_clause_level_enumeration_provisional",
+  "normative_approval": false,
+  "standards": [
+    {
+      "id": "ITU-T T.88 (08/2018)",
+      "document_sha256": "dff16153d2b959d78e0018bfc0a054bd4ba136b0a156021b03e4743bfa6af2d6",
+      "entry_count": 224
+    },
+    {
+      "id": "ITU-T T.6 (1988)",
+      "document_sha256": "8ccbe2d203e03ee2ac37478d50d2d946bab49dfb45376eb0f773009d183a7767",
+      "entry_count": 17
+    }
+  ],
+  "requirements_ledger_sha256": "11a4090b7740e07b0d66aade95d91b4bfd88b30ce4c9e084b031df3e43562844",
+  "entries": [
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "0-4",
+      "printed_page": 1,
+      "disposition": "informative_or_structural",
+      "rationale": "Introduction, scope, normative references, definitions, abbreviations, and symbols; informative context (0.2 contextualizes no-lossy-substitution policy)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "9-11",
+      "printed_page": 88,
+      "disposition": "informative_or_structural",
+      "rationale": "Informative conformance/encoding overview and cross-reference clauses outside decoder bitstream rules."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "Annex F",
+      "printed_page": 124,
+      "disposition": "unsupported_or_not_applicable_profile",
+      "rationale": "Annex F defines optional conformance profile IDs (0x00000001..0x00000008); project parses Profiles segments (7.4.12) but implements a broad bi-level decoder profile rather than claiming Annex F profile conformance."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "Annex G",
+      "printed_page": 127,
+      "disposition": "informative_or_structural",
+      "rationale": "Informative software-convention description of arithmetic decoding; normative decoder behavior is specified in Annex E.3."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.1",
+      "printed_page": 11,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.2",
+      "printed_page": 11,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.3",
+      "printed_page": 11,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.4",
+      "printed_page": 11,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "5.4.1",
+        "5.4.2",
+        "5.4.3",
+        "5.4.4"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.4.1",
+      "printed_page": 11,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-BITS-MSB-FIRST"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.4.2",
+      "printed_page": 12,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-WORDS-MSB-FIRST",
+        "T88-HEADER-COUNT-VALUE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.4.3",
+      "printed_page": 12,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-BIT-NUMBERING"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.4.4",
+      "printed_page": 12,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HEADER-COUNT-VALUE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.5",
+      "printed_page": 12,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "5.6",
+      "printed_page": 12,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-IMMEDIATE-CLIPPED-PAGE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.1",
+      "printed_page": 13,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2",
+      "printed_page": 14,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.2.1",
+        "6.2.2",
+        "6.2.3",
+        "6.2.4",
+        "6.2.5",
+        "6.2.5.1",
+        "6.2.5.2",
+        "6.2.5.3",
+        "6.2.5.4",
+        "6.2.5.5",
+        "6.2.5.6",
+        "6.2.5.7",
+        "6.2.6",
+        "6.2.7"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.1",
+      "printed_page": 14,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.2",
+      "printed_page": 14,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.3",
+      "printed_page": 15,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.4",
+      "printed_page": 15,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5",
+      "printed_page": 15,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.2.5.1",
+        "6.2.5.2",
+        "6.2.5.3",
+        "6.2.5.4",
+        "6.2.5.5",
+        "6.2.5.6",
+        "6.2.5.7"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.1",
+      "printed_page": 15,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.2",
+      "printed_page": 15,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-CODING-ORDER-EDGE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.3",
+      "printed_page": 16,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-CONTEXT-SIZE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.4",
+      "printed_page": 17,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-ADAPTIVE-PIXELS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.5",
+      "printed_page": 18,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-TYPICAL-ROW"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.6",
+      "printed_page": 18,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-SKIPPED-PIXELS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.5.7",
+      "printed_page": 18,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-SLTP-CONTEXT",
+        "T88-GENERIC-TYPICAL-ROW"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.6",
+      "printed_page": 20,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-MMR-BINARY-POLARITY",
+        "T88-MMR-BYTE-ALIGNED-PREFIX",
+        "T88-MMR-REQUIRED-EOFB",
+        "T88-MMR-OPTIONAL-EOFB"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.2.7",
+      "printed_page": 20,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-COLOUR-EXTENSION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3",
+      "printed_page": 21,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.3.1",
+        "6.3.2",
+        "6.3.3",
+        "6.3.4",
+        "6.3.5",
+        "6.3.5.1",
+        "6.3.5.2",
+        "6.3.5.3",
+        "6.3.5.4",
+        "6.3.5.5",
+        "6.3.5.6"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.1",
+      "printed_page": 21,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.2",
+      "printed_page": 21,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.3",
+      "printed_page": 21,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.4",
+      "printed_page": 21,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5",
+      "printed_page": 22,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.3.5.1",
+        "6.3.5.2",
+        "6.3.5.3",
+        "6.3.5.4",
+        "6.3.5.5",
+        "6.3.5.6"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5.1",
+      "printed_page": 22,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5.2",
+      "printed_page": 22,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-CODING-ORDER-EDGE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5.3",
+      "printed_page": 22,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-CONTEXT-SIZE",
+        "T88-REFINEMENT-ADAPTIVE-PIXELS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5.4",
+      "printed_page": 23,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-ADAPTIVE-PIXELS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5.5",
+      "printed_page": 23,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-TYPICAL-PREDICTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.3.5.6",
+      "printed_page": 23,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-SLTP-CONTEXT",
+        "T88-REFINEMENT-TYPICAL-PREDICTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4",
+      "printed_page": 25,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.4.1",
+        "6.4.2",
+        "6.4.3",
+        "6.4.4",
+        "6.4.5",
+        "6.4.6",
+        "6.4.7",
+        "6.4.8",
+        "6.4.9",
+        "6.4.10",
+        "6.4.11",
+        "6.4.12"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.1",
+      "printed_page": 25,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.2",
+      "printed_page": 25,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.3",
+      "printed_page": 26,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.4",
+      "printed_page": 26,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.5",
+      "printed_page": 27,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-INSTANCE-COORDINATES",
+        "T88-TEXT-CLIPPED-COMPOSITION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.6",
+      "printed_page": 30,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-STRIP-DELTA-T"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.7",
+      "printed_page": 30,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-INSTANCE-COORDINATES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.8",
+      "printed_page": 30,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-SUBSEQUENT-S"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.9",
+      "printed_page": 30,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-INSTANCE-COORDINATES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.10",
+      "printed_page": 31,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PROFILE-SYMBOL-ID-PRESERVATION",
+        "T88-TEXT-SYMBOL-ID"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.11",
+      "printed_page": 31,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-AGGREGATION-TEXT-REFINEMENT-GEOMETRY",
+        "T88-PROFILE-SYMBOL-BITMAP-COPY"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.4.12",
+      "printed_page": 32,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-COLOUR-SECTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5",
+      "printed_page": 33,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.5.1",
+        "6.5.2",
+        "6.5.3",
+        "6.5.4",
+        "6.5.5",
+        "6.5.6",
+        "6.5.7",
+        "6.5.8",
+        "6.5.8.1",
+        "6.5.8.2",
+        "6.5.8.2.1",
+        "6.5.8.2.2",
+        "6.5.8.2.3",
+        "6.5.8.2.4",
+        "6.5.9",
+        "6.5.10"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.1",
+      "printed_page": 33,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.2",
+      "printed_page": 33,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.3",
+      "printed_page": 33,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.4",
+      "printed_page": 33,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.5",
+      "printed_page": 34,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-DICTIONARY-HEIGHT-CLASS-STATE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.6",
+      "printed_page": 36,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-DICTIONARY-HEIGHT-CLASS-STATE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.7",
+      "printed_page": 36,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-DICTIONARY-HEIGHT-CLASS-STATE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8",
+      "printed_page": 36,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.5.8.1",
+        "6.5.8.2",
+        "6.5.8.2.1",
+        "6.5.8.2.2",
+        "6.5.8.2.3",
+        "6.5.8.2.4"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.1",
+      "printed_page": 37,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-DICTIONARY-DIRECT-SYMBOL-BITMAP"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2",
+      "printed_page": 37,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-AGGREGATION-MODE-FLAG",
+        "T88-AGGREGATION-TEXT-REFINEMENT-GEOMETRY"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.1",
+      "printed_page": 37,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-AGG-INSTANCE-COUNT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.2",
+      "printed_page": 37,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-AGG-SINGLE-INSTANCE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.3",
+      "printed_page": 39,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-AGG-SYMBOL-CODES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.8.2.4",
+      "printed_page": 39,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-AGG-SBSYMS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.9",
+      "printed_page": 39,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-DICTIONARY-COLLECTIVE-BITMAP"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.5.10",
+      "printed_page": 40,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PROFILE-SYMBOL-BITMAP-COPY",
+        "T88-DICTIONARY-EXPORT-COUNT",
+        "T88-DICTIONARY-EXPORT-ORDER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6",
+      "printed_page": 41,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.6.1",
+        "6.6.2",
+        "6.6.3",
+        "6.6.4",
+        "6.6.5",
+        "6.6.5.1",
+        "6.6.5.2"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6.1",
+      "printed_page": 41,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6.2",
+      "printed_page": 41,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6.3",
+      "printed_page": 41,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6.4",
+      "printed_page": 41,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6.5",
+      "printed_page": 41,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-GRAY-DEPTH",
+        "T88-HALFTONE-GRAY-RECONSTRUCTION",
+        "T88-HALFTONE-RENDER-ORDER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6.5.1",
+      "printed_page": 42,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-GRID-COORDINATES",
+        "T88-HALFTONE-SKIP-BOUNDARY"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.6.5.2",
+      "printed_page": 44,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-GRID-COORDINATES",
+        "T88-HALFTONE-RENDER-ORDER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.7",
+      "printed_page": 44,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.7.1",
+        "6.7.2",
+        "6.7.3",
+        "6.7.4",
+        "6.7.5"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.7.1",
+      "printed_page": 44,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.7.2",
+      "printed_page": 44,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.7.3",
+      "printed_page": 45,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PATTERN-COUNT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.7.4",
+      "printed_page": 45,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.7.5",
+      "printed_page": 45,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PATTERN-COLLECTIVE-WIDTH",
+        "T88-PATTERN-EXTRACTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8",
+      "printed_page": 46,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "6.8.1",
+        "6.8.2",
+        "6.8.3",
+        "6.8.4",
+        "6.8.5"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8.1",
+      "printed_page": 46,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8.2",
+      "printed_page": 46,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8.3",
+      "printed_page": 46,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8.4",
+      "printed_page": 46,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-COLOUR-PALETTE-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "6.8.5",
+      "printed_page": 47,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-COLOUR-PALETTE-DEFAULT-SET"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.1",
+      "printed_page": 47,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2",
+      "printed_page": 48,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.2.1",
+        "7.2.2",
+        "7.2.3",
+        "7.2.4",
+        "7.2.5",
+        "7.2.6",
+        "7.2.7",
+        "7.2.8"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.1",
+      "printed_page": 48,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEGMENT-HEADER-FIELDS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.2",
+      "printed_page": 49,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEGMENT-NUMBER-FIELD"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.3",
+      "printed_page": 49,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEGMENT-TYPE-FIELD",
+        "T88-SEGMENT-FLAG-FIELDS",
+        "T88-SEGMENT-PAGE-ASSOCIATION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.4",
+      "printed_page": 49,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEGMENT-RETENTION-WIRE-ORDER",
+        "T88-SEGMENT-RETENTION-UNUSED-BITS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.5",
+      "printed_page": 50,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEGMENT-REFERENCE-WIDTH",
+        "T88-SEGMENT-REFERENCE-PRECEDENCE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.6",
+      "printed_page": 51,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GLOBAL-PAGE-ASSOCIATION",
+        "T88-SEGMENT-PAGE-ASSOCIATION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.7",
+      "printed_page": 51,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEGMENT-KNOWN-LENGTH",
+        "T88-SEGMENT-UNKNOWN-LENGTH"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.2.8",
+      "printed_page": 51,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.3",
+      "printed_page": 52,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PROFILE-PALETTE-REJECTION",
+        "T88-SEGMENT-TYPE-FIELD"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.3.1",
+      "printed_page": 53,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEGMENT-REFERENCE-RULES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.3.2",
+      "printed_page": 54,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GLOBAL-PAGE-ASSOCIATION",
+        "T88-GLOBAL-REFERENCE-SCOPE",
+        "T88-PROFILE-REUSABLE-GLOBALS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4",
+      "printed_page": 54,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.1",
+        "7.4.1.1",
+        "7.4.1.2",
+        "7.4.1.3",
+        "7.4.1.4",
+        "7.4.1.5",
+        "7.4.2",
+        "7.4.2.1",
+        "7.4.2.1.1",
+        "7.4.2.1.2",
+        "7.4.2.1.3",
+        "7.4.2.1.4",
+        "7.4.2.1.5",
+        "7.4.2.1.6",
+        "7.4.2.2",
+        "7.4.3",
+        "7.4.3.1",
+        "7.4.3.1.1",
+        "7.4.3.1.2",
+        "7.4.3.1.3",
+        "7.4.3.1.4",
+        "7.4.3.1.5",
+        "7.4.3.1.6",
+        "7.4.3.1.7",
+        "7.4.3.2",
+        "7.4.4",
+        "7.4.4.1",
+        "7.4.4.1.1",
+        "7.4.4.1.2",
+        "7.4.4.1.3",
+        "7.4.4.1.4",
+        "7.4.4.2",
+        "7.4.5",
+        "7.4.5.1",
+        "7.4.5.1.1",
+        "7.4.5.1.2",
+        "7.4.5.1.2.1",
+        "7.4.5.1.2.2",
+        "7.4.5.1.2.3",
+        "7.4.5.1.2.4",
+        "7.4.5.1.3",
+        "7.4.5.1.3.1",
+        "7.4.5.1.3.2",
+        "7.4.5.2",
+        "7.4.6",
+        "7.4.6.1",
+        "7.4.6.2",
+        "7.4.6.3",
+        "7.4.6.4",
+        "7.4.7",
+        "7.4.7.1",
+        "7.4.7.2",
+        "7.4.7.3",
+        "7.4.7.4",
+        "7.4.7.5",
+        "7.4.8",
+        "7.4.8.1",
+        "7.4.8.2",
+        "7.4.8.3",
+        "7.4.8.4",
+        "7.4.8.5",
+        "7.4.8.6",
+        "7.4.9",
+        "7.4.10",
+        "7.4.11",
+        "7.4.12",
+        "7.4.13",
+        "7.4.14",
+        "7.4.15",
+        "7.4.16"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1",
+      "printed_page": 54,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.1.1",
+        "7.4.1.2",
+        "7.4.1.3",
+        "7.4.1.4",
+        "7.4.1.5"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.1",
+      "printed_page": 54,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REGION-INFO-WIDTH"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.2",
+      "printed_page": 54,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REGION-INFO-HEIGHT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.3",
+      "printed_page": 54,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REGION-INFO-X"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.4",
+      "printed_page": 55,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REGION-INFO-Y"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.1.5",
+      "printed_page": 55,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-COMBINATION-WIRE-CODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2",
+      "printed_page": 55,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.2.1",
+        "7.4.2.1.1",
+        "7.4.2.1.2",
+        "7.4.2.1.3",
+        "7.4.2.1.4",
+        "7.4.2.1.5",
+        "7.4.2.1.6",
+        "7.4.2.2"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1",
+      "printed_page": 55,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.2.1.1",
+        "7.4.2.1.2",
+        "7.4.2.1.3",
+        "7.4.2.1.4",
+        "7.4.2.1.5",
+        "7.4.2.1.6"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.1",
+      "printed_page": 56,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-AGGREGATION-MODE-FLAG",
+        "T88-DICTIONARY-CODING-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.2",
+      "printed_page": 57,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SD-HEADER-AT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.3",
+      "printed_page": 57,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SD-HEADER-REFINEMENT-AT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.4",
+      "printed_page": 58,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-DICTIONARY-EXPORT-COUNT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.5",
+      "printed_page": 58,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SD-HEADER-NUM-NEW-SYMS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.1.6",
+      "printed_page": 58,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SD-HUFFMAN-TABLE-SELECTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.2.2",
+      "printed_page": 58,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SD-SEGMENT-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3",
+      "printed_page": 59,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.3.1",
+        "7.4.3.1.1",
+        "7.4.3.1.2",
+        "7.4.3.1.3",
+        "7.4.3.1.4",
+        "7.4.3.1.5",
+        "7.4.3.1.6",
+        "7.4.3.1.7",
+        "7.4.3.2"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1",
+      "printed_page": 59,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.3.1.1",
+        "7.4.3.1.2",
+        "7.4.3.1.3",
+        "7.4.3.1.4",
+        "7.4.3.1.5",
+        "7.4.3.1.6",
+        "7.4.3.1.7"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.1",
+      "printed_page": 60,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-CODING-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.2",
+      "printed_page": 61,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-HEADER-HUFFMAN-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.3",
+      "printed_page": 62,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-HEADER-REFINEMENT-AT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.4",
+      "printed_page": 62,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-HEADER-NUM-INSTANCES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.5",
+      "printed_page": 62,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-SYMBOL-ID-HUFFMAN-TABLE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.6",
+      "printed_page": 62,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-HUFFMAN-TABLE-SELECTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.1.7",
+      "printed_page": 63,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-SYMBOL-ID-RUNCODE-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.3.2",
+      "printed_page": 68,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-TEXT-SEGMENT-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4",
+      "printed_page": 69,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.4.1",
+        "7.4.4.1.1",
+        "7.4.4.1.2",
+        "7.4.4.1.3",
+        "7.4.4.1.4",
+        "7.4.4.2"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4.1",
+      "printed_page": 69,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.4.1.1",
+        "7.4.4.1.2",
+        "7.4.4.1.3",
+        "7.4.4.1.4"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4.1.1",
+      "printed_page": 69,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PATTERN-HEADER-MMR",
+        "T88-PATTERN-HEADER-TEMPLATE",
+        "T88-PATTERN-HEADER-RESERVED"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4.1.2",
+      "printed_page": 69,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PATTERN-HEADER-WIDTH"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4.1.3",
+      "printed_page": 69,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PATTERN-HEADER-HEIGHT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4.1.4",
+      "printed_page": 69,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PATTERN-COUNT",
+        "T88-PATTERN-HEADER-GRAYMAX"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.4.2",
+      "printed_page": 69,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PATTERN-SEGMENT-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5",
+      "printed_page": 70,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.5.1",
+        "7.4.5.1.1",
+        "7.4.5.1.2",
+        "7.4.5.1.2.1",
+        "7.4.5.1.2.2",
+        "7.4.5.1.2.3",
+        "7.4.5.1.2.4",
+        "7.4.5.1.3",
+        "7.4.5.1.3.1",
+        "7.4.5.1.3.2",
+        "7.4.5.2"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1",
+      "printed_page": 70,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.5.1.1",
+        "7.4.5.1.2",
+        "7.4.5.1.2.1",
+        "7.4.5.1.2.2",
+        "7.4.5.1.2.3",
+        "7.4.5.1.2.4",
+        "7.4.5.1.3",
+        "7.4.5.1.3.1",
+        "7.4.5.1.3.2"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.1",
+      "printed_page": 70,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-HEADER-MMR",
+        "T88-HALFTONE-HEADER-TEMPLATE",
+        "T88-HALFTONE-HEADER-SKIP",
+        "T88-HALFTONE-HEADER-OPERATOR",
+        "T88-HALFTONE-HEADER-DEFAULT-PIXEL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.2",
+      "printed_page": 71,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.5.1.2.1",
+        "7.4.5.1.2.2",
+        "7.4.5.1.2.3",
+        "7.4.5.1.2.4"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.2.1",
+      "printed_page": 71,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-HEADER-GRID-WIDTH"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.2.2",
+      "printed_page": 71,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-HEADER-GRID-HEIGHT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.2.3",
+      "printed_page": 71,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-HEADER-GRID-X"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.2.4",
+      "printed_page": 71,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-HEADER-GRID-Y"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.3",
+      "printed_page": 71,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.5.1.3.1",
+        "7.4.5.1.3.2"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.3.1",
+      "printed_page": 71,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-HEADER-VECTOR-X"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.1.3.2",
+      "printed_page": 72,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-HEADER-VECTOR-Y"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.5.2",
+      "printed_page": 72,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-SEGMENT-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6",
+      "printed_page": 72,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.6.1",
+        "7.4.6.2",
+        "7.4.6.3",
+        "7.4.6.4"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6.1",
+      "printed_page": 72,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-SEGMENT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6.2",
+      "printed_page": 73,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-SEGMENT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6.3",
+      "printed_page": 73,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-SEGMENT-AT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.6.4",
+      "printed_page": 74,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-GENERIC-SEGMENT-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7",
+      "printed_page": 75,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.7.1",
+        "7.4.7.2",
+        "7.4.7.3",
+        "7.4.7.4",
+        "7.4.7.5"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.1",
+      "printed_page": 75,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-SEGMENT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.2",
+      "printed_page": 76,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-SEGMENT-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.3",
+      "printed_page": 76,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-ADAPTIVE-PIXELS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.4",
+      "printed_page": 76,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-REFERENCE-SELECTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.7.5",
+      "printed_page": 77,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-REFINEMENT-SEGMENT-DECODE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.8",
+      "printed_page": 77,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "7.4.8.1",
+        "7.4.8.2",
+        "7.4.8.3",
+        "7.4.8.4",
+        "7.4.8.5",
+        "7.4.8.6"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.8.1",
+      "printed_page": 77,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PAGE-KNOWN-DIMENSIONS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.8.2",
+      "printed_page": 78,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PAGE-KNOWN-DIMENSIONS",
+        "T88-PAGE-UNKNOWN-HEIGHT-SENTINEL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.8.3",
+      "printed_page": 78,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PAGE-RESOLUTION-FIELDS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.8.4",
+      "printed_page": 78,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PAGE-RESOLUTION-FIELDS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.8.5",
+      "printed_page": 78,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-INTERMEDIATE-AUXILIARY-PERMISSION",
+        "T88-COMBINATION-WIRE-CODE",
+        "T88-COMBINATION-PAGE-OVERRIDE",
+        "T88-PROFILE-COLOUR-PAGE-REJECTION",
+        "T88-PAGE-DEFAULT-PIXEL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.8.6",
+      "printed_page": 79,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PAGE-UNKNOWN-HEIGHT-STRIPING",
+        "T88-STRIPE-END-ROW-ORDER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.9",
+      "printed_page": 79,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-STRIPE-FINAL-PAGE-HEIGHT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.10",
+      "printed_page": 79,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-IMMEDIATE-SEALED-STRIPE",
+        "T88-STRIPE-END-ROW-FIELD",
+        "T88-STRIPE-END-ROW-ORDER",
+        "T88-STRIPE-FINAL-PAGE-HEIGHT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.11",
+      "printed_page": 80,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-END-OF-FILE-SEGMENT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.12",
+      "printed_page": 80,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PROFILES-SEGMENT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.13",
+      "printed_page": 80,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-CODE-TABLE-SEGMENT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.14",
+      "printed_page": 80,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-EXTENSION-SEGMENT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.15",
+      "printed_page": 80,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-EXTENSION-DEFINED-TYPES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "7.4.16",
+      "printed_page": 81,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PROFILE-PALETTE-REJECTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "8.1",
+      "printed_page": 82,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-DECODER-MODEL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "8.2",
+      "printed_page": 83,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-IMMEDIATE-DIRECT-PAGE",
+        "T88-IMMEDIATE-CLIPPED-PAGE",
+        "T88-IMMEDIATE-SEALED-STRIPE",
+        "T88-INTERMEDIATE-AUXILIARY-STORAGE",
+        "T88-INTERMEDIATE-AUXILIARY-PERMISSION",
+        "T88-PAGE-KNOWN-DIMENSIONS",
+        "T88-PAGE-DEFAULT-PIXEL",
+        "T88-STRIPE-FINAL-PAGE-HEIGHT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "A.1",
+      "printed_page": 89,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-INTEGER-PROCEDURE-BANKS",
+        "T88-ARITHMETIC-INTEGER-CONTEXT-STORAGE",
+        "T88-ARITHMETIC-INTEGER-SIGN-DECISION",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-1",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-2",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-3",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-4",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-5",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-6",
+        "T88-ARITHMETIC-INTEGER-PAYLOAD-ORDER",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-01",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-02",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-03",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-04",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-05",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-06",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-07",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-08",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-09",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-10",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-11",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-12",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-13",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-14"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "A.2",
+      "printed_page": 89,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-INTEGER-PROCEDURE-BANKS",
+        "T88-ARITHMETIC-INTEGER-HISTORY-SEED",
+        "T88-ARITHMETIC-INTEGER-CONTEXT-SELECT",
+        "T88-ARITHMETIC-INTEGER-HISTORY-GROW",
+        "T88-ARITHMETIC-INTEGER-HISTORY-ROLL",
+        "T88-ARITHMETIC-INTEGER-CONTEXT-STORAGE",
+        "T88-ARITHMETIC-INTEGER-SIGN-DECISION",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-1",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-2",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-3",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-4",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-5",
+        "T88-ARITHMETIC-INTEGER-MAGNITUDE-LEAF-6",
+        "T88-ARITHMETIC-INTEGER-PAYLOAD-ORDER",
+        "T88-ARITHMETIC-INTEGER-RESULT-NONNEGATIVE",
+        "T88-ARITHMETIC-INTEGER-RESULT-NEGATIVE",
+        "T88-ARITHMETIC-INTEGER-RESULT-OOB",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-01",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-02",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-03",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-04",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-05",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-06",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-07",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-08",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-09",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-10",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-11",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-12",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-13",
+        "T88-ARITHMETIC-INTEGER-TABLE-ROW-14"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "A.3",
+      "printed_page": 91,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-IAID-LENGTH",
+        "T88-ARITHMETIC-IAID-SEED",
+        "T88-ARITHMETIC-IAID-CONTEXT",
+        "T88-ARITHMETIC-IAID-HISTORY",
+        "T88-ARITHMETIC-IAID-ITERATIONS",
+        "T88-ARITHMETIC-IAID-CLEAR-SENTINEL",
+        "T88-ARITHMETIC-IAID-RESULT",
+        "T88-ARITHMETIC-IAID-STORAGE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.1",
+      "printed_page": 93,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-STANDARD-TABLES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.2",
+      "printed_page": 93,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-SIGNED-BOUNDS",
+        "T88-HUFFMAN-NORMAL-LINES",
+        "T88-HUFFMAN-SPECIAL-LINES",
+        "T88-HUFFMAN-CANONICAL-ASSIGNMENT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.2.1",
+      "printed_page": 94,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-OOB-FLAG",
+        "T88-HUFFMAN-PREFIX-WIDTH",
+        "T88-HUFFMAN-RANGE-WIDTH",
+        "T88-HUFFMAN-RESERVED-FLAG"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.2.2",
+      "printed_page": 94,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-SIGNED-BOUNDS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.2.3",
+      "printed_page": 94,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-SIGNED-BOUNDS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.3",
+      "printed_page": 94,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-CANONICAL-ASSIGNMENT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.4",
+      "printed_page": 95,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-PREFIX-MATCH",
+        "T88-HUFFMAN-NORMAL-VALUE",
+        "T88-HUFFMAN-LOWER-VALUE",
+        "T88-HUFFMAN-OOB-VALUE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "B.5",
+      "printed_page": 96,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HUFFMAN-STANDARD-TABLES"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "C.1",
+      "printed_page": 103,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "C.2",
+      "printed_page": 103,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "C.3",
+      "printed_page": 103,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "C.4",
+      "printed_page": 103,
+      "disposition": "informative_or_structural",
+      "rationale": "Structural parameter/variable/notation/example section whose normative bitstream obligations are captured in its sibling decoding/syntax sub-clauses."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "C.5",
+      "printed_page": 103,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HALFTONE-GRAY-RECONSTRUCTION"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "D.1",
+      "printed_page": 105,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-SEQUENTIAL-SEGMENT-LAYOUT",
+        "T88-SEQUENTIAL-NUMBER-ORDER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "D.2",
+      "printed_page": 105,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-RANDOM-HEADER-PAYLOAD-LAYOUT",
+        "T88-RANDOM-EOF-DELIMITER",
+        "T88-RANDOM-NUMBER-ORDER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "D.3",
+      "printed_page": 106,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-PROFILE-REUSABLE-GLOBALS",
+        "T88-PROFILE-EMBEDDED-GLOBAL-METADATA",
+        "T88-EMBEDDED-SEGMENT-LAYOUT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "D.4",
+      "printed_page": 106,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "D.4.1",
+        "D.4.2",
+        "D.4.3"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "D.4.1",
+      "printed_page": 106,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HEADER-SIGNATURE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "D.4.2",
+      "printed_page": 106,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HEADER-ORGANIZATION",
+        "T88-HEADER-COUNT-PRESENCE",
+        "T88-HEADER-EXTENDED-DECLARATION",
+        "T88-HEADER-COLOUR-DECLARATION",
+        "T88-HEADER-RESERVED-FLAGS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "D.4.3",
+      "printed_page": 107,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-HEADER-COUNT-PRESENCE",
+        "T88-HEADER-COUNT-VALUE",
+        "T88-DOCUMENT-COUNT-AGREEMENT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.1",
+      "printed_page": 108,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-QE-ESTIMATE-SCALE",
+        "T88-ARITHMETIC-QE-UPDATE-TIMING",
+        "T88-ARITHMETIC-QE-NMPS",
+        "T88-ARITHMETIC-QE-NLPS-SWITCH",
+        "T88-ARITHMETIC-QE-FIXED-STATE",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-00",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-01",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-02",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-03",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-04",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-05",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-06",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-07",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-08",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-09",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-10",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-11",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-12",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-13",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-14",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-15",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-16",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-17",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-18",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-19",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-20",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-21",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-22",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-23",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-24",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-25",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-26",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-27",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-28",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-29",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-30",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-31",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-32",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-33",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-34",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-35",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-36",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-37",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-38",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-39",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-40",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-41",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-42",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-43",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-44",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-45",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-46"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.1.1",
+      "printed_page": 108,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.1.2",
+      "printed_page": 108,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2",
+      "printed_page": 109,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.1",
+      "printed_page": 110,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.2",
+      "printed_page": 110,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.3",
+      "printed_page": 110,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.4",
+      "printed_page": 111,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.5",
+      "printed_page": 112,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-QE-ESTIMATE-SCALE",
+        "T88-ARITHMETIC-QE-UPDATE-TIMING",
+        "T88-ARITHMETIC-QE-NMPS",
+        "T88-ARITHMETIC-QE-NLPS-SWITCH",
+        "T88-ARITHMETIC-QE-FIXED-STATE",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-00",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-01",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-02",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-03",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-04",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-05",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-06",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-07",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-08",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-09",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-10",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-11",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-12",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-13",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-14",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-15",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-16",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-17",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-18",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-19",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-20",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-21",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-22",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-23",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-24",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-25",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-26",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-27",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-28",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-29",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-30",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-31",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-32",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-33",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-34",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-35",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-36",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-37",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-38",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-39",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-40",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-41",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-42",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-43",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-44",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-45",
+        "T88-ARITHMETIC-QE-TABLE-INDEX-46"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.6",
+      "printed_page": 112,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.7",
+      "printed_page": 114,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.8",
+      "printed_page": 114,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.9",
+      "printed_page": 114,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.2.10",
+      "printed_page": 115,
+      "disposition": "encoder_only_excluded",
+      "rationale": "Encoder-only arithmetic coding algorithm; excluded per config/support-matrix.json (encoder: deferred)."
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3",
+      "printed_page": 116,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-INTERFACE",
+        "T88-ARITHMETIC-DRIVER-INIT",
+        "T88-ARITHMETIC-DRIVER-CONTEXT-SEQUENCE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.1",
+      "printed_page": 118,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-REGISTER-HIGH-LOW",
+        "T88-ARITHMETIC-REGISTER-LOW-INPUT",
+        "T88-ARITHMETIC-REGISTER-UNSIGNED"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.2",
+      "printed_page": 119,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-DECISION",
+        "T88-ARITHMETIC-DECODE-QE-LOOKUP",
+        "T88-ARITHMETIC-DECODE-INTERVAL-SUBTRACT",
+        "T88-ARITHMETIC-DECODE-CODE-PARTITION",
+        "T88-ARITHMETIC-DECODE-UPPER-CODE-SUBTRACT",
+        "T88-ARITHMETIC-DECODE-FAST-MPS",
+        "T88-ARITHMETIC-DECODE-UPPER-DISPATCH",
+        "T88-ARITHMETIC-DECODE-LOWER-DISPATCH",
+        "T88-ARITHMETIC-DECODE-RETURN-DECISION",
+        "T88-ARITHMETIC-EXCHANGE-MPS-COMPARE",
+        "T88-ARITHMETIC-EXCHANGE-MPS-MPS-RESULT",
+        "T88-ARITHMETIC-EXCHANGE-MPS-LPS-RESULT",
+        "T88-ARITHMETIC-EXCHANGE-MPS-SWITCH",
+        "T88-ARITHMETIC-EXCHANGE-MPS-NLPS",
+        "T88-ARITHMETIC-EXCHANGE-LPS-COMPARE",
+        "T88-ARITHMETIC-EXCHANGE-LPS-MPS-RESULT",
+        "T88-ARITHMETIC-EXCHANGE-LPS-LPS-RESULT",
+        "T88-ARITHMETIC-EXCHANGE-LPS-SWITCH",
+        "T88-ARITHMETIC-EXCHANGE-LPS-NLPS",
+        "T88-ARITHMETIC-EXCHANGE-LPS-INTERVAL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.3",
+      "printed_page": 119,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-RENORM-REFILL",
+        "T88-ARITHMETIC-RENORM-INTERVAL-SHIFT",
+        "T88-ARITHMETIC-RENORM-CODE-SHIFT",
+        "T88-ARITHMETIC-RENORM-COUNTER",
+        "T88-ARITHMETIC-RENORM-STOP"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.4",
+      "printed_page": 119,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-BYTEIN-BRANCH",
+        "T88-ARITHMETIC-BYTEIN-MARKER-THRESHOLD",
+        "T88-ARITHMETIC-BYTEIN-MARKER-POINTER",
+        "T88-ARITHMETIC-BYTEIN-MARKER-FILL",
+        "T88-ARITHMETIC-BYTEIN-MARKER-COUNTER",
+        "T88-ARITHMETIC-BYTEIN-STUFFED-POINTER",
+        "T88-ARITHMETIC-BYTEIN-STUFFED-ALIGN",
+        "T88-ARITHMETIC-BYTEIN-STUFFED-COUNTER",
+        "T88-ARITHMETIC-BYTEIN-ORDINARY-POINTER",
+        "T88-ARITHMETIC-BYTEIN-ORDINARY-ALIGN",
+        "T88-ARITHMETIC-BYTEIN-ORDINARY-COUNTER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.5",
+      "printed_page": 122,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-INITDEC-POINTER",
+        "T88-ARITHMETIC-INITDEC-CODE-SEED",
+        "T88-ARITHMETIC-INITDEC-BYTEIN",
+        "T88-ARITHMETIC-INITDEC-CODE-ALIGN",
+        "T88-ARITHMETIC-INITDEC-COUNTER",
+        "T88-ARITHMETIC-INITDEC-INTERVAL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.6",
+      "printed_page": 122,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-RESYNC-MARKER"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.7",
+      "printed_page": 123,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-RESET-ONE",
+        "T88-ARITHMETIC-RESET-SET"
+      ]
+    },
+    {
+      "standard": "ITU-T T.88 (08/2018)",
+      "clause": "E.3.8",
+      "printed_page": 123,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T88-ARITHMETIC-CONTEXT-SAVE-RESTORE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "1",
+      "printed_page": 1,
+      "disposition": "informative_or_structural",
+      "rationale": "General scope and fundamental principles introduction."
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "1.1",
+      "printed_page": 1,
+      "disposition": "informative_or_structural",
+      "rationale": "Group 4 facsimile scope introduction."
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "1.2",
+      "printed_page": 1,
+      "disposition": "informative_or_structural",
+      "rationale": "Fundamental facsimile principles overview."
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "1.2.1",
+      "printed_page": 1,
+      "disposition": "informative_or_structural",
+      "rationale": "Facsimile coding schemes and control functions overview."
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.1",
+      "printed_page": 1,
+      "disposition": "informative_or_structural",
+      "rationale": "General two-dimensional coding introduction."
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.2",
+      "printed_page": 2,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "2.2.1",
+        "2.2.2",
+        "2.2.3",
+        "2.2.4",
+        "2.2.5"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.2.1",
+      "printed_page": 2,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T6-REFERENCE-FIRST-WHITE",
+        "T6-REFERENCE-NEXT-LINE"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.2.2",
+      "printed_page": 2,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T6-REFERENCE-CHANGING-ELEMENTS"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.2.3",
+      "printed_page": 2,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T6-PASS-TRANSITION",
+        "T6-VERTICAL-TRANSITION",
+        "T6-MODE-TABLE-DISPATCH",
+        "T6-HORIZONTAL-PAIR",
+        "T6-POLICY-TRUNCATED-HORIZONTAL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.2.4",
+      "printed_page": 7,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T6-PASS-TRANSITION",
+        "T6-VERTICAL-TRANSITION",
+        "T6-MODE-TABLE-DISPATCH",
+        "T6-HORIZONTAL-PAIR",
+        "T6-WHITE-RUN-LOOKUP",
+        "T6-BLACK-RUN-LOOKUP",
+        "T6-RUN-MAKEUP-SUM",
+        "T6-POLICY-TRUNCATED-HORIZONTAL"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.2.5",
+      "printed_page": 8,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T6-REFERENCE-CHANGING-ELEMENTS",
+        "T6-FIRST-IMAGINARY-WHITE",
+        "T6-LAST-REFERENCE-SENTINELS",
+        "T6-POLICY-RUN-OVERSHOOT"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.3",
+      "printed_page": 8,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "2.3.1"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.3.1",
+      "printed_page": 8,
+      "disposition": "unsupported_or_not_applicable_profile",
+      "rationale": "Optional T.6 uncompressed mode is not used by JBIG2 MMR coding per T.88 6.2.6."
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.4",
+      "printed_page": 9,
+      "disposition": "parent_container",
+      "child_clauses": [
+        "2.4.1"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "2.4.1",
+      "printed_page": 9,
+      "disposition": "mapped_normative",
+      "requirement_ids": [
+        "T6-EOFB-MARKER",
+        "T6-EOFB-PADDING",
+        "T6-POLICY-TRUNCATED-EOFB"
+      ]
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "3",
+      "printed_page": 9,
+      "disposition": "unsupported_or_not_applicable_profile",
+      "rationale": "Optional Group 4 facsimile grey-scale coding is not referenced by JBIG2 (T.88 6.2.6 uses basic bi-level T.6 only)."
+    },
+    {
+      "standard": "ITU-T T.6 (1988)",
+      "clause": "4",
+      "printed_page": 9,
+      "disposition": "unsupported_or_not_applicable_profile",
+      "rationale": "Optional Group 4 facsimile colour coding is not referenced by JBIG2 (T.88 6.2.6 uses basic bi-level T.6 only)."
+    }
+  ],
+  "claim_boundary": "Complete clause-level enumeration and disposition matrix over all numbered sub-clauses of ITU-T T.88 (08/2018) and ITU-T T.6 (1988), consulted locally against the authorized ITU-T publications without committing or reproducing standards text. Every applicable normative sub-clause maps to one or more provisional requirement records in requirements.json, and every structural, encoder-only, or out-of-profile sub-clause carries an explicit disposition. This establishes complete clause-level enumeration and traceability, not independent normative approval or full end-to-end raster equivalence."
+}
