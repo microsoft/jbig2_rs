@@ -142,11 +142,13 @@ impl<'a> SymbolCodec<'a> {
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         requires symbol_text_spec::codec_valid(old(self)),
-        ensures match out {
-            Ok(codec) =>
-                crate::huffman::huffman_spec::reader_valid(&codec.reader),
-            Err(_) => true,
-        },
+        ensures
+            out.is_ok() == matches!(*old(self), Self::Huffman(_)),
+            match out {
+                Ok(codec) =>
+                    crate::huffman::huffman_spec::reader_valid(&codec.reader),
+                Err(_) => true,
+            },
     ))]
     pub(super) fn huffman_mut(&mut self) -> Result<&mut HuffmanCodec<'a>, SymbolTextError> {
         match self {

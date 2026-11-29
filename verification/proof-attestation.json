@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "verified_exact_project_scope_with_reviewed_limits",
   "source_revision": "3e275d1a2bfddb95a25c801ae37a277500849ce8",
-  "scope": "Fresh pinned whole-crate Verus verification completing role-appropriate ensures contracts across 14 additional verified non-trait Exec production functions (856/885 Exec functions and 856/860 = 99.5% of non-trait verified Exec functions with non-vacuous postconditions; only 3 reviewed Vec::capacity observers and static_standard_table remain without explicit ensures; 173 functional_contract / 93 state_preservation / 0 safety_only across all 266 requirements). Zero unsafe code, zero runtime-proof divergences, unchanged 20 reviewed verifier limitations, and all 799 verified production functions / 1,797 obligations pass with 0 errors.",
+  "scope": "Fresh pinned whole-crate Verus verification upgrading 27 previously storage-valid-only production contracts across decode rendering/resources, MMR/generic/refinement decoding, and symbol/text table association, codec selection, and placement batching to explicit value, dimension, membership, work, and exterior-frame postconditions (856/885 Exec functions contracted; 173 functional_contract / 93 state_preservation / 0 safety_only across all 266 requirements). Zero unsafe code, zero runtime-proof divergences, unchanged 20 reviewed verifier limitations, and all 799 verified production functions / 1,797 obligations pass with 0 errors.",
   "toolchain": {
     "manifest": "config/toolchain.json",
     "verus_version": "0.2026.10.04.426d8b0",
@@ -24,7 +24,7 @@
     "runtime_proof_divergences": 0,
     "incomplete_functions": 0
   },
-  "production_proof_coverage_sha256": "9201f57c19ded9c5d596e45ebe416246b41b9d4791ea54fcc192c9c9b721dff1",
+  "production_proof_coverage_sha256": "862a858c69357f0b803d08d489fe1cc0862c9d23cd4c95d1e5872a4883eeb767",
   "proof_dispositions_sha256": "f85e53e072831ea9162c1c68f0da73a71e986104160774a6fd4e22454663f17d",
   "standard_library_boundary": {
     "manifest": "verification/stdlib/review.json",

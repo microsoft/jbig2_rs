@@ -375,6 +375,8 @@ pub(crate) fn decode_mmr(
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
         Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == width
+            && bitmap.height == height
             && mmr_spec::bounded_bitmap_decodes(
                 data@, width, height, &bitmap, eofb_policy,
             ),

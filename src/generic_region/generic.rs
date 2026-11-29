@@ -140,7 +140,10 @@ impl<'a> GenericArithmeticSession<'a> {
         ensures
             out.is_ok() ==> generic_region_spec::generic_session_valid(final(self)),
             match out {
-                Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap),
+                Ok(bitmap) =>
+                    crate::spec::bitmap::storage_valid(&bitmap)
+                    && bitmap.width == call.width
+                    && bitmap.height == call.height,
                 Err(_) => true,
             },
     ))]
@@ -241,7 +244,10 @@ impl<'a> GenericArithmeticSession<'a> {
         None => true,
     },
     ensures match out {
-        Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap),
+        Ok(bitmap) =>
+            crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == header.region.width
+            && bitmap.height == header.region.height,
         Err(_) => true,
     },
 ))]
@@ -322,6 +328,8 @@ pub(crate) fn decode_generic_on(
     ensures match out {
         Ok(bitmap) =>
             crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == call.width
+            && bitmap.height == call.height
             && crate::arithmetic::arithmetic_spec::decoder_valid(final(decoder))
             && generic_region_spec::generic_contexts_valid(final(contexts)),
         Err(_) => true,
@@ -604,6 +612,8 @@ pub(crate) fn probability_signal_error(
         },
     ensures
         crate::spec::bitmap::storage_valid(final(bitmap)),
+        final(bitmap).width == old(bitmap).width,
+        final(bitmap).height == old(bitmap).height,
         generic_region_spec::contexts_valid(final(contexts)@),
         out.is_ok() ==> crate::arithmetic::arithmetic_spec::decoder_valid(final(decoder)),
 ))]
@@ -638,6 +648,10 @@ pub(super) fn decode_generic_with(
         invariant
             y <= rows,
             rows <= bitmap_height,
+            bitmap_width == old(bitmap).width,
+            bitmap_height == old(bitmap).height,
+            bitmap.width == bitmap_width,
+            bitmap.height == bitmap_height,
             crate::views::bitmap_width(bitmap) == bitmap_width,
             crate::views::bitmap_height(bitmap) == bitmap_height,
             crate::spec::bitmap::storage_valid(bitmap),
@@ -692,6 +706,10 @@ pub(super) fn decode_generic_with(
                 x <= bitmap_width,
                 y < rows,
                 rows <= bitmap_height,
+                bitmap_width == old(bitmap).width,
+                bitmap_height == old(bitmap).height,
+                bitmap.width == bitmap_width,
+                bitmap.height == bitmap_height,
                 crate::views::bitmap_width(bitmap) == bitmap_width,
                 crate::views::bitmap_height(bitmap) == bitmap_height,
                 crate::spec::bitmap::storage_valid(bitmap),
@@ -728,6 +746,10 @@ pub(super) fn decode_generic_with(
             history = ((history << 1) | usize::from(value)) & 0x0f;
             if value {
                 bitmap.set_pixel(x, y, true)?;
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    crate::views::bitmap_fields(bitmap);
+                }
             }
             x += 1;
         }

@@ -63,10 +63,21 @@ pub(super) fn same_table_parameter(left: TableParameter, right: TableParameter) 
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures match out {
-        Ok(bindings) => symbol_text_spec::table_bindings_valid(&bindings),
-        Err(_) => true,
-    },
+    ensures
+        (!config.huffman && custom@.len() == 0) ==> match out {
+            Ok(bindings) => symbol_text_spec::table_bindings_valid(&bindings) && bindings.len == 0,
+            Err(_) => false,
+        },
+        (!config.huffman && custom@.len() > 0) ==>
+            out == Err(SymbolTextError::InvalidTableAssociation(
+                "custom tables on arithmetic dictionary",
+            )),
+        match out {
+            Ok(bindings) =>
+                symbol_text_spec::table_bindings_valid(&bindings)
+                && bindings.len == if config.huffman { 4usize } else { 0usize },
+            Err(_) => true,
+        },
 ))]
 pub(super) fn associate_dictionary_tables<'a>(
     config: &SymbolDictionaryConfig,
@@ -101,10 +112,21 @@ pub(super) fn associate_dictionary_tables<'a>(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures match out {
-        Ok(bindings) => symbol_text_spec::table_bindings_valid(&bindings),
-        Err(_) => true,
-    },
+    ensures
+        (config.huffman_choices.is_none() && custom@.len() == 0) ==> match out {
+            Ok(bindings) => symbol_text_spec::table_bindings_valid(&bindings) && bindings.len == 0,
+            Err(_) => false,
+        },
+        (config.huffman_choices.is_none() && custom@.len() > 0) ==>
+            out == Err(SymbolTextError::InvalidTableAssociation(
+                "custom tables on arithmetic text region",
+            )),
+        match out {
+            Ok(bindings) =>
+                symbol_text_spec::table_bindings_valid(&bindings)
+                && bindings.len == if config.huffman_choices.is_some() { 8usize } else { 0usize },
+            Err(_) => true,
+        },
 ))]
 pub(super) fn associate_text_tables<'a>(
     config: &TextRegionConfig,
