@@ -206,7 +206,7 @@
     "src/huffman/validation.rs": "4d8612ef0cba9f16a12ae61886d225ab07766d74b21d727660405021a4f807ca",
     "src/huffman/wide.rs": "4f37abac40efc66f0c3eaa2637d211eaca5a5ea4fa7a14d7aadb07fbe2a8f0b0",
     "src/huffman.rs": "de2ba74bab04d5402e9eaef47eafe06ba9d64b75fe8a23b98ff8d01289a514cb",
-    "src/lib.rs": "dfc6fc903517de7b5dbb685d73b49b43333dec4d44af7e2f00c7cf3ca9e4bb6f",
+    "src/lib.rs": "68ea103003ba2f7d126e5cdedb601f91b2f3cac09c5952e47097e44f8ff28a8b",
     "src/limits.rs": "52bc0715452305dbf0c5b0455f717e74b5204c8ef840ec2c5dfe669241b09bf3",
     "src/mmr/codes.rs": "06ad7fc805a4da335db691d5b1ada86f5f88d293ea2b8e33588326057fea5176",
     "src/mmr/memory.rs": "831beca92c98f7923b6548c2f93eb9edd77b24a63bf74d48a5050c3e28745ea2",

@@ -1,9 +1,13 @@
-# jbig2-decoder 0.3.0 candidate
+# jbig2-decoder 0.3.0
 
-This prepares the 0.3 release line; it is not a publication receipt. The crate
-remains an early decoder with partial Verus coverage and is not yet suitable
-for untrusted production documents. Full JBIG2/Annex F conformance and external
-validation readiness are not claimed. Encoding remains outside scope.
+Published on [crates.io](https://crates.io/crates/jbig2-decoder/0.3.0) and as
+GitHub Release [`v0.3.0`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.0)
+from `release/0.3`. Consumers targeting the 0.3 line should use the subsequent
+[0.3.1 performance maintenance release](release-0.3.1.md).
+
+`0.3.0` is not an Annex F conformance certificate, and encoding remains outside
+scope. Full external validation readiness ([#135](https://github.com/microsoft/jbig2_rs/issues/135))
+was subsequently completed and approved on `main`.
 
 ## Changes from 0.2.2
 
@@ -75,14 +79,16 @@ limitations remain explicit; it is not a blanket performance qualification.
 - Existing proof, semantic/native sensitivity, coverage, fuzz, output/resource
   and actual-package distribution checks remain mandatory. No proof count is a
   percentage of standard coverage or a complete decoded-output theorem.
-- The original 750 directly verified functions and 20 reviewed limitations
-  remain the inherited baseline. [Issue #135](https://github.com/microsoft/jbig2_rs/issues/135)
-  remains open; release preparation does not approve normative fidelity or
-  external-validation readiness.
-- The exact final release source, reviewed PR tree, native/Verus results and
-  package checksum must be bound by the normal protected release process.
-  Until a future explicit publication, there is no 0.3.0 registry checksum or
-  published-release claim.
+- The 0.3.0 release verified `1,532` obligations, `750` directly verified
+  production functions, and `20` reviewed limitations. Subsequent work on
+  `release/0.3` shipped [`v0.3.1`](release-0.3.1.md) (`1,732` obligations,
+  `799` verified functions), and `main` completed and closed
+  [Issue #135](https://github.com/microsoft/jbig2_rs/issues/135) following
+  external validator approval.
+- Official release artifacts and registry receipts are published under the
+  [`v0.3.0`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.0) and
+  [`v0.3.1`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.1) GitHub
+  Releases.
 
 The 0.2 and 0.1 maintenance lines remain independent. Selected fixes require
 their own minimal backport, tests and source-bound qualification.
