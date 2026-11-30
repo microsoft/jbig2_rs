@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "66485df2279f8e7676cd7482c5aeaaea7ac2efaa86d956adc4fed48494e3bb39",
+    "project_source_sha256": "b578a6032222f434208a891057399efea9b687c806b1b281bf0541c12bd812bf",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2566,7 +2566,7 @@
     "src/huffman/tests/wide_arithmetic.rs": "251462094b4817ff83394bb62072184b63796988e9606d75f29200eb1a1d8ca9",
     "src/huffman/validation.rs": "071478904705008dbee4cf64df1ef05dbcd3c74ed026f635e9178a4e1448228a",
     "src/huffman/wide.rs": "4f37abac40efc66f0c3eaa2637d211eaca5a5ea4fa7a14d7aadb07fbe2a8f0b0",
-    "src/lib.rs": "68ea103003ba2f7d126e5cdedb601f91b2f3cac09c5952e47097e44f8ff28a8b",
+    "src/lib.rs": "9102064ecdce04b2494a5330b1e569290955c366ea5d83b3e51d5d80577e3746",
     "src/mmr.rs": "24acb2fcddaafcea433e7bce8ad4ad088cc4bf9e15d391a33336452aa25ffa21",
     "src/mmr/codes.rs": "a2ab772155e10a7615cb777c35bd48499e93b2942a6b7d2cc55e8b72097ca43e",
     "src/mmr/raster.rs": "bd03d34f4154e629fce76707fae6dc06c12d2077a3e56fafd0198b6ae8176e4b",
