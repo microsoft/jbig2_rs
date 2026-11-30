@@ -5,10 +5,12 @@ coverage, generated fuzzing, external conformance/differential tests and
 performance/resource measurements. These establish different properties.
 None alone proves complete JBIG2 conformance.
 
-The [release results](../docs/publication-readiness.md) describe 0.1.0 evidence.
-The [repository layout](../docs/repository-layout.md) identifies source,
-retained baselines and generated reports. Validation tools and external assets
-are not runtime dependencies or part of the published crate.
+The [release results](../docs/publication-readiness.md) describe the current
+`main` (`#135` external-validation baseline) and published `0.3.1`, `0.3.0`,
+`0.2.0`, and `0.1.0` evidence. The
+[repository layout](../docs/repository-layout.md) identifies source, retained
+baselines and generated reports. Validation tools and external assets are not
+runtime dependencies or part of the published crate.
 
 ## Validation records
 

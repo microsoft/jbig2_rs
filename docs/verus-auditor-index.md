@@ -186,9 +186,10 @@ Full pinned verification **and compilation** are separate from selected-module
 debugging, source binding, runtime tests and mutation sensitivity. Every included
 support file must participate in source identity.
 
-Do not infer full standard correspondence or end-to-end conformance from local
-project contracts. The capacity getter remains an additional standard-library
-trust boundary. Expected official-case rejections are not bitmap passes;
-full caller/raster/lifecycle coverage remains partial. See
-[release validation](publication-readiness.md) and the
+Do not infer Annex F conformance certification or full pixel-level raster
+equivalence from local project contracts alone. The capacity getter remains an
+additional standard-library trust boundary. Expected official-case rejections
+are not bitmap passes; deeper end-to-end raster/stream theorems remain
+longer-term assurance work beyond the completed external-validation readiness
+baseline (#135). See [release validation](publication-readiness.md) and the
 [roadmap](open-source-readiness-plan.md).

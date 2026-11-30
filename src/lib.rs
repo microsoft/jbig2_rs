@@ -1,10 +1,14 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(verus_keep_ghost, feature(proc_macro_hygiene))]
-//! A dependency-free Rust decoder for JBIG2 black-and-white pages.
+//! A dependency-free, `#![forbid(unsafe_code)]`, Verus-verified Rust decoder
+//! for JBIG2 black-and-white pages.
 //!
-//! **Development status:** this is an early release and is not yet suitable
-//! for untrusted production documents. Implemented features are not a claim of
-//! complete JBIG2 or Annex F conformance.
+//! **Production status:** ready for integration into consumer products (including
+//! untrusted standalone and embedded PDF JBIG2 streams) under explicit [`Limits`].
+//! Implemented features are not an Annex F conformance certificate, encoding is
+//! out of scope, and standard-library/allocator/callback trust boundaries remain
+//! explicit. See the repository's verification limitations and threat model for
+//! full details.
 //!
 //! # Decode a standalone file
 //!

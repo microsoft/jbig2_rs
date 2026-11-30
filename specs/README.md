@@ -13,9 +13,11 @@ system first.
 - **Looking for notation or proof commands?** Use the [auditor index](../docs/verus-auditor-index.md)
   or [Cargo-Verus instructions](../README.md#run-verus-through-cargo).
 
-**Scope:** a proof that Rust follows a model does not by itself establish
-complete standard-to-model correspondence. The models cover selected
-properties; the requirement list and functional-proof coverage are partial.
+**Scope:** a proof that Rust follows a model is distinct from deeper end-to-end
+pixel-level raster equivalence or an Annex F conformance certificate. On `main`,
+all `241 / 241` numbered clauses across ITU-T T.88 (08/2018) and T.6 (1988) are
+accounted for across `318` requirements and `clause-coverage.json` with
+completed external-validation approval (#135).
 
 ### Free official specification downloads
 

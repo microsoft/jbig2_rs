@@ -1,31 +1,52 @@
 # Release validation
 
-## 0.3.0 candidate scope
+## Current `main` (`0.4.0-dev`) external-validation baseline
 
-The [0.3.0 candidate](release-0.3.0.md) includes strict decoder corrections,
+`main` (`0.4.0-dev`) completes the external-validation readiness milestone
+([#135](https://github.com/microsoft/jbig2_rs/issues/135), PRs #260–#267) and
+holds external validator approval:
+
+- **Whole-crate pinned Verus (`0.2026.10.04.426d8b0`, `--rlimit 30`):**
+  `1,797` verified obligations (`0` errors), `799` verified production
+  functions (`856 / 860` = `99.5%` non-trait verified `Exec` functions
+  contracted, `0` storage-valid-only baseline contracts, `0` literal-true
+  postconditions), and `20` unchanged reviewed standard-library/callback/formatting
+  limitations.
+- **Normative statement coverage:** `318` mapped requirements (`246`
+  `functional_contract`, `72` `state_preservation`, `0` `safety_only`) paired
+  with `validation/traceability/clause-coverage.json` covering `241 / 241`
+  (`100%`) numbered clauses across ITU-T T.88 (08/2018) and ITU-T T.6 (1988),
+  verified against both official ITU-T document hashes.
+- **Inventory, reachability & handoff:** Native compiler inventory (`1,487`
+  callable/abstract identities), expanded Verus inventory (`1,897` functions),
+  MIR public-entry reachability (`public_entry_reachability_qualified: true`
+  from all `70` exposed public API entries), SHA-256-bound reproducible handoff
+  assembly (`tools/build_validator_handoff.py`), `65` semantic groups / `510`
+  contrasts, `878` audit-tool tests, and pinned LLVM coverage
+  (`93.59%` lines / `88.21%` regions / `86.44%` branches).
+
+## Published 0.3.1 release scope
+
+`jbig2-decoder` **[0.3.1](release-0.3.1.md)** is published on
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.1) and as GitHub Release
+[`v0.3.1`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.1) from
+`release/0.3` (`bd7d4935`). It packages all eight Verus-verified PDFium
+performance optimizations (#247–#254) with `1,732` Verus obligations (`0`
+errors), `799` directly verified production functions, `20` reviewed
+limitations, zero `unsafe` code, Rust 1.88.0 MSRV, zero runtime dependencies,
+and `93.58%` lines / `88.21%` regions / `86.43%` branches LLVM coverage.
+
+## Published 0.3.0 release scope
+
+`jbig2-decoder` **[0.3.0](release-0.3.0.md)** is published on
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.0) and as GitHub Release
+[`v0.3.0`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.0) from
+`release/0.3`. It includes strict decoder corrections (#191–#194, #220),
 explicit byte-slice standalone compatibility, a limited separate generic RGB8
-profile and the retained owned-halftone/identity-export improvements. Existing
-bi-level entry points remain strict. Rust 1.88 and the dependency-free runtime
-are unchanged. The image companion remains separate and unpublished.
-
-The executing runtime, models and proofs are unchanged from accepted main
-`e763d7ab394fd5d1c16719352d038ab19c910af7`; release preparation changes metadata,
-documentation and release-line validation, not decoder behavior. The inherited
-proof baseline is 1,532 obligations, 750 directly verified functions and the
-same 20 reviewed limitations. These historical figures do not substitute for
-fresh exact-candidate CI, native tests, package checks or release provenance.
-
-All existing quality gates, 65 semantic groups / 510 contrasts, coverage floors
-and the 1,050-second guard remain required. Issue #135 remains open: exhaustive
-statement coverage, consistent contract/domain qualification and external
-validation readiness are not claimed. Neither complete colour support, full
-JBIG2/Annex F conformance nor suitability for untrusted production documents
-is asserted.
-
-Preparation does not create a version tag, publish a GitHub Release or upload
-to crates.io. The final source must be the exact normally merged `release/0.3`
-PR integration commit, with matching reviewed tree and successful PR/integrated
-checks, before the protected publication workflow can accept a future tag.
+profile and the retained owned-halftone/identity-export improvements, verified
+at `1,532` obligations and `750` directly verified functions with the same
+`20` reviewed limitations. Consumers targeting the 0.3 line should use `0.3.1`
+or later.
 
 ## 0.2.0 scope
 

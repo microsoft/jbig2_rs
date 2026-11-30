@@ -1,16 +1,49 @@
 # T.88/T.6 statement traceability
 
-The [requirements ledger](../validation/traceability/requirements.json) connects
-selected standard requirements with runtime contracts, project models, proof
-support and exact executable tests. The selected denominator and functional
-coverage are partial; this is not a full-standard conformance map.
+The [requirements ledger](../validation/traceability/requirements.json) (`318`
+requirements: `246` functional contracts, `72` state-preservation contracts,
+`0` safety-only) and the
+[clause-coverage matrix](../validation/traceability/clause-coverage.json)
+(`241 / 241` = `100%` of numbered clauses across ITU-T T.88 (08/2018) and
+ITU-T T.6 (1988)) connect every applicable standard clause with runtime
+contracts, project models, proof support, explicit exclusion dispositions, and
+exact executable tests.
 
-The 0.1 release uses a partial-Verus scope. The current 0.2 milestone is
-consistent code-contract coverage and complete statement representation for
-external validation, tracked in [#135](https://github.com/microsoft/jbig2_rs/issues/135).
-Deeper full functional proofs remain longer-term work, not a blanket
-prerequisite for that handoff.
-See [release validation](publication-readiness.md) for measured results.
+The external-validation readiness milestone
+([#135](https://github.com/microsoft/jbig2_rs/issues/135)) is **complete and
+approved** on `main` (PRs #260–#267). Deeper full end-to-end raster/stream
+equivalence theorems remain longer-term assurance work. See
+[release validation](publication-readiness.md) for measured results across
+release lines.
+
+## Reproducible inventory, reachability, and validator handoff
+
+In addition to `tools/check_traceability.py` and `tools/check_internal_profile.py`,
+the repository provides deterministic, hash-bound replay checkers for
+clause-level coverage, MIR public-entry reachability, and handoff assembly:
+
+```sh
+python3 -B tools/check_clause_coverage.py
+python3 -B tools/collect_reachability.py \
+  --compiler-inventory target/traceability/compiler-inventory \
+  --internal-profile target/traceability/internal-profile.json \
+  --coverage-json verification/production-proof-coverage.json \
+  --output-dir target/traceability/reachability
+python3 -B tools/build_validator_handoff.py \
+  --compiler-inventory target/traceability/compiler-inventory \
+  --internal-profile target/traceability/internal-profile.json \
+  --expanded-inventory target/traceability/expanded-verifier \
+  --reachability target/traceability/reachability \
+  --verifier-report target/traceability/verifier-report.json \
+  --verus-json target/verification/verus-production.json \
+  --coverage-json verification/production-proof-coverage.json \
+  --compiled-library target/verus-cargo/debug/libjbig2_rs_production.rlib \
+  --output-dir target/traceability/validator-handoff
+```
+
+Pass `--standard-document "ITU-T T.88 (08/2018)=<t88.pdf>"` and
+`--standard-document "ITU-T T.6 (1988)=<t6.pdf>"` to `check_traceability.py`
+and `check_clause_coverage.py` when checking local authorized ITU-T PDF hashes.
 
 ## Internal preparation versus validator execution
 

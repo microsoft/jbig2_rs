@@ -1,21 +1,22 @@
 # Releasing jbig2-decoder
 
-The 0.3.0 candidate is maintained on `release/0.3`. `main` develops unpublished
-`0.4.0-dev` with Cargo publication disabled.
+The published `0.3.x` production line (`0.3.1` current) is maintained on
+`release/0.3`. `main` develops unpublished `0.4.0-dev` with Cargo publication
+disabled.
 The 0.2.x and 0.1.x maintenance lines remain on `release/0.2` and `release/0.1`.
-Their version metadata and approval scopes are independent. Current CI checks actual proof/test evidence under
-`--require-current-scope`, selecting either the unpublished development scope
-or the explicitly approved partial-Verus `publication_scope`. The historical
-0.1 scope remains separate; no complete functional-proof claim is inferred.
+Their version metadata and approval scopes are independent. Current CI checks
+actual proof/test evidence under `--require-current-scope`, selecting either
+the unpublished development scope or the explicitly configured `publication_scope`.
+The historical 0.1 scope remains separate.
 
 Assess runtime/API correctness fixes for a minimal maintenance backport with
 its own branch-specific tests and source-bound evidence. Proof-only, tooling
-and development-version changes are not automatic 0.1 backports.
+and development-version changes are not automatic maintenance backports.
 
-The package publishes only to crates.io. All configured release lines have partial Verus
-coverage: existing proofs and quality checks are mandatory, while exhaustive
-requirement enumeration and complete functional proofs remain
-[future work](https://github.com/microsoft/jbig2_rs/issues/135).
+The package publishes only to crates.io. External-validation readiness
+([#135](https://github.com/microsoft/jbig2_rs/issues/135)) is complete on
+`main`; existing proofs and quality checks remain mandatory for every release,
+while deeper end-to-end raster/stream theorems remain longer-term work.
 
 ## Validate the source
 
