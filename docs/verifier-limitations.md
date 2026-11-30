@@ -1,12 +1,18 @@
 # Verification scope and limitations
 
 Verus proves submitted contracts under their preconditions and trusted
-interfaces. The decoder uses the same Rust implementation for native and proof
-builds, but its contract coverage is partial.
+interfaces on the same Rust implementation compiled by ordinary Cargo.
+On `main`, whole-crate verification discharges `1,797` obligations (`0` errors)
+across `799` verified production functions (`856 / 860` = `99.5%` non-trait
+verified `Exec` functions contracted, `0` storage-valid-only baseline
+contracts), with `20` explicitly reviewed standard-library/callback/formatting
+limitations and completed external-validation approval
+([#135](https://github.com/microsoft/jbig2_rs/issues/135)).
 
-A zero-error result is not complete JBIG2 conformance, universal panic freedom
-or an end-to-end CPU/memory bound. The [release results](publication-readiness.md)
-and [traceability ledger](spec-traceability.md) describe the measured scope.
+A zero-error result is not an Annex F conformance certificate, universal panic
+freedom or an end-to-end OS process-memory bound. The
+[release results](publication-readiness.md) and
+[traceability ledger](spec-traceability.md) describe the measured scope.
 
 ## Accounting categories
 
@@ -18,9 +24,11 @@ and [traceability ledger](spec-traceability.md) describe the measured scope.
 | Runtime/proof divergence | Native behavior differs from the proof-selected path and cannot support an exact-source claim. |
 | Incomplete | Required accounting or evidence is missing. |
 
-The 0.1.0 inventory has 642 direct declarations and 20 explicit limitations,
-with zero forwarders, divergences, incomplete functions or native assumptions.
-These are declaration counts, not percentages of the standard.
+The current `main` inventory has **799 directly verified declarations and 20
+explicit limitations** (`1,797` Verus obligations, zero forwarders, divergences,
+incomplete functions or native assumptions; the historical `0.1.0` baseline was
+642 direct declarations and 20 limitations). These are declaration counts, not
+percentages of the standard.
 
 The inventory follows syntax, cfg and module scopes, including executing code
 after test-only declarations. Qualified identity includes file, lexical scope

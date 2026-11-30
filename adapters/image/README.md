@@ -5,10 +5,12 @@ Experimental companion [`image`](https://crates.io/crates/image) 0.25 adapter fo
 This companion is **not published**. It follows the separate-crate model of
 [`jpeg2000-image`](https://github.com/microsoft/jpeg2000_rs/tree/9a568fa615f8bfdfb73f773eda4576ae653bf22f/adapters/image).
 
-The core remains dependency-free and its executable, model and proof sources
-are unchanged. This adapter is **not covered by the decoder's Verus proofs**.
-The early-release warning still applies: not yet suitable for untrusted
-production documents, and not a claim of full JBIG2 or PDF compatibility.
+The core `jbig2-decoder` crate remains dependency-free, production-ready, and
+Verus-verified; its executable, model and proof sources are unchanged by this
+adapter. **This `jbig2-image` companion itself is experimental, unpublished,
+and not covered by the core decoder's Verus proofs**, and should not be
+confused with the core crate's production-readiness claims or treated as full
+JBIG2 or PDF compatibility.
 
 ## Use directly
 

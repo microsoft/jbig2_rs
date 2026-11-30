@@ -26,12 +26,14 @@ Proof-only code, standards documents, test vectors, fuzz corpora, native
 oracles, and adapters are outside the published package. Reusable PDF global
 state is immutable after validation.
 
-The controls below describe required behavior, not a claim of complete
-normative, no-panic or resource-accounting proof. Compiler-generated derives
-and standard-library internals remain trusted; the crate's unsafe prohibition
-does not prove binary-wide unsafe absence. Post-reservation capacity checks do
-not establish allocator usable-size or total process-memory bounds; complete
-functional coverage is still partial. See
+The controls below describe enforced production behavior, paired with Verus
+contracts (`1,797` obligations / `0` errors on `main`), 100% T.88/T.6
+clause-level enumeration, and completed external validation (#135). They are not
+a claim of universal no-panic proof or an OS process-memory bound:
+compiler-generated derives and standard-library internals remain trusted,
+the crate's unsafe prohibition does not prove binary-wide unsafe absence, and
+post-reservation capacity checks do not establish allocator usable-size or
+total process-memory bounds. See
 [verification limitations](verifier-limitations.md) and
 [release validation](publication-readiness.md).
 

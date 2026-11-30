@@ -88,7 +88,8 @@ different measurements, not interchangeable memory guarantees.
 | [`verification/production-proof-coverage.json`](../verification/production-proof-coverage.json) | Checked production inventory/accounting baseline; not a normative coverage percentage |
 | [`verification/proof-attestation.json`](../verification/proof-attestation.json) | Revision-bound proof result/limitations and release status; not a substitute for a fresh candidate run |
 | [`verification/stdlib/`](../verification/stdlib/) | One proof-only standard getter interface, checked numeric boundary, exact review manifest and reproducible controls; excluded from the runtime package |
-| [`validation/traceability/requirements.json`](../validation/traceability/requirements.json) | Selected requirement IDs, source locators, contracts/models/proofs/tests, strength, gaps and provisional review |
+| [`validation/traceability/requirements.json`](../validation/traceability/requirements.json) | Complete 318-requirement ledger with source locators, contracts/models/proofs/tests, strengths and explicit gaps |
+| [`validation/traceability/clause-coverage.json`](../validation/traceability/clause-coverage.json) | 100% clause-level disposition matrix covering all 241 numbered clauses of ITU-T T.88 (08/2018) and T.6 (1988), validated by `tools/check_clause_coverage.py` |
 | [`validation/coverage/baseline.json`](../validation/coverage/baseline.json) | Reviewed aggregate/per-file runtime coverage ratchet; never updated automatically |
 | [`validation/conformance/attestation.json`](../validation/conformance/attestation.json) | Revision-qualified conformance summary with honest unresolved/unsupported outcomes |
 | [`validation/conformance/itu-t88-2018-manifest.json`](../validation/conformance/itu-t88-2018-manifest.json) | Approved official archive/file identities and exact expected case set; contains no permission to redistribute assets |
@@ -113,8 +114,10 @@ for fresh validation. See [release results](publication-readiness.md) and
 - `target/verification/`: local whole-proof `verus-production.json` and
   regenerated `production-proof-coverage-ci.json`; canonical CI artifact
   filenames remain unchanged.
-- `target/traceability/`: source/reference/test/workflow audits and semantic
-  contrast reports.
+- `target/traceability/`: source/reference/test/workflow audits, semantic
+  contrast reports, compiler/expanded inventories, MIR public-entry reachability
+  (`reachability/`), and SHA-256-bound validator handoff packets
+  (`validator-handoff/`).
 - `target/coverage/`: runtime summary, raw LLVM JSON/LCOV/HTML, collection
   identities and native mutation results.
 - `target/distribution/`: actual archive, toolchain and downstream-check reports.

@@ -1,8 +1,31 @@
 # Measured decoder performance improvements
 
-Current proposal and all sixteen new investigations:
-[Performance roadmap evaluation](performance-roadmap-20261123.md).
-Its qualification gaps are separate from the historical retained results below.
+## Shipped in 0.3.1: eight Verus-verified PDFium optimizations (#247–#254)
+
+Published [`jbig2-decoder` 0.3.1](release-0.3.1.md) (and `main`) ships all
+eight Verus-verified decoder optimizations identified during PDFium
+qualification — with zero `unsafe` code, zero public API changes, and
+unchanged Rust 1.88.0 MSRV / zero runtime dependencies:
+
+- 1-byte packed `ArithmeticContext` + 128-entry `QE_PACKED_VALS` /
+  `NEXT_MPS_PACKED` tables (#247).
+- Single-shot `leading_zeros()` renormalization and 3-register cached MQ
+  arithmetic fast paths, including cached integer/IAID loops (#248, #254).
+- Safe `split_at_mut` direct packed-byte generic and refinement decoders with
+  8-pixel MPS/LTP skips (#249, #250).
+- Operator- and alignment-specialized bitmap composition kernels (#251).
+- Compact `HuffmanTable` with `.rodata` `const` Annex B standard tables A–O,
+  linear bucket placement, inlined `BitReader::read_bits`, and exact
+  segment-type pre-reservation (#252).
+- Document-scoped `GenericContexts` scratch reuse across generic, pattern,
+  and halftone segments plus pristine-page `XOR` direct decode (#253).
+
+See the [0.3.1 release notes](release-0.3.1.md) and
+[release validation](publication-readiness.md) for verification receipts.
+Historical roadmap and reassessment evaluations remain preserved in
+[performance roadmap evaluation](performance-roadmap-20261123.md) and
+[performance reassessment](performance-reassessment-20261125.md); earlier
+retained 0.3.0 results follow below.
 
 ## Unmeasured experiment: all-new identity exports (#226)
 

@@ -1,63 +1,59 @@
 # Development roadmap
 
-`main` develops unpublished 0.4. The 0.3.0 candidate is maintained on
-`release/0.3`. Protected `release/0.2` maintains 0.2.x;
-`release/0.1` continues to maintain 0.1.x. Relevant decoder correctness fixes are assessed individually
-for cherry-picking with their tests. Proof-only progress stays on `main` unless
-it is needed to validate a selected functional maintenance fix.
+`main` develops unpublished 0.4 (`0.4.0-dev`). The published 0.3.x production
+line ([0.3.1](release-0.3.1.md)) is maintained on `release/0.3`. Protected
+`release/0.2` maintains 0.2.x; `release/0.1` continues to maintain 0.1.x.
+Relevant decoder correctness fixes are assessed individually for cherry-picking
+with their tests. Proof-only progress stays on `main` unless it is needed to
+validate a selected functional maintenance fix.
 
-Version 0.1 provides a broad bi-level decoder with partial Verus coverage.
 The [support matrix](../config/support-matrix.json) defines supported,
 unsupported and deferred behavior. The [release validation](publication-readiness.md)
-page describes measured results and their limits.
+page describes measured results across release lines and their limits.
 
-## Current milestone: readiness for external validation
+## Completed milestone: readiness for external validation (#135)
 
-The current finish line is complete representation and traceability of applicable
-specification statements plus consistent, meaningful contract/proof coverage
-across production code, sufficient for a reproducible external-validator handoff.
-It is not maximally detailed end-to-end proof completion before validation.
+The external-validation readiness milestone
+([#135](https://github.com/microsoft/jbig2_rs/issues/135)) is **complete and
+approved** on `main` (PRs #260–#267):
 
-The first assessment measures explicit source declarations, local contract
-surfaces, direct requirement/evidence links and declared feature worklists.
-It does not qualify generated-code coverage, trait-contract ownership,
-public/stage reachability, semantic contract quality or an exhaustive statement
-denominator. Those gaps must remain visible; a syntactic postcondition, verified
-function count or broad feature row cannot make readiness complete.
-
-The next work is to qualify the source/contract baseline, complete the
-source-located statement inventory and freeze the validator inputs, domains,
-assumptions and limitations. Existing CI, supported behavior and branch
-protections are unchanged. Independent validation and adjudicated findings
-then prioritize deeper proof/model/runtime corrections. Known supported-feature
-defects are not deferred as optional proof detail.
+- **Consistent code-contract baseline:** `1,797` Verus obligations (`0`
+  errors), `799` verified production functions (`856 / 860` = `99.5%`
+  non-trait verified `Exec` functions contracted, `0` storage-valid-only
+  baseline contracts, `0` literal-true postconditions), and `20` explicitly
+  reviewed I/O/callback/formatting limitations.
+- **100% clause-level normative enumeration:** `318` requirements (`246`
+  functional, `72` state preservation, `0` safety-only) paired with
+  `validation/traceability/clause-coverage.json` accounting for `241 / 241`
+  numbered clauses across ITU-T T.88 (08/2018) and ITU-T T.6 (1988).
+- **Compiler inventory, MIR reachability & validator handoff:** Native compiler
+  inventory (`1,487` callable/abstract identities), expanded Verus inventory
+  (`1,897` functions), MIR public-entry reachability across all `70` public API
+  entries (`tools/collect_reachability.py`), and the SHA-256-bound handoff
+  assembler (`tools/build_validator_handoff.py`).
 
 See [statement traceability](spec-traceability.md) and
 [#135](https://github.com/microsoft/jbig2_rs/issues/135).
 
-## Longer-term requirement and functional-proof coverage
+## Longer-term deeper functional-proof coverage
 
-The [ledger](../validation/traceability/requirements.json) connects selected
-T.88/T.6 requirements to source, contracts, models, proofs and exact tests.
-It is not an exhaustive standards denominator.
-
-Longer-term work includes:
+The [ledger](../validation/traceability/requirements.json) and
+[clause-coverage matrix](../validation/traceability/clause-coverage.json)
+connect all applicable T.88/T.6 clauses to source, contracts, models, proofs
+and exact tests. Deeper end-to-end raster and stream theorems remain
+longer-term assurance work:
 
 - Complete arithmetic integer/IAID and Huffman/MMR caller/output composition.
-- Generic/refinement template, prediction, reference alignment and raster
-  semantics.
+- Generic/refinement template, prediction, reference alignment and full
+  pixel-level raster equivalence semantics.
 - Dictionary imports/exports, aggregation, text placement, pattern/halftone
-  outputs and page composition.
+  outputs and pixel-level page composition.
 - Globals, reference resolution, retention/discard, intermediate-region
   lifetime, multipage and stripe lifecycle guarantees.
-- Exhaustive enumeration of the supported scope, including acceptance,
-  failure, resource and cross-component obligations.
 
 Progress requires stronger source-bound contracts and executable evidence,
 not merely more verified-function counts. Existing assumptions, preconditions
-and standard-library/callback boundaries must remain explicit. Deferred
-verification work is tracked in
-[#135](https://github.com/microsoft/jbig2_rs/issues/135).
+and standard-library/callback boundaries must remain explicit.
 
 ## Test and resource coverage
 

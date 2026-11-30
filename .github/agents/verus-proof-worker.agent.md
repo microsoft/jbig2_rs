@@ -59,9 +59,11 @@ provider-reported model information to the coordinator.
   compiled production library before claiming whole-crate success.
 - Failed/canceled jobs and incomplete collections receive no acceptance credit.
   Do not raise timeouts, solver budgets, worker counts or proof budget guards.
-- Keep all 266 selected records provisional unless a separately authorized
-  independent review actually changes their status. Verified function or
-  obligation counts are not normative coverage percentages.
+- Keep the 318 requirement records in `validation/traceability/requirements.json`
+  and `validation/traceability/clause-coverage.json` synchronized and provisional
+  unless a separately authorized independent review explicitly changes their
+  status. Verified function or obligation counts are not normative coverage
+  percentages.
 - Do not fabricate observations, refresh hashes over changed behavior without
   executing the required checks, or grant old rejected official positives credit.
 
