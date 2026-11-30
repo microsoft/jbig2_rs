@@ -1,8 +1,11 @@
 # Release validation
 
-## 0.3.1 performance maintenance release scope
+## Published 0.3.1 performance maintenance release
 
-The 0.3.1 candidate on `release/0.3` packages all eight Verus-verified decoder
+`jbig2-decoder` **[0.3.1](release-0.3.1.md)** is published on
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.1) and as GitHub Release
+[`v0.3.1`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.1) from
+`release/0.3` (`bd7d4935`). It packages all eight Verus-verified decoder
 performance optimizations backported from `main` (#247–#254 via #256 and #258):
 1-byte packed `ArithmeticContext` with 128-entry probability tables (#247),
 single-shot `leading_zeros()` renormalization and 3-register cached MQ fast
@@ -14,7 +17,7 @@ inlined multi-path `BitReader::read_bits`, exact segment-type pre-reservation
 (#252), and document-scoped `GenericContexts` scratch reuse across generic,
 pattern, and halftone segments plus pristine-page `XOR` direct decode (#253).
 
-All runtime, spec, proof, and test bytes are unchanged from accepted
+All runtime, spec, proof, and test bytes on `v0.3.1` match accepted
 `release/0.3` commit `1dda8845f4ccf9d71648a4ca55c9c381efd82228` (byte-identical
 to `main` `8a82866a4fd373098df6a5a99b055b9c5ec379ff`). Whole-crate pinned Verus
 verifies 1,732 obligations (0 errors), 799 directly verified production
@@ -24,37 +27,24 @@ regions / 86.43% branches.
 
 Rust 1.88.0 MSRV, the dependency-free runtime, strict/compatibility/RGB8
 semantics, 65 semantic groups / 510 contrasts, and the 1,050-second guard
-remain unchanged. The image companion remains separate and unpublished. Issue
-#135 remains open: exhaustive statement coverage, full JBIG2/Annex F
-conformance, and suitability for untrusted production documents are not
-claimed.
+remain unchanged. The image companion remains separate and unpublished.
+Subsequent proof-only and traceability work on `main` (`0.4.0-dev`, PRs
+#260–#267) completed external validation approval
+([#135](https://github.com/microsoft/jbig2_rs/issues/135)). Explicit scope and
+trust boundaries (not an Annex F conformance certificate, encoding out of
+scope, standard-library/allocator/callback boundaries) remain documented in
+[verification limitations](verifier-limitations.md).
 
-## 0.3.0 candidate scope
+## Published 0.3.0 release scope
 
-The [0.3.0 candidate](release-0.3.0.md) includes strict decoder corrections,
-explicit byte-slice standalone compatibility, a limited separate generic RGB8
-profile and the retained owned-halftone/identity-export improvements. Existing
-bi-level entry points remain strict. Rust 1.88 and the dependency-free runtime
-are unchanged. The image companion remains separate and unpublished.
-
-The executing runtime, models and proofs are unchanged from accepted main
-`e763d7ab394fd5d1c16719352d038ab19c910af7`; release preparation changes metadata,
-documentation and release-line validation, not decoder behavior. The inherited
-proof baseline is 1,532 obligations, 750 directly verified functions and the
-same 20 reviewed limitations. These historical figures do not substitute for
-fresh exact-candidate CI, native tests, package checks or release provenance.
-
-All existing quality gates, 65 semantic groups / 510 contrasts, coverage floors
-and the 1,050-second guard remain required. Issue #135 remains open: exhaustive
-statement coverage, consistent contract/domain qualification and external
-validation readiness are not claimed. Neither complete colour support, full
-JBIG2/Annex F conformance nor suitability for untrusted production documents
-is asserted.
-
-Preparation does not create a version tag, publish a GitHub Release or upload
-to crates.io. The final source must be the exact normally merged `release/0.3`
-PR integration commit, with matching reviewed tree and successful PR/integrated
-checks, before the protected publication workflow can accept a future tag.
+`jbig2-decoder` **[0.3.0](release-0.3.0.md)** is published on
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.0) and as GitHub Release
+[`v0.3.0`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.0) from
+`release/0.3`. It includes strict decoder corrections, explicit byte-slice
+standalone compatibility, a limited separate generic RGB8 profile and the
+retained owned-halftone/identity-export improvements, verified at `1,532`
+obligations, `750` directly verified functions, and the same `20` reviewed
+limitations. Consumers targeting the 0.3 line should use `0.3.1` or later.
 
 ## 0.2.0 scope
 

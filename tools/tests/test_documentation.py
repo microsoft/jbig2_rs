@@ -57,8 +57,12 @@ class DocumentationTests(unittest.TestCase):
     def test_public_api_docs_have_no_stale_publication_status(self):
         crate_docs = (ROOT / "src/lib.rs").read_text()
         self.assertNotIn("this crate is unpublished", crate_docs)
-        self.assertIn("not yet suitable", crate_docs)
-        self.assertIn("for untrusted production documents", crate_docs)
+        self.assertNotIn("not yet suitable", crate_docs)
+        self.assertIn("Production status:", crate_docs)
+        self.assertIn("Annex F conformance", crate_docs)
+        readme = (ROOT / "README.md").read_text()
+        self.assertNotIn("not yet suitable", readme)
+        self.assertNotIn("0.3.0 candidate", readme)
         limits_docs = (ROOT / "src/limits.rs").read_text()
         self.assertNotIn("approved Phase 1", limits_docs)
 

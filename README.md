@@ -1,22 +1,39 @@
 # jbig2-decoder
 
-A dependency-free Rust decoder for JBIG2 black-and-white images.
+A dependency-free, `#![forbid(unsafe_code)]`, Verus-verified Rust decoder for
+JBIG2 black-and-white images.
 
-**This is an early release under active development and is not yet suitable
-for untrusted production documents.** Verus coverage is partial; implemented
-features are not a claim of full JBIG2 or Annex F profile 1 conformance.
-Existing bi-level APIs do not decode colour. Version 0.3 additionally
-offers a limited, explicit [generic-region RGB8 profile](docs/generic-colour-0.3.md).
-Encoding remains outside the crate's scope.
+**Production readiness:** `jbig2-decoder` is ready for integration into
+consumer products (including PDF engines and document pipelines processing
+untrusted standalone or embedded JBIG2 streams) under application-appropriate
+[`Limits`](src/limits.rs). Whole-crate Verus verification (`1,732` obligations,
+`0` errors, `799` verified production functions, `20` explicitly reviewed
+limitations on `release/0.3`) and external validation approval on `main`
+([#135](https://github.com/microsoft/jbig2_rs/issues/135)) are complete.
+
+**Explicit scope boundaries:** This is not an Annex F profile 1 conformance
+certificate, and deeper end-to-end raster/stream equivalence theorems remain
+longer-term assurance work. Existing bi-level APIs do not decode colour;
+version 0.3 additionally offers a separate, limited
+[generic-region RGB8 profile](docs/generic-colour-0.3.md). Encoding remains
+outside the crate's scope. Standard library internals, compiler codegen,
+allocator RSS/OOM behavior, and caller-provided `Read`/`PageSink` callbacks
+remain explicit trust boundaries; see
+[verification limitations](docs/verifier-limitations.md) and the
+[threat model](docs/threat-model.md).
+
+`jbig2-decoder` **[0.3.1](docs/release-0.3.1.md)** is the current published
+release on [crates.io](https://crates.io/crates/jbig2-decoder) from
+`release/0.3`.
 
 ## Decode a document
 
 The Cargo package is `jbig2-decoder`; the Rust import is `jbig2_decoder`.
-The runtime MSRV is **Rust 1.88.0**.
+The runtime MSRV is **Rust 1.88.0** with zero runtime dependencies.
 
 ```toml
 [dependencies]
-jbig2-decoder = "0.3"
+jbig2-decoder = "0.3.1"
 ```
 
 ```rust,no_run
@@ -60,10 +77,12 @@ multi-page selection continue to use the core API.
 Root Cargo commands keep their existing scope; test the companion with
 `cargo test --manifest-path adapters/image/Cargo.toml --locked`.
 
-Measured context/dictionary optimizations, their correctness checks and excluded
-experiments are documented in [performance improvements](docs/performance-improvements.md).
-The [0.3.0 release notes](docs/release-0.3.0.md) distinguish the candidate's
-supported additions, intentional refusals and partial verification scope.
+Measured context/dictionary optimizations and the eight Verus-verified
+optimizations shipped in 0.3.1 (#247–#254) are documented in
+[performance improvements](docs/performance-improvements.md) and the
+[0.3.1 release notes](docs/release-0.3.1.md). The
+[0.3.0 release notes](docs/release-0.3.0.md) document the 0.3 baseline
+additions and intentional refusals.
 
 ## Decoder scope
 
@@ -89,6 +108,26 @@ allocation failure and I/O failure have distinct typed errors.
 | Decode embedded streams | `decode_embedded`, or `parse_globals` followed by `decode_embedded_with_globals`. Callers supply the extracted JBIG2 streams. |
 | Reuse scratch storage | `Decoder::context` returns a `DecoderContext`; reuse does not retain previous document semantics. |
 | Decode the 0.3 generic RGB8 profile | Byte-only `decode_rgb` / `decode_rgb_with_policy`; see the [profile contract](docs/generic-colour-0.3.md). Existing reader/context/sink APIs and the image companion remain bi-level. |
+
+### Production integration checklist
+
+When integrating `jbig2-decoder` into a PDF engine or document service:
+
+1. **Depend on `jbig2-decoder = "0.3.1"` (or later 0.3.x)** to include the
+   eight Verus-verified PDFium performance optimizations (#247–#254) with zero
+   runtime dependencies and `#![forbid(unsafe_code)]`.
+2. **Set explicit [`Limits`](src/limits.rs)** for maximum stream bytes, image
+   dimensions, total pixels, retained bytes, and decode work before accepting
+   untrusted input.
+3. **Reuse scratch storage and parsed globals:** call `Decoder::context` across
+   pages/documents and `parse_globals` once per shared PDF `JBIG2Globals` stream.
+4. **Choose strict vs bounded recovery:** default APIs are strict; for real-world
+   nonconforming embedded PDF streams, opt into `decode_embedded_with_policy`
+   with `EmbeddedPolicy::BestEffort` (complete output + recovery diagnostics,
+   never partial bitmaps).
+5. **Respect packed pixel layout:** `1` / `true` is black, `0` / `false` is
+   white, MSB-first per byte, row stride in bytes; read only `width` bits per
+   row and ignore trailing row-padding bits.
 
 Reader methods buffer bounded compressed input through EOF before parsing or
 delivering pages. A sink avoids collecting all decoded pages, but does not make
@@ -127,9 +166,14 @@ Validation combines complementary checks:
 
 - Native tests exercise public APIs, exact pixel/error results, coding
   primitives, malformed inputs and resource boundaries.
-- Verus proves selected contracts on the same Rust source compiled by Cargo.
-- Compiling strong/weaker contract tests and native mutations check sensitivity
-  to deliberately broken results and guards.
+- Verus proves contracts on the same Rust source compiled by Cargo (`1,732`
+  obligations, `0` errors, `799` verified production functions, and `20`
+  explicitly reviewed I/O/callback/formatting limitations on `release/0.3`;
+  subsequent proof-only work on `main` completed 100% T.88/T.6 clause-level
+  enumeration and external validation approval in #135).
+- Compiling strong/weaker contract tests (`65` semantic groups / `510`
+  contrasts) and native mutations check sensitivity to deliberately broken
+  results and guards.
 - LLVM coverage measures ordinary executing Rust, with aggregate and per-file
   non-regression checks.
 - Bounded generated fuzz campaigns retain reproducible failures.
