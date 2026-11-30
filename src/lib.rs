@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(verus_keep_ghost, feature(proc_macro_hygiene))]
-//! A dependency-free, `#![forbid(unsafe_code)]`, Verus-verified Rust decoder
+//! A dependency-free, safe (zero-unsafe), Verus-verified Rust decoder
 //! for JBIG2 black-and-white pages.
 //!
 //! **Production status:** ready for integration into consumer products (including
