@@ -12,12 +12,22 @@ use super::{
     TABLE_F, TABLE_G, TABLE_H, TABLE_I, TABLE_J, TABLE_K, TABLE_L, TABLE_M, TABLE_N, TABLE_O,
 };
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
-const EMPTY_PREFIX_LOOKUP: [u16; 0] = [];
+use super::standard_luts::{
+    PREFIX_A, PREFIX_B, PREFIX_C, PREFIX_D, PREFIX_E, PREFIX_F, PREFIX_G, PREFIX_H, PREFIX_I,
+    PREFIX_J, PREFIX_K, PREFIX_L, PREFIX_M, PREFIX_N, PREFIX_O,
+};
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_A: [u32; 4] = [0, 1, 2, 3];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_A.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_A.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_A.prefix_lookup).len() == 256,
+    STANDARD_TABLE_A.long_tables.is_none(),
+    STANDARD_TABLE_A.short_length_count@[1] > 0
+        || STANDARD_TABLE_A.short_length_count@[2] > 0
+        || STANDARD_TABLE_A.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_A: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_A),
     ordered_lines: TableSlice::Static(&ORDERED_A),
@@ -34,14 +44,22 @@ const STANDARD_TABLE_A: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_A),
+    prefer_prefix_lookup: true,
     max_prefix_len: 3,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_B: [u32; 7] = [0, 1, 2, 3, 4, 5, 6];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_B.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_B.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_B.prefix_lookup).len() == 256,
+    STANDARD_TABLE_B.long_tables.is_none(),
+    STANDARD_TABLE_B.short_length_count@[1] > 0
+        || STANDARD_TABLE_B.short_length_count@[2] > 0
+        || STANDARD_TABLE_B.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_B: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_B),
     ordered_lines: TableSlice::Static(&ORDERED_B),
@@ -58,14 +76,22 @@ const STANDARD_TABLE_B: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_B),
+    prefer_prefix_lookup: true,
     max_prefix_len: 6,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_C: [u32; 9] = [1, 2, 3, 4, 5, 8, 7, 0, 6];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_C.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_C.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_C.prefix_lookup).len() == 256,
+    STANDARD_TABLE_C.long_tables.is_none(),
+    STANDARD_TABLE_C.short_length_count@[1] > 0
+        || STANDARD_TABLE_C.short_length_count@[2] > 0
+        || STANDARD_TABLE_C.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_C: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_C),
     ordered_lines: TableSlice::Static(&ORDERED_C),
@@ -82,14 +108,22 @@ const STANDARD_TABLE_C: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_C),
+    prefer_prefix_lookup: true,
     max_prefix_len: 8,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_D: [u32; 6] = [0, 1, 2, 3, 4, 5];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_D.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_D.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_D.prefix_lookup).len() == 256,
+    STANDARD_TABLE_D.long_tables.is_none(),
+    STANDARD_TABLE_D.short_length_count@[1] > 0
+        || STANDARD_TABLE_D.short_length_count@[2] > 0
+        || STANDARD_TABLE_D.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_D: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_D),
     ordered_lines: TableSlice::Static(&ORDERED_D),
@@ -106,14 +140,22 @@ const STANDARD_TABLE_D: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_D),
+    prefer_prefix_lookup: true,
     max_prefix_len: 5,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_E: [u32; 8] = [1, 2, 3, 4, 5, 7, 0, 6];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_E.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_E.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_E.prefix_lookup).len() == 256,
+    STANDARD_TABLE_E.long_tables.is_none(),
+    STANDARD_TABLE_E.short_length_count@[1] > 0
+        || STANDARD_TABLE_E.short_length_count@[2] > 0
+        || STANDARD_TABLE_E.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_E: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_E),
     ordered_lines: TableSlice::Static(&ORDERED_E),
@@ -130,14 +172,22 @@ const STANDARD_TABLE_E: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_E),
+    prefer_prefix_lookup: true,
     max_prefix_len: 7,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_F: [u32; 14] = [7, 8, 9, 1, 2, 3, 6, 10, 11, 0, 4, 5, 12, 13];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_F.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_F.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_F.prefix_lookup).len() == 256,
+    STANDARD_TABLE_F.long_tables.is_none(),
+    STANDARD_TABLE_F.short_length_count@[1] > 0
+        || STANDARD_TABLE_F.short_length_count@[2] > 0
+        || STANDARD_TABLE_F.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_F: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_F),
     ordered_lines: TableSlice::Static(&ORDERED_F),
@@ -154,14 +204,22 @@ const STANDARD_TABLE_F: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_F),
+    prefer_prefix_lookup: true,
     max_prefix_len: 6,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_G: [u32; 15] = [1, 10, 11, 12, 0, 2, 5, 6, 9, 3, 4, 7, 8, 13, 14];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_G.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_G.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_G.prefix_lookup).len() == 256,
+    STANDARD_TABLE_G.long_tables.is_none(),
+    STANDARD_TABLE_G.short_length_count@[1] > 0
+        || STANDARD_TABLE_G.short_length_count@[2] > 0
+        || STANDARD_TABLE_G.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_G: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_G),
     ordered_lines: TableSlice::Static(&ORDERED_G),
@@ -178,8 +236,8 @@ const STANDARD_TABLE_G: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_G),
+    prefer_prefix_lookup: true,
     max_prefix_len: 5,
 };
 
@@ -187,7 +245,15 @@ const STANDARD_TABLE_G: &'static HuffmanTable = &HuffmanTable {
 const ORDERED_H: [u32; 21] = [
     6, 20, 9, 5, 11, 12, 7, 13, 14, 8, 10, 15, 17, 4, 16, 0, 2, 1, 3, 18, 19,
 ];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_H.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_H.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_H.prefix_lookup).len() == 256,
+    STANDARD_TABLE_H.long_tables.is_none(),
+    STANDARD_TABLE_H.short_length_count@[1] > 0
+        || STANDARD_TABLE_H.short_length_count@[2] > 0
+        || STANDARD_TABLE_H.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_H: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_H),
     ordered_lines: TableSlice::Static(&ORDERED_H),
@@ -204,8 +270,8 @@ const STANDARD_TABLE_H: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_H),
+    prefer_prefix_lookup: true,
     max_prefix_len: 9,
 };
 
@@ -213,7 +279,15 @@ const STANDARD_TABLE_H: &'static HuffmanTable = &HuffmanTable {
 const ORDERED_I: [u32; 22] = [
     21, 6, 7, 10, 5, 12, 13, 8, 14, 15, 9, 11, 16, 18, 4, 17, 0, 2, 1, 3, 19, 20,
 ];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_I.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_I.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_I.prefix_lookup).len() == 256,
+    STANDARD_TABLE_I.long_tables.is_none(),
+    STANDARD_TABLE_I.short_length_count@[1] > 0
+        || STANDARD_TABLE_I.short_length_count@[2] > 0
+        || STANDARD_TABLE_I.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_I: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_I),
     ordered_lines: TableSlice::Static(&ORDERED_I),
@@ -230,8 +304,8 @@ const STANDARD_TABLE_I: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_I),
+    prefer_prefix_lookup: true,
     max_prefix_len: 9,
 };
 
@@ -239,7 +313,15 @@ const STANDARD_TABLE_I: &'static HuffmanTable = &HuffmanTable {
 const ORDERED_J: [u32; 21] = [
     4, 9, 20, 3, 5, 10, 6, 11, 12, 13, 14, 15, 16, 0, 2, 7, 17, 1, 8, 18, 19,
 ];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_J.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_J.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_J.prefix_lookup).len() == 256,
+    STANDARD_TABLE_J.long_tables.is_none(),
+    STANDARD_TABLE_J.short_length_count@[1] > 0
+        || STANDARD_TABLE_J.short_length_count@[2] > 0
+        || STANDARD_TABLE_J.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_J: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_J),
     ordered_lines: TableSlice::Static(&ORDERED_J),
@@ -256,14 +338,22 @@ const STANDARD_TABLE_J: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_J),
+    prefer_prefix_lookup: true,
     max_prefix_len: 8,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_K: [u32; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_K.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_K.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_K.prefix_lookup).len() == 256,
+    STANDARD_TABLE_K.long_tables.is_none(),
+    STANDARD_TABLE_K.short_length_count@[1] > 0
+        || STANDARD_TABLE_K.short_length_count@[2] > 0
+        || STANDARD_TABLE_K.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_K: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_K),
     ordered_lines: TableSlice::Static(&ORDERED_K),
@@ -280,14 +370,22 @@ const STANDARD_TABLE_K: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_K),
+    prefer_prefix_lookup: true,
     max_prefix_len: 7,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_L: [u32; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_L.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_L.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_L.prefix_lookup).len() == 256,
+    STANDARD_TABLE_L.long_tables.is_none(),
+    STANDARD_TABLE_L.short_length_count@[1] > 0
+        || STANDARD_TABLE_L.short_length_count@[2] > 0
+        || STANDARD_TABLE_L.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_L: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_L),
     ordered_lines: TableSlice::Static(&ORDERED_L),
@@ -304,14 +402,22 @@ const STANDARD_TABLE_L: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_L),
+    prefer_prefix_lookup: true,
     max_prefix_len: 8,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_M: [u32; 13] = [0, 1, 5, 2, 4, 3, 6, 7, 8, 9, 10, 11, 12];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_M.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_M.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_M.prefix_lookup).len() == 256,
+    STANDARD_TABLE_M.long_tables.is_none(),
+    STANDARD_TABLE_M.short_length_count@[1] > 0
+        || STANDARD_TABLE_M.short_length_count@[2] > 0
+        || STANDARD_TABLE_M.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_M: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_M),
     ordered_lines: TableSlice::Static(&ORDERED_M),
@@ -328,14 +434,22 @@ const STANDARD_TABLE_M: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_M),
+    prefer_prefix_lookup: true,
     max_prefix_len: 7,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_N: [u32; 5] = [2, 0, 1, 3, 4];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_N.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_N.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_N.prefix_lookup).len() == 256,
+    STANDARD_TABLE_N.long_tables.is_none(),
+    STANDARD_TABLE_N.short_length_count@[1] > 0
+        || STANDARD_TABLE_N.short_length_count@[2] > 0
+        || STANDARD_TABLE_N.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_N: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_N),
     ordered_lines: TableSlice::Static(&ORDERED_N),
@@ -352,14 +466,22 @@ const STANDARD_TABLE_N: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_N),
+    prefer_prefix_lookup: true,
     max_prefix_len: 3,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 const ORDERED_O: [u32; 13] = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10, 11, 12];
-#[cfg_attr(verus_keep_ghost, verus_spec(ensures true))]
+#[cfg_attr(verus_keep_ghost, verus_spec(ensures
+    STANDARD_TABLE_O.prefer_prefix_lookup,
+    matches!(STANDARD_TABLE_O.prefix_lookup, TableSlice::Static(_)),
+    crate::huffman::huffman_spec::slice_view(&STANDARD_TABLE_O.prefix_lookup).len() == 256,
+    STANDARD_TABLE_O.long_tables.is_none(),
+    STANDARD_TABLE_O.short_length_count@[1] > 0
+        || STANDARD_TABLE_O.short_length_count@[2] > 0
+        || STANDARD_TABLE_O.short_length_count@[3] > 0,
+))]
 const STANDARD_TABLE_O: &'static HuffmanTable = &HuffmanTable {
     lines: TableSlice::Static(&TABLE_O),
     ordered_lines: TableSlice::Static(&ORDERED_O),
@@ -376,12 +498,21 @@ const STANDARD_TABLE_O: &'static HuffmanTable = &HuffmanTable {
         0, 0, 0,
     ],
     long_tables: None,
-    prefix_lookup: TableSlice::Static(&EMPTY_PREFIX_LOOKUP),
-    prefer_prefix_lookup: false,
+    prefix_lookup: TableSlice::Static(&PREFIX_O),
+    prefer_prefix_lookup: true,
     max_prefix_len: 7,
 };
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures
+        out.prefer_prefix_lookup,
+        matches!(out.prefix_lookup, TableSlice::Static(_)),
+        crate::huffman::huffman_spec::slice_view(&out.prefix_lookup).len() == 256,
+        out.long_tables.is_none(),
+        out.short_length_count@[1] > 0
+            || out.short_length_count@[2] > 0
+            || out.short_length_count@[3] > 0,
+))]
 pub(super) fn static_standard_table(table: StandardHuffmanTable) -> &'static HuffmanTable {
     match table {
         StandardHuffmanTable::A => STANDARD_TABLE_A,

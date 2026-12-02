@@ -135,12 +135,17 @@ fn referred_bitmap_resources_release_only_selected_existing_keys_once() {
                     bitmap: Bitmap::blank(8, height, &limits).unwrap(),
                 },
             ));
+            let pat_bitmap = Bitmap::blank(8, height, &limits).unwrap();
+            let pat_bytes = u64::try_from(pat_bitmap.bytes().len()).unwrap();
             patterns.push((
                 number,
-                vec![
-                    Bitmap::blank(8, height, &limits).unwrap(),
-                    Bitmap::blank(0, 1, &limits).unwrap(),
-                ],
+                CollectivePatternDictionary {
+                    collective: pat_bitmap,
+                    pattern_width: 8,
+                    pattern_height: height,
+                    pattern_count: 1,
+                    retained_bytes: pat_bytes,
+                },
             ));
             symbols.push((
                 number,
@@ -359,4 +364,290 @@ fn duplicate_buffer_does_not_change_retained_accounting() {
     ));
     assert_eq!(retained.bytes, 1);
     assert_eq!(buffers.len(), 1);
+}
+
+#[test]
+#[allow(clippy::too_many_lines, clippy::items_after_statements)]
+fn direct_text_page_index_and_compose_immediate_owned_cover_every_gate() {
+    let generous = Limits::default();
+    let make_text_payload = |w: u32, h: u32, x: u32, y: u32, op: u8, flags: u16| {
+        let mut p = Vec::new();
+        for v in [w, h, x, y] {
+            p.extend_from_slice(&v.to_be_bytes());
+        }
+        p.push(op);
+        p.extend_from_slice(&flags.to_be_bytes());
+        if (flags & 1) != 0 {
+            p.extend_from_slice(&0_u16.to_be_bytes()); // huffman flags
+        }
+        p.extend_from_slice(&1_u32.to_be_bytes()); // instances
+        p
+    };
+    let mut header = symbol_reference_segment(&[]).header;
+    header.segment_type = SegmentType::IntermediateTextRegion;
+    let valid_payload = make_text_payload(8, 2, 0, 0, 0, 0x0001);
+    let work = DecodeWork { used: 0 };
+    let pages = vec![(
+        1,
+        runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous),
+    )];
+    fn make_seg<'a>(
+        base: &crate::segment_header::SegmentHeader,
+        ty: SegmentType,
+        pl: &'a [u8],
+    ) -> ParsedSegment<'a> {
+        ParsedSegment {
+            header: crate::segment_header::SegmentHeader {
+                segment_type: ty,
+                ..base.clone()
+            },
+            payload: pl,
+            data: ParsedData::Other,
+        }
+    }
+    assert_eq!(
+        direct_text_page_index(
+            &make_seg(&header, SegmentType::IntermediateTextRegion, &valid_payload),
+            &pages,
+            &work,
+            &generous
+        ),
+        None
+    );
+    assert_eq!(
+        direct_text_page_index(
+            &make_seg(&header, SegmentType::ImmediateTextRegion, &[0; 4]),
+            &pages,
+            &work,
+            &generous
+        ),
+        None
+    );
+    for bad in [
+        make_text_payload(8, 2, 0, 0, 0, 0x0000),
+        make_text_payload(8, 2, 0, 0, 0, 0x0003),
+        make_text_payload(8, 2, 0, 0, 0, 0x0201),
+        make_text_payload(8, 2, 1, 0, 0, 0x0001),
+        make_text_payload(8, 2, 0, 1, 0, 0x0001),
+        make_text_payload(8, 2, 0, 0, 1, 0x0001),
+        make_text_payload(4, 2, 0, 0, 0, 0x0001),
+        make_text_payload(8, 1, 0, 0, 0, 0x0001),
+    ] {
+        assert_eq!(
+            direct_text_page_index(
+                &make_seg(&header, SegmentType::ImmediateTextRegion, &bad),
+                &pages,
+                &work,
+                &generous
+            ),
+            None
+        );
+    }
+    let valid_seg = make_seg(&header, SegmentType::ImmediateTextRegion, &valid_payload);
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &pages, &work, &generous),
+        Some(0)
+    );
+    // Operator mismatch without override rejected
+    let xor_pages = vec![(
+        1,
+        runtime_test_page(8, 2, false, true, CombinationOperator::Xor, &generous),
+    )];
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &xor_pages, &work, &generous),
+        None
+    );
+    // Non-pristine / default-black / sealed / open-stripe / tight work rejected
+    let mut dirty = runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous);
+    dirty.pristine = false;
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &vec![(1, dirty)], &work, &generous),
+        None
+    );
+    let black = runtime_test_page(8, 2, true, true, CombinationOperator::Or, &generous);
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &vec![(1, black)], &work, &generous),
+        None
+    );
+    let mut sealed = runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous);
+    sealed.last_stripe_end = Some(0);
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &vec![(1, sealed)], &work, &generous),
+        None
+    );
+    let mut open = runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous);
+    open.open_stripe_max_row = Some(0);
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &vec![(1, open)], &work, &generous),
+        None
+    );
+    let tight = Limits {
+        max_work_units: 1,
+        ..Limits::default()
+    };
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &pages, &work, &tight),
+        None
+    );
+    assert_eq!(
+        direct_text_page_index(&valid_seg, &Vec::new(), &work, &generous),
+        None
+    );
+
+    // compose_immediate_owned swap path and error paths
+    let mut pages_swap = vec![(
+        1,
+        runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous),
+    )];
+    let region = crate::segment_data::RegionInfo {
+        width: 8,
+        height: 2,
+        x: 0,
+        y: 0,
+        operator: CombinationOperator::Or,
+    };
+    let mut w = DecodeWork { used: 0 };
+    let bmp = Bitmap::filled(8, 2, true, &generous).unwrap();
+    compose_immediate_owned(
+        &valid_seg,
+        &mut pages_swap,
+        &region,
+        bmp,
+        false,
+        &mut w,
+        &generous,
+    )
+    .unwrap();
+    assert!(!pages_swap[0].1.pristine);
+    assert_eq!(pages_swap[0].1.bitmap.bytes(), &[0xff, 0xff]);
+    // Swap path errors: operator mismatch and work limit exceeded
+    let mut pages_op_err = vec![(
+        1,
+        runtime_test_page(8, 2, false, true, CombinationOperator::Xor, &generous),
+    )];
+    assert!(compose_immediate_owned(
+        &valid_seg,
+        &mut pages_op_err,
+        &region,
+        Bitmap::blank(8, 2, &generous).unwrap(),
+        false,
+        &mut w,
+        &generous,
+    )
+    .is_err());
+    let mut pages_work_err = vec![(
+        1,
+        runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous),
+    )];
+    assert!(compose_immediate_owned(
+        &valid_seg,
+        &mut pages_work_err,
+        &region,
+        Bitmap::blank(8, 2, &generous).unwrap(),
+        false,
+        &mut w,
+        &tight,
+    )
+    .is_err());
+    // Sealed stripe rejection on swap path
+    let mut sealed_swap = runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous);
+    sealed_swap.last_stripe_end = Some(0);
+    assert!(compose_immediate_owned(
+        &valid_seg,
+        &mut vec![(1, sealed_swap)],
+        &region,
+        Bitmap::blank(8, 2, &generous).unwrap(),
+        false,
+        &mut w,
+        &generous,
+    )
+    .is_err());
+    // Missing page rejected
+    let bmp2 = Bitmap::blank(8, 2, &generous).unwrap();
+    assert!(compose_immediate_owned(
+        &valid_seg,
+        &mut Vec::new(),
+        &region,
+        bmp2,
+        false,
+        &mut w,
+        &generous
+    )
+    .is_err());
+
+    // validate_text_segment_tail covers exact match, trailing bytes, and both recovery kinds.
+    assert!(
+        validate_text_segment_tail(&valid_seg, valid_payload.len(), false, false, None).is_ok()
+    );
+    assert!(matches!(
+        validate_text_segment_tail(&valid_seg, valid_payload.len() - 1, false, false, None),
+        Err(DecodeError::Malformed(MalformedError::TrailingData(1)))
+    ));
+    assert!(
+        validate_text_segment_tail(&valid_seg, valid_payload.len(), true, false, None).is_err()
+    );
+    assert!(
+        validate_text_segment_tail(&valid_seg, valid_payload.len(), false, true, None).is_err()
+    );
+    let mut recs = Vec::new();
+    recs.try_reserve(2).unwrap();
+    validate_text_segment_tail(
+        &valid_seg,
+        valid_payload.len(),
+        true,
+        false,
+        Some(&mut recs),
+    )
+    .unwrap();
+    validate_text_segment_tail(
+        &valid_seg,
+        valid_payload.len(),
+        false,
+        true,
+        Some(&mut recs),
+    )
+    .unwrap();
+    assert_eq!(recs.len(), 2);
+    let doc_info = crate::Decoder::new(generous).inspect_embedded(&[]).unwrap();
+    assert!(find_page_info(&doc_info, 99).is_err());
+    for (rw, rh) in [(4_u32, 2_u32), (8, 1)] {
+        let mut p = vec![(
+            1,
+            runtime_test_page(8, 2, false, true, CombinationOperator::Or, &generous),
+        )];
+        let r = crate::segment_data::RegionInfo {
+            width: rw,
+            height: rh,
+            x: 0,
+            y: 0,
+            operator: CombinationOperator::Or,
+        };
+        compose_immediate_owned(
+            &valid_seg,
+            &mut p,
+            &r,
+            Bitmap::blank(rw, rh, &generous).unwrap(),
+            false,
+            &mut w,
+            &generous,
+        )
+        .unwrap();
+    }
+
+    // Zero-byte pattern dictionary release exercises the retained_bytes == 0 branch.
+    let mut zero_pats = vec![(
+        1,
+        CollectivePatternDictionary {
+            collective: Bitmap::blank(1, 1, &generous).unwrap(),
+            pattern_width: 1,
+            pattern_height: 1,
+            pattern_count: 1,
+            retained_bytes: 0,
+        },
+    )];
+    let mut rel_seg = symbol_reference_segment(&[1]);
+    rel_seg.header.retention_flags = crate::segment_header::RetentionFlags { values: vec![0, 0] };
+    let mut bud = RetainedBudget { bytes: 0 };
+    release_referred_patterns(&rel_seg, &mut zero_pats, &mut bud).unwrap();
+    assert!(zero_pats.is_empty());
 }

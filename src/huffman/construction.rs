@@ -40,6 +40,9 @@ impl HuffmanTable {
         if let Some(maximum) = lengths.len().checked_sub(1) {
             i32::try_from(maximum).map_err(|_| MalformedError::IntegerOverflow)?;
         }
+        if let Some(table) = Self::try_new_symbol_ids_short_lut(lengths, limits)? {
+            return Ok(table);
+        }
         Self::from_line_source(HuffmanLines::SymbolLengths(lengths), limits)
     }
 
@@ -665,7 +668,8 @@ impl HuffmanTable {
             }
         }
 
-        let result = Self::new(&lines, limits);
+        let build_lut = lines.len() >= 2;
+        let result = Self::from_owned_lines(lines, build_lut, limits);
         #[cfg(verus_keep_ghost)]
         proof! {
             if result.is_ok() {
@@ -681,13 +685,16 @@ impl HuffmanTable {
         ensures match out {
             Ok(table) =>
                 huffman_lookup_spec::table_lookup_valid(table)
-                    && !table.prefer_prefix_lookup
-                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 0,
+                    && table.prefer_prefix_lookup
+                    && matches!(table.prefix_lookup, TableSlice::Static(_))
+                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 256
+                    && (table.short_length_count@[1] > 0
+                        || table.short_length_count@[2] > 0
+                        || table.short_length_count@[3] > 0),
             Err(_) => true,
         },
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
-    #[allow(clippy::len_zero)]
     pub(crate) fn standard_static(
         table: StandardHuffmanTable,
         limits: &Limits,
@@ -695,12 +702,12 @@ impl HuffmanTable {
         let source = standard_lines(table);
         check_table_memory(source.len(), false, limits)?;
         let selected = standard_static::static_standard_table(table);
-        if selected.prefer_prefix_lookup || selected.prefix_lookup.len() != 0 {
-            return Err(HuffmanError::InvalidTable(HuffmanTableError::InvalidCode));
-        }
         #[cfg(verus_keep_ghost)]
         proof! {
             huffman_lookup_spec::table_lookup_definition();
+            let counts = huffman_spec::table_length_counts(selected);
+            assert(counts[1] > 0 || counts[2] > 0 || counts[3] > 0);
+            assert(!huffman_lookup_spec::fast_shape(counts));
         }
         Ok(selected)
     }
@@ -710,8 +717,8 @@ impl HuffmanTable {
         ensures match out {
             Ok(table) =>
                 huffman_lookup_spec::table_lookup_valid(&table)
-                    && !table.prefer_prefix_lookup
-                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 0
+                    && table.prefer_prefix_lookup
+                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 256
                     && table.long_tables.is_none(),
             Err(_) => true,
         },
@@ -730,6 +737,10 @@ impl HuffmanTable {
             TableSlice::Static(s) => TableSlice::Static(s),
             TableSlice::Owned(_) => TableSlice::Static(&[]),
         };
+        let prefix_lookup = match &static_table.prefix_lookup {
+            TableSlice::Static(s) => TableSlice::Static(s),
+            TableSlice::Owned(_) => TableSlice::Static(&[]),
+        };
         let output = Self {
             lines,
             ordered_lines,
@@ -737,13 +748,16 @@ impl HuffmanTable {
             short_first_code: static_table.short_first_code,
             short_first_line: static_table.short_first_line,
             long_tables: None,
-            prefix_lookup: TableSlice::Owned(Vec::new()),
-            prefer_prefix_lookup: false,
+            prefix_lookup,
+            prefer_prefix_lookup: true,
             max_prefix_len: static_table.max_prefix_len,
         };
         #[cfg(verus_keep_ghost)]
         proof! {
             huffman_lookup_spec::table_lookup_definition();
+            let counts = huffman_spec::table_length_counts(&output);
+            assert(counts[1] > 0 || counts[2] > 0 || counts[3] > 0);
+            assert(!huffman_lookup_spec::fast_shape(counts));
         }
         Ok(output)
     }

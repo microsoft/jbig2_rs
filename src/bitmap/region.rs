@@ -428,6 +428,7 @@ impl Bitmap {
             height == 0 ==> final(self).data@ == old(self).data@,
             height == 0 ==> out.is_ok(),
     ))]
+    #[allow(clippy::too_many_lines, clippy::manual_div_ceil)]
     pub(crate) fn compose_row_batch_chunked(
         &mut self,
         blits: &[RowBlit<'_>],
@@ -481,6 +482,23 @@ impl Bitmap {
                 let destination_row = destination_base
                     .checked_add(destination_column)
                     .ok_or(MalformedError::IntegerOverflow)?;
+                if blit.source_x == 0
+                    && blit.width > 0
+                    && blit.width <= 24
+                    && matches!(operator, CombinationOperator::Or | CombinationOperator::Xor)
+                    && super::fast_compose::try_blit_narrow_u32_row(
+                        operator,
+                        self.data.as_mut_slice(),
+                        blit.source.data.as_slice(),
+                        destination_row,
+                        source_row,
+                        blit.destination_x % 8,
+                        blit.width as usize,
+                    )
+                {
+                    blit_index += 1;
+                    continue;
+                }
                 if blit.source_x % 8 == 0 && blit.destination_x % 8 == 0 && blit.width % 8 == 0 {
                     let source_index = source_row
                         .checked_add(

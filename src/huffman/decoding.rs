@@ -153,6 +153,8 @@ impl HuffmanTable {
             ).1,
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
+    #[allow(clippy::inline_always)]
+    #[inline(always)]
     pub(crate) fn decode(&self, reader: &mut BitReader<'_>) -> Result<HuffmanValue, HuffmanError> {
         #[cfg(verus_keep_ghost)]
         proof! {
@@ -506,7 +508,8 @@ impl HuffmanTable {
             }
         },
 ))]
-#[allow(clippy::cast_possible_truncation)]
+#[allow(clippy::cast_possible_truncation, clippy::inline_always)]
+#[inline(always)]
 pub(super) fn peek_prefix(reader: &BitReader<'_>) -> Option<u8> {
     let total_bits = reader.bytes.len().checked_mul(8)?;
     let remaining = total_bits.checked_sub(reader.bit_position)?;
@@ -630,8 +633,10 @@ pub(super) fn canonical_range_fits(first: WideCode, count: u32, length: usize) -
 #[allow(
     clippy::cast_lossless,
     clippy::cast_possible_truncation,
-    clippy::manual_let_else
+    clippy::manual_let_else,
+    clippy::inline_always
 )]
+#[inline(always)]
 pub(super) fn decode_line(
     line: HuffmanLine,
     reader: &mut BitReader<'_>,
@@ -639,6 +644,15 @@ pub(super) fn decode_line(
     match line.kind {
         LineKind::OutOfBand => return Ok(HuffmanValue::OutOfBand),
         LineKind::Normal | LineKind::Lower | LineKind::Upper => {}
+    }
+    if line.range_len == 0 && line.range_low >= i32::MIN as i64 && line.range_low <= i32::MAX as i64
+    {
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(crate::spec::readers::bits_value);
+            reveal(huffman_spec::reader_valid);
+        }
+        return Ok(HuffmanValue::Integer(line.range_low as i32));
     }
     let offset = reader.read_bits(line.range_len)? as i64;
     let candidate = match line.kind {

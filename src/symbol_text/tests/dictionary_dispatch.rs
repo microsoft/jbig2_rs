@@ -480,6 +480,59 @@ fn huffman_dictionary_restores_retained_refinement_statistics() {
     }
 }
 
+#[test]
+fn symbol_dictionary_with_scratch_propagates_header_count_and_table_errors() {
+    let limits = Limits::default();
+    let mut scratch = crate::mmr::MmrScratch::default();
+    assert!(decode_symbol_dictionary_with_scratch(
+        &SymbolDictionaryInput {
+            payload: &[],
+            imported_symbols: SymbolCodebook::Contiguous(&[]),
+            custom_tables: &[],
+            used_contexts: None,
+            limits: &limits,
+        },
+        &mut scratch,
+    )
+    .is_err());
+
+    let mut bad_counts = 0x0c00_u16.to_be_bytes().to_vec();
+    bad_counts.extend_from_slice(&[0xff, 0xff]);
+    bad_counts.extend_from_slice(&1_u32.to_be_bytes());
+    bad_counts.extend_from_slice(&0_u32.to_be_bytes());
+    assert!(decode_symbol_dictionary_with_scratch(
+        &SymbolDictionaryInput {
+            payload: &bad_counts,
+            imported_symbols: SymbolCodebook::Contiguous(&[]),
+            custom_tables: &[],
+            used_contexts: None,
+            limits: &limits,
+        },
+        &mut scratch,
+    )
+    .is_err());
+
+    let table = HuffmanTable::standard(StandardHuffmanTable::B, &limits).unwrap();
+    let mut arith_payload = 0x0c00_u16.to_be_bytes().to_vec();
+    arith_payload.extend_from_slice(&[0xff, 0xff]);
+    arith_payload.extend_from_slice(&0_u32.to_be_bytes());
+    arith_payload.extend_from_slice(&0_u32.to_be_bytes());
+    arith_payload.extend_from_slice(&[0xff, 0xac]);
+    assert!(matches!(
+        decode_symbol_dictionary_with_scratch(
+            &SymbolDictionaryInput {
+                payload: &arith_payload,
+                imported_symbols: SymbolCodebook::Contiguous(&[]),
+                custom_tables: &[&table],
+                used_contexts: None,
+                limits: &limits,
+            },
+            &mut scratch,
+        ),
+        Err(SymbolTextError::InvalidTableAssociation(_))
+    ));
+}
+
 fn header(huffman: bool, refinement: bool) -> SymbolDictionaryHeader {
     let flags = u16::from(huffman) | (u16::from(refinement) << 1);
     SymbolDictionaryHeader {

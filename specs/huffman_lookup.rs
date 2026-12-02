@@ -44,14 +44,15 @@ pub(super) open spec fn fast_slot(
 // Fidelity: unresolved; no independent normative approval.
 pub(crate) closed spec fn table_lookup_valid(table: &super::HuffmanTable) -> bool {
     if table.prefer_prefix_lookup {
-        table.max_prefix_len >= 8
-            && fast_shape(super::huffman_spec::table_length_counts(table))
-            && super::huffman_spec::slice_view(&table.prefix_lookup).len() == 256
-            && forall|prefix: int| 0 <= prefix < 256 ==>
-                #[trigger] super::huffman_spec::slice_view(&table.prefix_lookup)[prefix] == fast_slot(
-                    super::huffman_spec::table_first_codes(table)[8], super::huffman_spec::table_length_counts(table)[8], super::huffman_spec::table_first_lines(table)[8],
-                    super::huffman_spec::slice_view(&table.ordered_lines), prefix as u8, super::huffman_spec::table_length_counts(table)[8],
-                )
+        super::huffman_spec::slice_view(&table.prefix_lookup).len() == 256
+            && (fast_shape(super::huffman_spec::table_length_counts(table)) ==> (
+                table.max_prefix_len >= 8
+                && forall|prefix: int| 0 <= prefix < 256 ==>
+                    #[trigger] super::huffman_spec::slice_view(&table.prefix_lookup)[prefix] == fast_slot(
+                        super::huffman_spec::table_first_codes(table)[8], super::huffman_spec::table_length_counts(table)[8], super::huffman_spec::table_first_lines(table)[8],
+                        super::huffman_spec::slice_view(&table.ordered_lines), prefix as u8, super::huffman_spec::table_length_counts(table)[8],
+                    )
+            ))
     } else { super::huffman_spec::slice_view(&table.prefix_lookup).len() == 0 }
 }
 
@@ -110,14 +111,15 @@ pub(super) proof fn table_lookup_definition()
     ensures forall|table: &super::HuffmanTable|
         #[trigger] table_lookup_valid(table) == (
             if table.prefer_prefix_lookup {
-                table.max_prefix_len >= 8
-                    && fast_shape(super::huffman_spec::table_length_counts(table))
-                    && super::huffman_spec::slice_view(&table.prefix_lookup).len() == 256
-                    && forall|prefix: int| 0 <= prefix < 256 ==>
-                        #[trigger] super::huffman_spec::slice_view(&table.prefix_lookup)[prefix] == fast_slot(
-                            super::huffman_spec::table_first_codes(table)[8], super::huffman_spec::table_length_counts(table)[8], super::huffman_spec::table_first_lines(table)[8],
-                            super::huffman_spec::slice_view(&table.ordered_lines), prefix as u8, super::huffman_spec::table_length_counts(table)[8],
-                        )
+                super::huffman_spec::slice_view(&table.prefix_lookup).len() == 256
+                    && (fast_shape(super::huffman_spec::table_length_counts(table)) ==> (
+                        table.max_prefix_len >= 8
+                        && forall|prefix: int| 0 <= prefix < 256 ==>
+                            #[trigger] super::huffman_spec::slice_view(&table.prefix_lookup)[prefix] == fast_slot(
+                                super::huffman_spec::table_first_codes(table)[8], super::huffman_spec::table_length_counts(table)[8], super::huffman_spec::table_first_lines(table)[8],
+                                super::huffman_spec::slice_view(&table.ordered_lines), prefix as u8, super::huffman_spec::table_length_counts(table)[8],
+                            )
+                    ))
             } else { super::huffman_spec::slice_view(&table.prefix_lookup).len() == 0 }),
 {
     reveal(table_lookup_valid);

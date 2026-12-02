@@ -181,18 +181,20 @@ impl Decoder {
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        requires crate::document::embedded_metadata(&info),
         ensures match out {
             Ok(document) => crate::document::embedded_metadata(decode_spec::document_info(&document)),
             Err(_) => true,
         },
     ))]
-    pub(super) fn decode_embedded_internal(
+    pub(super) fn decode_embedded_parsed(
         &self,
-        input: &[u8],
+        input_len: usize,
+        info: DocumentInfo,
+        segments: &[crate::document::ParsedSegment<'_>],
         globals: Option<&GlobalSegments>,
         mmr_scratch: &mut MmrScratch,
     ) -> Result<DecodedDocument, DecodeError> {
-        let (info, segments) = parse_embedded_document(input, self.limits(), globals)?;
         let mut collector = PageCollector::new(self.limits());
         let global_bytes = match globals {
             Some(state) => {
@@ -200,7 +202,7 @@ impl Decoder {
             }
             None => 0,
         };
-        let input_work = structural_work(input.len(), &segments)?
+        let input_work = structural_work(input_len, segments)?
             .checked_add(global_bytes)
             .ok_or(MalformedError::IntegerOverflow)?;
         let global_resources = match globals {
@@ -208,7 +210,7 @@ impl Decoder {
             None => None,
         };
         decode_segments_collected(
-            &segments,
+            segments,
             &info,
             input_work,
             global_bytes,
@@ -225,6 +227,22 @@ impl Decoder {
         #[cfg(verus_keep_ghost)]
         production_decode_document_fields!(&out);
         Ok(out)
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures match out {
+            Ok(document) => crate::document::embedded_metadata(decode_spec::document_info(&document)),
+            Err(_) => true,
+        },
+    ))]
+    pub(super) fn decode_embedded_internal(
+        &self,
+        input: &[u8],
+        globals: Option<&GlobalSegments>,
+        mmr_scratch: &mut MmrScratch,
+    ) -> Result<DecodedDocument, DecodeError> {
+        let (info, segments) = parse_embedded_document(input, self.limits(), globals)?;
+        self.decode_embedded_parsed(input.len(), info, &segments, globals, mmr_scratch)
     }
 }
 
@@ -358,12 +376,22 @@ impl DecoderContext<'_> {
     ) -> Result<crate::EmbeddedResult<DecodedDocument>, DecodeError> {
         #[cfg(verus_keep_ghost)]
         proof! { crate::document::decoder_context_fields(); }
-        let prepared = crate::document::embedded::prepare(input, globals, policy, self.limits())?;
-        let result = Decoder::new(prepared.limits()).decode_embedded_internal(
-            prepared.input(input),
-            globals,
-            &mut self.mmr,
-        );
+        let (prepared, parsed) =
+            crate::document::embedded::prepare_for_decode(input, globals, policy, self.limits())?;
+        let result = match parsed {
+            Some((info, segments)) => Decoder::new(prepared.limits()).decode_embedded_parsed(
+                input.len(),
+                info,
+                &segments,
+                globals,
+                &mut self.mmr,
+            ),
+            None => Decoder::new(prepared.limits()).decode_embedded_internal(
+                prepared.input(input),
+                globals,
+                &mut self.mmr,
+            ),
+        };
         prepared.finish(result)
     }
 

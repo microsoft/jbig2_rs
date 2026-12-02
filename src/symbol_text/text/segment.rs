@@ -1,5 +1,6 @@
 //! Complete bounded text-region payload decoding.
 
+use super::body::decode_text_region_body_huffman_into;
 #[cfg(verus_keep_ghost)]
 use super::symbol_text_spec;
 use super::{
@@ -13,8 +14,19 @@ use super::{
     TextRegionInput, TextRegionOutput,
 };
 use crate::arithmetic::PrefixCertainty;
+use crate::segment_data::RegionInfo;
+use crate::Bitmap;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
+
+/// Metadata returned when decoding a text region directly into an existing page bitmap.
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(crate) struct TextRegionDirectOutput {
+    pub(crate) region: RegionInfo,
+    pub(crate) consumed_bytes: usize,
+    pub(crate) missing_final_huffman_oob: bool,
+    pub(crate) missing_final_arithmetic_oob: bool,
+}
 
 /// Decodes one complete text-region segment payload (T.88 6.4, 7.4.3).
 #[allow(clippy::too_many_lines)]
@@ -117,19 +129,48 @@ pub(crate) fn decode_text_region(
             reveal(symbol_text_spec::codec_valid);
         }
 
-        let bitmap = decode_text_region_body_with_end(
-            &mut codec,
-            input.symbols,
-            code_length,
-            header.region.width,
-            header.region.height,
-            header.number_of_instances,
-            &config,
-            refinement_adaptive,
-            limits,
-            &mut resources,
-            &mut end,
-        )?;
+        let bitmap = if config.refinement {
+            decode_text_region_body_with_end(
+                &mut codec,
+                input.symbols,
+                code_length,
+                header.region.width,
+                header.region.height,
+                header.number_of_instances,
+                &config,
+                refinement_adaptive,
+                limits,
+                &mut resources,
+                &mut end,
+            )?
+        } else {
+            let mut bitmap = Bitmap::filled(
+                header.region.width,
+                header.region.height,
+                config.default_pixel,
+                limits,
+            )?;
+            let SymbolCodec::Huffman(huffman) = &mut codec else {
+                return Err(SymbolTextError::InvalidState(
+                    "Huffman text region has non-Huffman state",
+                ));
+            };
+            decode_text_region_body_huffman_into(
+                &mut bitmap,
+                huffman,
+                input.symbols,
+                header.number_of_instances,
+                &config,
+                limits,
+                &mut resources,
+                &mut end,
+            )?;
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                reveal(symbol_text_spec::codec_valid);
+            }
+            bitmap
+        };
 
         let consumed_within_body = codec
             .huffman_mut()?
@@ -199,5 +240,85 @@ pub(crate) fn decode_text_region(
         consumed_bytes,
         missing_final_huffman_oob: matches!(end, TextRegionEnd::RecoveredHuffman { .. }),
         missing_final_arithmetic_oob: matches!(end, TextRegionEnd::RecoveredArithmetic { .. }),
+    })
+}
+
+/// Decodes one complete pure-Huffman text-region segment payload directly into an existing zeroed `target` bitmap.
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        crate::spec::bitmap::storage_valid(old(target)),
+        symbol_text_spec::codebook_valid(input.symbols),
+    ensures
+        match out {
+            Ok(output) =>
+                crate::spec::bitmap::storage_valid(final(target))
+                    && crate::views::bitmap_width(final(target))
+                        == crate::views::bitmap_width(old(target))
+                    && crate::views::bitmap_height(final(target))
+                        == crate::views::bitmap_height(old(target))
+                    && output.consumed_bytes <= input.payload@.len()
+                    && (output.missing_final_huffman_oob ==> input.allow_missing_final_huffman_oob)
+                    && !output.missing_final_arithmetic_oob,
+            Err(_) => true,
+        },
+))]
+pub(crate) fn decode_text_region_into(
+    input: &TextRegionInput<'_>,
+    target: &mut Bitmap,
+) -> Result<TextRegionDirectOutput, SymbolTextError> {
+    let limits = input.limits;
+    let (header, header_len) = parse_text_region_header(input.payload, limits)?;
+    let config = header.config;
+    let body = input
+        .payload
+        .get(header_len..)
+        .ok_or(MalformedError::IntegerOverflow)?;
+    let available_len = input.symbols.len();
+    let symbol_count = u32::try_from(available_len).map_err(|_| MalformedError::IntegerOverflow)?;
+    let mut resources = ResourceTracker {
+        work_units: 0,
+        decoded_bitmap_bytes: 0,
+    };
+    let mut end = if input.allow_missing_final_huffman_oob {
+        TextRegionEnd::BoundedHuffman
+    } else {
+        TextRegionEnd::Strict
+    };
+    let custom_wrapped = wrap_custom_tables(input.custom_tables)?;
+    let bindings = associate_text_tables(&config, &custom_wrapped)?;
+    let choices = select_text_tables(&bindings, false)?;
+    let tables = materialize_huffman_tables!(HuffmanChoiceSet::TextRegion(choices), limits)?;
+    let log_strip_size = log2_strip_size(config.strip_size);
+    let mut huffman = new_huffman_codec(body, tables, log_strip_size, None, limits)?;
+    prepare_symbol_ids!(&mut huffman, symbol_count, limits)?;
+    decode_text_region_body_huffman_into(
+        target,
+        &mut huffman,
+        input.symbols,
+        header.number_of_instances,
+        &config,
+        limits,
+        &mut resources,
+        &mut end,
+    )?;
+    let consumed_within_body = huffman
+        .reader
+        .bit_position
+        .checked_add(7)
+        .ok_or(MalformedError::IntegerOverflow)?
+        / 8;
+    if consumed_within_body != body.len() {
+        return Err(SymbolTextError::InvalidState(
+            "Huffman text region did not exactly consume its segment data",
+        ));
+    }
+    let consumed_bytes = header_len
+        .checked_add(consumed_within_body)
+        .ok_or(MalformedError::IntegerOverflow)?;
+    Ok(TextRegionDirectOutput {
+        region: header.region,
+        consumed_bytes,
+        missing_final_huffman_oob: matches!(end, TextRegionEnd::RecoveredHuffman { .. }),
+        missing_final_arithmetic_oob: false,
     })
 }

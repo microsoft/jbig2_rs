@@ -119,6 +119,135 @@ pub(super) fn build_prefix_lookup_short(
     Ok(lookup)
 }
 
+/// Builds a 256-entry 8-bit prefix lookup table covering all prefix lengths `1..=8`.
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        1 <= max_prefix_len <= 32,
+        forall|l: int| 1 <= l <= max_prefix_len && l <= 8 ==> (
+            (short_first_line@[l] as nat + short_length_count@[l] as nat <= ordered_lines@.len())
+            && (short_length_count@[l] > 0 ==>
+                (short_first_code@[l] as u64 + short_length_count@[l] as u64) <= (1u64 << (l as u64)))
+        ),
+    ensures match out {
+        Ok(lookup) => lookup@.len() == 256,
+        Err(_) => true,
+    },
+))]
+#[allow(clippy::cast_possible_truncation, clippy::too_many_lines)]
+pub(super) fn build_prefix_lookup_1_to_8(
+    short_length_count: &[u32; SHORT_PREFIX_MAX + 1],
+    short_first_code: &[u32; SHORT_PREFIX_MAX + 1],
+    short_first_line: &[u32; SHORT_PREFIX_MAX + 1],
+    ordered_lines: &[u32],
+    max_prefix_len: u8,
+) -> Result<Vec<u16>, HuffmanError> {
+    let mut lookup = Vec::new();
+    try_reserve::<u16>(&mut lookup, PREFIX_LOOKUP_SIZE)?;
+    lookup.resize(PREFIX_LOOKUP_SIZE, 0);
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        assert(PREFIX_LOOKUP_SIZE == 256) by (bit_vector);
+        assert(lookup@.len() == 256);
+    }
+    let limit = usize::from(max_prefix_len).min(usize::from(PREFIX_LOOKUP_BITS));
+    let _ordered_len = ordered_lines.len();
+    let mut length = 1_usize;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant
+            1 <= length <= limit + 1,
+            limit <= 8,
+            limit <= max_prefix_len as usize,
+            ordered_lines@.len() <= usize::MAX,
+            lookup@.len() == 256,
+            forall|l: int| 1 <= l <= max_prefix_len && l <= 8 ==> (
+                (short_first_line@[l] as nat + short_length_count@[l] as nat <= ordered_lines@.len())
+                && (short_length_count@[l] > 0 ==>
+                    (short_first_code@[l] as u64 + short_length_count@[l] as u64) <= (1u64 << (l as u64)))
+            ),
+        decreases limit + 1 - length,
+    ))]
+    while length <= limit {
+        let count = short_length_count[length];
+        let base = short_first_code[length];
+        let first_line = short_first_line[length];
+        let shift = 8 - length;
+        let span_u64 = 1_u64 << (shift as u64);
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            let s64 = shift as u64;
+            assert((1u64 << s64) <= 128u64) by (bit_vector)
+                requires s64 <= 7u64;
+        }
+        let span = span_u64 as usize;
+        let mut distance = 0_u32;
+        #[cfg_attr(verus_keep_ghost, verus_spec(
+            invariant
+                1 <= length <= limit,
+                limit <= 8,
+                limit <= max_prefix_len as usize,
+                shift == 8 - length,
+                span as u64 == (1u64 << (shift as u64)),
+                ordered_lines@.len() <= usize::MAX,
+                count == short_length_count@[length as int],
+                base == short_first_code@[length as int],
+                first_line == short_first_line@[length as int],
+                first_line as nat + count as nat <= ordered_lines@.len(),
+                count > 0 ==> (base as u64 + count as u64) <= (1u64 << (length as u64)),
+                lookup@.len() == 256,
+                distance <= count,
+            decreases count - distance,
+        ))]
+        while distance < count {
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                let l64 = length as u64;
+                assert((1u64 << l64) <= 256u64) by (bit_vector)
+                    requires 1u64 <= l64 <= 8u64;
+            }
+            let code = (base + distance) as usize;
+            let ordered_index = (first_line as usize) + (distance as usize);
+            let line_index = ordered_lines[ordered_index];
+            if line_index < u32::from(u16::MAX) {
+                let encoded_line = (line_index + 1) as u16;
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    let l64 = length as u64;
+                    let s64 = shift as u64;
+                    let c64 = code as u64;
+                    let sp = span as u64;
+                    assert(
+                        (c64 << s64) <= 256u64
+                        && sp <= 128u64
+                        && ((c64 << s64) as nat) + (sp as nat) <= 256nat
+                    ) by (bit_vector)
+                        requires
+                            1u64 <= l64 <= 8u64,
+                            s64 == sub(8u64, l64),
+                            c64 < (1u64 << l64),
+                            sp == (1u64 << s64);
+                }
+                let start = ((code as u64) << (shift as u64)) as usize;
+                let end = start + span;
+                let mut slot = start;
+                #[cfg_attr(verus_keep_ghost, verus_spec(
+                    invariant
+                        start <= slot <= end,
+                        end <= 256,
+                        lookup@.len() == 256,
+                    decreases end - slot,
+                ))]
+                while slot < end {
+                    lookup[slot] = encoded_line;
+                    slot += 1;
+                }
+            }
+            distance += 1;
+        }
+        length += 1;
+    }
+    Ok(lookup)
+}
+
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
         Ok(lookup) =>
