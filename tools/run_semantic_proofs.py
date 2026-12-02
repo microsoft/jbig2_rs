@@ -144,6 +144,8 @@ PORTABLE_ROBUST_SHARD_ALLOCATION = {
     "public-decode-results": 5,
     "black-span": 4,
     "error-wrappers-basic": 3,
+    "error-wrappers-symbol": 12,
+    "page-finish": 3,
     "huffman-field-selection": 12,
 }
 RECEIPT_SCHEMA = 3

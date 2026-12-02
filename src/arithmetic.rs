@@ -374,6 +374,7 @@ mod certified_integers;
 mod decoding;
 mod fast;
 mod integers;
+mod lps_tables;
 mod probability;
 mod refill;
 

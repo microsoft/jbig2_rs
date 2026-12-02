@@ -11,8 +11,8 @@
   },
   "command": "PATH=/workspace/jbig2-pinned-verus:$PATH CARGO_TARGET_DIR=target/verus-issue135-fields CARGO_INCREMENTAL=0 cargo +1.98.1 verus build --manifest-path verification/Cargo.toml --locked --offline -- --rlimit 30 --triggers-mode silent --num-threads 2 --log vir --log-dir \"$PWD/target/issue135-20261125/final/expanded\" --output-json",
   "result": {
-    "verified_obligations": 1797,
-    "verified_production_functions": 799,
+    "verified_obligations": 1890,
+    "verified_production_functions": 807,
     "errors": 0,
     "proof_build_compiles": true,
     "exact_production_source_compiles": true,
@@ -24,8 +24,8 @@
     "runtime_proof_divergences": 0,
     "incomplete_functions": 0
   },
-  "production_proof_coverage_sha256": "1d1dff0abf078abbea41be544720f746568a9683b5d923163b41cf014f95ab4f",
-  "proof_dispositions_sha256": "50a6377c5625dd44622cb9d738e1aa78248c98ed97733ca7f80db45b5b753040",
+  "production_proof_coverage_sha256": "56d4ebe471c830ec7225d9b4a2e60699ada9290d519d9f6be2804d4b574f33f8",
+  "proof_dispositions_sha256": "66c850058f6a9c8f99169f9976b853ce90dce0b5d0c82d89ee391831906d0159",
   "standard_library_boundary": {
     "manifest": "verification/stdlib/review.json",
     "manifest_sha256": "5f007f853c6caad16d6d318bde996373c6a6f886e8949cd0df62612e5408a92c",

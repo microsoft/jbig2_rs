@@ -1,5 +1,6 @@
 //! Codes implementation.
 
+use super::luts::{lookup_mode_lut, lookup_run_lut_primary, lookup_run_lut_z4, RUN_LUT_Z4};
 use super::tables::{BLACK_RUN_INDEX, RUN_INDEX_SIZE, WHITE_RUN_INDEX};
 
 #[cfg(verus_keep_ghost)]
@@ -42,8 +43,45 @@ pub(super) fn append_code_bit(prefix: u16, bit: u16) -> Result<u16, MmrError> {
             Err(_) => true,
         },
 ))]
+#[allow(clippy::cast_possible_truncation)]
 pub(super) fn decode_mode(reader: &mut BitReader<'_>) -> Result<Mode, MmrError> {
     let start = reader.bit_position;
+    let byte_index = start / 8;
+    if byte_index + 4 <= reader.bytes.len() {
+        let bit_offset = (start % 8) as u32;
+        let b = reader.bytes;
+        let word = (u32::from(b[byte_index]) << 24)
+            | (u32::from(b[byte_index + 1]) << 16)
+            | (u32::from(b[byte_index + 2]) << 8)
+            | u32::from(b[byte_index + 3]);
+        let peek7_u32 = (word >> (25 - bit_offset)) & 0x7f;
+        let peek7 = peek7_u32 as usize;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert(peek7_u32 < 128u32) by (bit_vector)
+                requires peek7_u32 == ((word >> sub(25u32, bit_offset)) & 0x7fu32);
+        }
+        let entry = lookup_mode_lut(peek7);
+        if entry != 0 {
+            let code = MODE_CODES[usize::from(entry - 1)];
+            reader.bit_position = start + usize::from(code.length);
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                assert(byte_index * 8 + bit_offset as nat == start as nat);
+                crate::reader_properties::u32_be_bits_value(
+                    reader.bytes@, byte_index as nat, bit_offset, 7u32, word,
+                );
+                assert((0xffff_ffffu32 >> 25u32) == 0x7fu32) by (bit_vector);
+                assert(peek7 as nat == crate::spec::readers::bits_value(
+                    reader.bytes@, start as nat, 7,
+                ));
+                crate::reader_properties::bits_value_prefix_shift(
+                    reader.bytes@, start as nat, 7u32, code.length as u32,
+                );
+            }
+            return Ok(code.mode);
+        }
+    }
     let mut prefix = 0_u16;
     let mut length = 1_u8;
     #[cfg_attr(verus_keep_ghost, verus_spec(
@@ -325,7 +363,8 @@ pub(super) fn decode_run(
             Err(_) => true,
         },
 ))]
-#[allow(clippy::question_mark)]
+#[allow(clippy::question_mark, clippy::cast_possible_truncation)]
+#[allow(clippy::too_many_lines)]
 pub(super) fn decode_run_code(
     reader: &mut BitReader<'_>,
     black: bool,
@@ -334,12 +373,74 @@ pub(super) fn decode_run_code(
     proof! {
         reveal(mmr_spec::run_code_eof_result);
     }
+    let start = reader.bit_position;
+    let byte_index = start / 8;
+    if byte_index + 4 <= reader.bytes.len() {
+        let bit_offset = (start % 8) as u32;
+        let b = reader.bytes;
+        let word = (u32::from(b[byte_index]) << 24)
+            | (u32::from(b[byte_index + 1]) << 16)
+            | (u32::from(b[byte_index + 2]) << 8)
+            | u32::from(b[byte_index + 3]);
+        let peek13 = (word >> (19 - bit_offset)) & 0x1fff;
+        let peek9 = (peek13 >> 4) as usize;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert(peek13 <= 0x1fffu32 && (peek13 >> 4u32) < 512u32 && (peek13 & 0x1ffu32) < 512u32)
+                by (bit_vector)
+                requires peek13 == ((word >> sub(19u32, bit_offset)) & 0x1fffu32);
+        }
+        let primary = lookup_run_lut_primary(black, peek9);
+        let entry = if primary == RUN_LUT_Z4 {
+            let z4_idx = (peek13 & 0x1ff) as usize;
+            lookup_run_lut_z4(black, z4_idx)
+        } else {
+            primary
+        };
+        if entry != 0 {
+            let code = RunCode {
+                bits: ((entry >> 17) & 0x01ff) as u16,
+                length: ((entry >> 13) & 0x0f) as u8,
+                value: (entry & 0x0fff) as u16,
+                terminal: (entry & 0x1000) != 0,
+            };
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                assert(byte_index * 8 + bit_offset as nat == start as nat);
+                crate::reader_properties::u32_be_bits_value(
+                    reader.bytes@, byte_index as nat, bit_offset, 13u32, word,
+                );
+                assert((0xffff_ffffu32 >> 19u32) == 0x1fffu32) by (bit_vector);
+                assert(peek13 as nat == crate::spec::readers::bits_value(
+                    reader.bytes@, start as nat, 13,
+                ));
+                assert((peek13 >> 4u32) < 512u32) by (bit_vector)
+                    requires peek13 <= 0x1fffu32;
+                if primary == RUN_LUT_Z4 {
+                    assert((peek13 & 0x1ffu32) == peek13) by (bit_vector)
+                        requires peek13 <= 0x1fffu32, (peek13 >> 4u32) < 32u32;
+                    crate::reader_properties::bits_value_prefix_shift(
+                        reader.bytes@, start as nat, 13u32, code.length as u32,
+                    );
+                } else {
+                    let len = code.length as u32;
+                    assert(((peek13 >> 4u32) >> sub(9u32, len)) == (peek13 >> sub(13u32, len)))
+                        by (bit_vector)
+                        requires 1u32 <= len <= 9u32;
+                    crate::reader_properties::bits_value_prefix_shift(
+                        reader.bytes@, start as nat, 13u32, len,
+                    );
+                }
+            }
+            reader.bit_position = start + usize::from(code.length);
+            return Ok(code);
+        }
+    }
     let run_index = if black {
         &BLACK_RUN_INDEX
     } else {
         &WHITE_RUN_INDEX
     };
-    let start = reader.bit_position;
     let mut prefix = 0_u16;
     let mut length = 1_u8;
     #[cfg_attr(verus_keep_ghost, verus_spec(

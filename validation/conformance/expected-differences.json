@@ -57,8 +57,8 @@
       "expected_error_exact": "Error: Malformed(UnexpectedEof { offset: 8, needed: 1, remaining: 0 })",
       "stream_sha256": "ea78ede485450ad3e5a2274ce05f81d9763ad232651642057c00b9b131cab493",
       "source_files_sha256": {
-        "src/mmr.rs": "24acb2fcddaafcea433e7bce8ad4ad088cc4bf9e15d391a33336452aa25ffa21",
-        "src/mmr/codes.rs": "a2ab772155e10a7615cb777c35bd48499e93b2942a6b7d2cc55e8b72097ca43e",
+        "src/mmr.rs": "60b419478e32bb1943f04063325b26ebadf7da26cd59ed6a819939d7a0304346",
+        "src/mmr/codes.rs": "370e0edc3f4b64a607728fde96b78b7c80f325802b928409c4381099fc4e69d7",
         "src/mmr/memory.rs": "831beca92c98f7923b6548c2f93eb9edd77b24a63bf74d48a5050c3e28745ea2",
         "src/mmr/raster.rs": "bd03d34f4154e629fce76707fae6dc06c12d2077a3e56fafd0198b6ae8176e4b",
         "src/mmr/reference.rs": "f188b7e27296b8449df1aa17d5d48678977ac195fe381824626618ce5da7c818",
@@ -110,7 +110,7 @@
       "expected_error_exact": "Error: Malformed(InvalidSymbolText(\"negative export run\"))",
       "stream_sha256": "23341708b770936cd199bbfa7a4f7be41b7b0257b38532a3e678710bac46012b",
       "source_files_sha256": {
-        "src/arithmetic.rs": "1c69a467424f0e32c4751f7e9db0dce1e1ffb3e8f6ed6a90c48f4303e8cfac80",
+        "src/arithmetic.rs": "3f5950afa487dbb1b8968117f508db7de2d4f7a5b6c536b2cc2993b2186c8660",
         "src/arithmetic/decoding.rs": "3b5d505c8a6ee0648c614e612b6ad716f84047c20c0d70276a7e3e717e0617d5",
         "src/arithmetic/integers.rs": "2004940e3ec8392bba498c4c64f32816872b700489241f1ccfd01d1fd1a4ceb3",
         "src/arithmetic/probability.rs": "7ccb50593b03995e4f3a2b9b038f1d7ab37c54a2acdc7dc9dad1a78ba2d85235",
@@ -157,7 +157,7 @@
       "expected_error_exact": "Error: Malformed(InvalidSymbolText(\"negative export run\"))",
       "stream_sha256": "872ef6cb28c55b5e7d9f7d04c834896f4b06e52819254b3e2596d022dcc06305",
       "source_files_sha256": {
-        "src/arithmetic.rs": "1c69a467424f0e32c4751f7e9db0dce1e1ffb3e8f6ed6a90c48f4303e8cfac80",
+        "src/arithmetic.rs": "3f5950afa487dbb1b8968117f508db7de2d4f7a5b6c536b2cc2993b2186c8660",
         "src/arithmetic/decoding.rs": "3b5d505c8a6ee0648c614e612b6ad716f84047c20c0d70276a7e3e717e0617d5",
         "src/arithmetic/integers.rs": "2004940e3ec8392bba498c4c64f32816872b700489241f1ccfd01d1fd1a4ceb3",
         "src/arithmetic/probability.rs": "7ccb50593b03995e4f3a2b9b038f1d7ab37c54a2acdc7dc9dad1a78ba2d85235",
@@ -204,7 +204,7 @@
       "expected_error_exact": "Error: Malformed(InvalidSymbolText(\"negative export run\"))",
       "stream_sha256": "ebec26a22425cce27de5feaf91bc8a6528428283cfdeeb5f39825fe1ba992871",
       "source_files_sha256": {
-        "src/arithmetic.rs": "1c69a467424f0e32c4751f7e9db0dce1e1ffb3e8f6ed6a90c48f4303e8cfac80",
+        "src/arithmetic.rs": "3f5950afa487dbb1b8968117f508db7de2d4f7a5b6c536b2cc2993b2186c8660",
         "src/arithmetic/decoding.rs": "3b5d505c8a6ee0648c614e612b6ad716f84047c20c0d70276a7e3e717e0617d5",
         "src/arithmetic/integers.rs": "2004940e3ec8392bba498c4c64f32816872b700489241f1ccfd01d1fd1a4ceb3",
         "src/arithmetic/probability.rs": "7ccb50593b03995e4f3a2b9b038f1d7ab37c54a2acdc7dc9dad1a78ba2d85235",
@@ -251,7 +251,7 @@
       "expected_error_exact": "Error: Malformed(InvalidSymbolText(\"negative export run\"))",
       "stream_sha256": "afa20c52a9fc0c4b33c867338b4447e0be7d402a814fadf52f414ed4d4f08a82",
       "source_files_sha256": {
-        "src/arithmetic.rs": "1c69a467424f0e32c4751f7e9db0dce1e1ffb3e8f6ed6a90c48f4303e8cfac80",
+        "src/arithmetic.rs": "3f5950afa487dbb1b8968117f508db7de2d4f7a5b6c536b2cc2993b2186c8660",
         "src/arithmetic/decoding.rs": "3b5d505c8a6ee0648c614e612b6ad716f84047c20c0d70276a7e3e717e0617d5",
         "src/arithmetic/integers.rs": "2004940e3ec8392bba498c4c64f32816872b700489241f1ccfd01d1fd1a4ceb3",
         "src/arithmetic/probability.rs": "7ccb50593b03995e4f3a2b9b038f1d7ab37c54a2acdc7dc9dad1a78ba2d85235",
@@ -298,7 +298,7 @@
       "expected_error_exact": "Error: Malformed(InvalidSymbolText(\"negative export run\"))",
       "stream_sha256": "e53dbbbc54b71e8f873c767a2e321444c26a245728007e4842c8746933df1bad",
       "source_files_sha256": {
-        "src/arithmetic.rs": "1c69a467424f0e32c4751f7e9db0dce1e1ffb3e8f6ed6a90c48f4303e8cfac80",
+        "src/arithmetic.rs": "3f5950afa487dbb1b8968117f508db7de2d4f7a5b6c536b2cc2993b2186c8660",
         "src/arithmetic/decoding.rs": "3b5d505c8a6ee0648c614e612b6ad716f84047c20c0d70276a7e3e717e0617d5",
         "src/arithmetic/integers.rs": "2004940e3ec8392bba498c4c64f32816872b700489241f1ccfd01d1fd1a4ceb3",
         "src/arithmetic/probability.rs": "7ccb50593b03995e4f3a2b9b038f1d7ab37c54a2acdc7dc9dad1a78ba2d85235",

@@ -465,6 +465,7 @@ pub(crate) fn decode_mmr_prefix(
 }
 
 mod codes;
+mod luts;
 mod memory;
 mod raster;
 mod reference;

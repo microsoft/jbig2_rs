@@ -478,3 +478,87 @@ fn tpgr_skips_only_predictable_pixels() {
     assert_eq!(contexts, vec![0x08]);
     assert!(target.bytes().iter().all(|byte| *byte == 0));
 }
+
+#[test]
+fn fast_t3_noskip_and_skip_routes_cover_edges_and_match_oracle() {
+    let limits = Limits::default();
+    let header = generic_header(19, 5, GenericTemplate::Template3, false, true);
+    let mut state = 0x51a3_c0de_1234_9876_u64;
+    let skip_mask = random_bitmap(19, 5, &mut state);
+    let coded = arithmetic_bytes(&mut state);
+    for use_skip in [false, true] {
+        let skip = use_skip.then_some(&skip_mask);
+        let mut fast_dec = ArithmeticDecoder::new(&coded).expect("decoder");
+        let mut oracle_dec = ArithmeticDecoder::new(&coded).expect("decoder");
+        let mut fast_ctx = vec![ArithmeticContext::new(); 1_024];
+        let mut oracle_ctx = fast_ctx.clone();
+        let mut fast_bmp = Bitmap::blank(19, 5, &limits).expect("bitmap");
+        let mut oracle_bmp = Bitmap::blank(19, 5, &limits).expect("bitmap");
+        let handled = crate::generic_region::fast::try_decode_generic(
+            &mut fast_bmp,
+            5,
+            GenericTemplate::Template3,
+            false,
+            &header.adaptive,
+            true,
+            skip,
+            &mut fast_dec,
+            &mut fast_ctx,
+        )
+        .expect("fast t3");
+        assert!(handled);
+        decode_generic_with(
+            &mut oracle_bmp,
+            5,
+            GenericTemplate::Template3,
+            false,
+            &header.adaptive,
+            true,
+            skip,
+            &mut oracle_dec,
+            &mut oracle_ctx,
+        )
+        .expect("oracle t3");
+        assert_eq!(fast_bmp, oracle_bmp);
+        assert_eq!(fast_ctx, oracle_ctx);
+        assert_decoder_state_eq(&fast_dec, &oracle_dec);
+    }
+
+    let mut zero_bmp = Bitmap::blank(0, 2, &limits).expect("zero width");
+    let mut zero_dec = ArithmeticDecoder::new(&coded).expect("decoder");
+    let mut zero_ctx = vec![ArithmeticContext::new(); 1_024];
+    assert!(crate::generic_region::fast::try_decode_generic(
+        &mut zero_bmp,
+        2,
+        GenericTemplate::Template3,
+        false,
+        &header.adaptive,
+        true,
+        None,
+        &mut zero_dec,
+        &mut zero_ctx,
+    )
+    .expect("zero-width t3"));
+
+    for (width, typical, truncated) in [
+        (8_u32, true, &[0x80_u8, 0x00][..]),
+        (16_u32, false, &[0x55_u8, 0xaa][..]),
+        (3_u32, false, &[0x55_u8, 0xaa][..]),
+    ] {
+        let mut bmp = Bitmap::blank(width, 4, &limits).expect("bitmap");
+        let mut dec = ArithmeticDecoder::new(truncated).expect("decoder");
+        let mut ctx = vec![ArithmeticContext::new(); 1_024];
+        let err = crate::generic_region::fast::try_decode_generic(
+            &mut bmp,
+            4,
+            GenericTemplate::Template3,
+            false,
+            &header.adaptive,
+            typical,
+            None,
+            &mut dec,
+            &mut ctx,
+        );
+        assert!(err.is_err());
+    }
+}

@@ -46,6 +46,7 @@ mod fast_pattern;
 mod fast_refinement;
 mod fast_refinement_general;
 mod fast_support;
+mod fast_t3;
 mod generic;
 mod generic_context;
 mod headers;
