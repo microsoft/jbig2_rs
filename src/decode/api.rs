@@ -181,9 +181,8 @@ impl Decoder {
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-        requires crate::document::embedded_metadata(&info),
         ensures match out {
-            Ok(document) => crate::document::embedded_metadata(decode_spec::document_info(&document)),
+            Ok(document) => decode_spec::document_info(&document) == &info,
             Err(_) => true,
         },
     ))]

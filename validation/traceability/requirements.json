@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "a047c4c3ea0ea5ae0ef2644e97291a9a05e8dddc1321f51596a6d06e4c7ad4df",
+    "project_source_sha256": "ddb7e0af92438a36aba3cd9855cbbd001c7645cdfe32c28fa385311694518c6b",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2519,7 +2519,7 @@
     "src/colour/document.rs": "08b6c36832edc0c18614a689c8f8b23f4cd31c70f63af651b2a48e193506a931",
     "src/colour/palette.rs": "d4296badb1126042934d4bc674421938803ff5888dc14da9e17077f67cb6a18f",
     "src/decode.rs": "ae5a9e2fdd6df03674d42386026af51d9ff0840b36e968cd6f15be9e3c9a2d98",
-    "src/decode/api.rs": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+    "src/decode/api.rs": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
     "src/decode/dispatch.rs": "cd96342b5bad06092cdaf83b38fa8c2244caa8ae9cc313d49ef0615983382e0a",
     "src/decode/dispatch/references.rs": "e116f97db975f999375a27a94e13508eee44384b4c62d4bd1a071043b70dd44b",
     "src/decode/orchestration.rs": "02f757b5f442e40b53ff195eb393600a2fd432d1b8fd8857fc5990e0193cb5b4",

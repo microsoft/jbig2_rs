@@ -1418,7 +1418,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::Decoder::decode_with_policy"
       ]
@@ -1429,7 +1429,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::Decoder::decode_embedded_with_policy"
       ]
@@ -1440,7 +1440,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::Decoder::decode"
       ]
@@ -1451,7 +1451,7 @@
       "visibility": "pub",
       "status": "reviewed-verifier-limitation",
       "disposition_reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed.",
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": []
     },
     {
@@ -1460,7 +1460,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::Decoder::decode_embedded"
       ]
@@ -1471,7 +1471,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::Decoder::decode_embedded_with_globals"
       ]
@@ -1482,7 +1482,7 @@
       "visibility": "pub",
       "status": "reviewed-verifier-limitation",
       "disposition_reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed.",
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": []
     },
     {
@@ -1491,7 +1491,7 @@
       "visibility": "pub",
       "status": "reviewed-verifier-limitation",
       "disposition_reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed.",
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": []
     },
     {
@@ -1500,7 +1500,7 @@
       "visibility": "pub(super)",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::Decoder::decode_embedded_parsed"
       ]
@@ -1511,7 +1511,7 @@
       "visibility": "pub(super)",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::Decoder::decode_embedded_internal"
       ]
@@ -1522,7 +1522,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode_with_policy"
       ]
@@ -1533,7 +1533,7 @@
       "visibility": "private",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode_policy_internal"
       ]
@@ -1544,7 +1544,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode_embedded_with_policy"
       ]
@@ -1555,7 +1555,7 @@
       "visibility": "private",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode_embedded_policy_internal"
       ]
@@ -1566,7 +1566,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode"
       ]
@@ -1577,7 +1577,7 @@
       "visibility": "pub(super)",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode_internal"
       ]
@@ -1588,7 +1588,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode_embedded"
       ]
@@ -1599,7 +1599,7 @@
       "visibility": "pub",
       "status": "verified",
       "disposition_reason": null,
-      "file_sha256": "a9607f3bede98b986ea0ac8ca8b64cd48172626afdab12e68826e5cb61de41a9",
+      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
       "verus_functions": [
         "jbig2_rs_production::document::DecoderContext::decode_embedded_with_globals"
       ]
