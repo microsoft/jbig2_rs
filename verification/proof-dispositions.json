@@ -5,7 +5,7 @@
     {
       "id": "arithmetic::ArithmeticError::fmt",
       "file": "src/arithmetic.rs",
-      "file_sha256": "1c69a467424f0e32c4751f7e9db0dce1e1ffb3e8f6ed6a90c48f4303e8cfac80",
+      "file_sha256": "86aae10937c4d17a03f4d9ed2ba85087e975e23ea4cc0fb37d0bfacf7237b63f",
       "status": "reviewed-verifier-limitation",
       "reason": "The remaining standard Formatter operations used by this Display body are unsupported by the pin. Formatting trait precondition models exist; this is not a claim that every formatting model is absent. No standard formatting behavior or complete diagnostic text is inferred from codec proofs."
     },
@@ -131,14 +131,14 @@
     {
       "id": "generic_region::GenericRegionError::fmt",
       "file": "src/generic_region.rs",
-      "file_sha256": "31f116808eeceeba867c8977c26e40ed5e5421c9985e5b1213f12759a7da8ed6",
+      "file_sha256": "86fac10809ed88c46c2f08b94f22659808af5ceaca70d37ef3547190220c6f49",
       "status": "reviewed-verifier-limitation",
       "reason": "The remaining standard Formatter operations used by this Display body are unsupported by the pin. Formatting trait precondition models exist; this is not a claim that every formatting model is absent. No standard formatting behavior or complete diagnostic text is inferred from codec proofs."
     },
     {
       "id": "generic_region::GenericRegionError::source",
       "file": "src/generic_region.rs",
-      "file_sha256": "31f116808eeceeba867c8977c26e40ed5e5421c9985e5b1213f12759a7da8ed6",
+      "file_sha256": "86fac10809ed88c46c2f08b94f22659808af5ceaca70d37ef3547190220c6f49",
       "status": "reviewed-verifier-limitation",
       "reason": "The pinned verifier does not declare the remaining core::error::Error source interface used here. This is a standard diagnostic trait boundary, not a raster or allocation-kernel limitation."
     }

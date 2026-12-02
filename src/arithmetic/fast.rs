@@ -5,7 +5,7 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use super::{
     ArithmeticContext, ArithmeticDecoder, ArithmeticError, INTEGER_CONTEXT_COUNT, MIN_INTERVAL,
-    NEXT_MPS_PACKED, QE_PACKED_VALS,
+    NEXT_LPS_PACKED, NEXT_MPS_PACKED, QE_PACKED_VALS, QE_RENORM_PACKED, QE_SHIFT_PACKED,
 };
 
 impl ArithmeticDecoder<'_> {
@@ -139,7 +139,7 @@ impl ArithmeticDecoder<'_> {
             ),
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
-    #[allow(clippy::inline_always)]
+    #[allow(clippy::inline_always, clippy::too_many_lines)]
     #[inline(always)]
     pub(crate) fn decode_bit_cached(
         &mut self,
@@ -181,7 +181,8 @@ impl ArithmeticDecoder<'_> {
             assert((p_usize & 0x7fusize) == p_usize) by (bit_vector)
                 requires p_usize < 94usize;
         }
-        let qe = u32::from(QE_PACKED_VALS[usize::from(packed) & 0x7f]);
+        let idx = usize::from(packed) & 0x7f;
+        let qe = u32::from(QE_PACKED_VALS[idx]);
         let qe_shifted = qe << 16;
         let next_a = *interval - qe;
         let c = *code;
@@ -198,20 +199,113 @@ impl ArithmeticDecoder<'_> {
                 *code = next_c;
                 return packed & 1;
             }
-            if next_a >= 0x4000 && next_a >= qe && *bit_count != 0 && (next_c & 0x8000_0000) == 0 {
+            let shift: u8 = if next_a >= 0x4000 { 1 } else { 2 };
+            let limit = if shift == 1 {
+                0x7fff_0000_u32
+            } else {
+                0x3fff_0000_u32
+            };
+            if next_c < limit {
                 #[cfg(verus_keep_ghost)]
                 proof! {
-                    crate::arithmetic::arithmetic_shared::inline_mps_renorm_matches(
-                        &snapshot, *context, qe, next_a, next_c,
-                    );
+                    crate::arithmetic::arithmetic_shared::packed_lps_tables_match(packed);
                     assert((packed & 1u8) == packed % 2u8) by (bit_vector);
                 }
-                *interval = next_a << 1;
-                *code = next_c << 1;
-                *bit_count -= 1;
-                *context =
-                    ArithmeticContext::from_packed(NEXT_MPS_PACKED[usize::from(packed) & 0x7f]);
-                return packed & 1;
+                let is_mps = next_a >= qe;
+                let next_packed = if is_mps {
+                    NEXT_MPS_PACKED[idx]
+                } else {
+                    NEXT_LPS_PACKED[idx]
+                };
+                let dec = if is_mps { packed & 1 } else { (packed & 1) ^ 1 };
+                let bc = *bit_count;
+                if bc >= shift {
+                    #[cfg(verus_keep_ghost)]
+                    proof! {
+                        assert((next_c >> sub(32u32, shift as u32)) == 0u32) by (bit_vector)
+                            requires
+                                shift == 1u8 || shift == 2u8,
+                                next_c < if shift == 1u8 { 0x7fff_0000u32 } else { 0x3fff_0000u32 };
+                        crate::arithmetic::arithmetic_shared::inline_mps_renorm_gen_matches(
+                            &snapshot, *context, qe, next_a, next_c, shift as u32, false,
+                        );
+                    }
+                    *interval = next_a << shift;
+                    *code = next_c << shift;
+                    *bit_count = bc - shift;
+                    *context = ArithmeticContext::from_packed(next_packed);
+                    return dec;
+                }
+                if self.current_byte != 0xff && self.byte_position < self.bytes.len() - 1 {
+                    #[cfg(verus_keep_ghost)]
+                    proof! {
+                        crate::arithmetic::arithmetic_shared::inline_mps_renorm_gen_matches(
+                            &snapshot, *context, qe, next_a, next_c, shift as u32, true,
+                        );
+                    }
+                    let rem = shift - bc;
+                    let next_pos = self.byte_position + 1;
+                    let next_b = self.bytes[next_pos];
+                    let c_ref = (next_c << bc) + (u32::from(next_b) << 8);
+                    self.byte_position = next_pos;
+                    self.current_byte = next_b;
+                    *interval = next_a << shift;
+                    *code = c_ref << rem;
+                    *bit_count = 8 - rem;
+                    *context = ArithmeticContext::from_packed(next_packed);
+                    return dec;
+                }
+            }
+        } else {
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                crate::arithmetic::arithmetic_shared::packed_lps_tables_match(packed);
+                assert((packed & 1u8) == packed % 2u8) by (bit_vector);
+            }
+            let is_lps = next_a >= qe;
+            let next_packed = if is_lps {
+                NEXT_LPS_PACKED[idx]
+            } else {
+                NEXT_MPS_PACKED[idx]
+            };
+            let dec = if is_lps { (packed & 1) ^ 1 } else { packed & 1 };
+            let shift = QE_SHIFT_PACKED[idx];
+            let renorm = u32::from(QE_RENORM_PACKED[idx]);
+            let bc = *bit_count;
+            if bc >= shift {
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    crate::arithmetic::arithmetic_shared::inline_lps_renorm_gen_matches(
+                        &snapshot, *context, qe, next_a, shift as u32, renorm, false,
+                    );
+                }
+                *interval = renorm;
+                *code = c << shift;
+                *bit_count = bc - shift;
+                *context = ArithmeticContext::from_packed(next_packed);
+                return dec;
+            }
+            if shift <= bc + 8
+                && self.current_byte != 0xff
+                && self.byte_position < self.bytes.len() - 1
+            {
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    crate::arithmetic::arithmetic_shared::inline_lps_renorm_gen_matches(
+                        &snapshot, *context, qe, next_a, shift as u32, renorm, true,
+                    );
+                }
+                let rem = shift - bc;
+                let next_pos = self.byte_position + 1;
+                let next_b = self.bytes[next_pos];
+                let c_ref = (c << bc) + (u32::from(next_b) << 8);
+                self.byte_position = next_pos;
+                self.current_byte = next_b;
+                *interval = renorm;
+                *code = c_ref << rem;
+                *bit_count = 8 - rem;
+                *context = ArithmeticContext::from_packed(next_packed);
+                return dec;
             }
         }
         let signal = self.decode_signal_slow_bc(context, *interval, c, *bit_count);

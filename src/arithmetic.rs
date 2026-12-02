@@ -383,7 +383,9 @@ pub(crate) use certainty::PrefixCertainty;
 
 use probability::QE_STATES;
 #[allow(unused_imports)]
-pub(crate) use probability::{NEXT_MPS_PACKED, QE_PACKED_VALS};
+pub(crate) use probability::{
+    NEXT_LPS_PACKED, NEXT_MPS_PACKED, QE_PACKED_VALS, QE_RENORM_PACKED, QE_SHIFT_PACKED,
+};
 
 #[cfg(test)]
 mod tests;

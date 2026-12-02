@@ -76,7 +76,17 @@ pub(super) fn try_decode_generic(
             if contexts.len() != 1_024 {
                 return Ok(false);
             }
-            decode_nominal(bitmap, rows, 3, typical_prediction, skip, decoder, contexts)?;
+            if skip.is_none() {
+                super::fast_t3::decode_t3_noskip(
+                    bitmap,
+                    rows,
+                    typical_prediction,
+                    decoder,
+                    contexts,
+                )?;
+            } else {
+                decode_nominal(bitmap, rows, 3, typical_prediction, skip, decoder, contexts)?;
+            }
             Ok(true)
         }
         _ => {

@@ -243,4 +243,159 @@ pub(crate) proof fn u64_be_bits_value(
     }
 }
 
+pub(crate) proof fn u32_word_bit_at(
+    bytes: Seq<u8>,
+    byte_idx: nat,
+    k: u32,
+    word: u32,
+)
+    requires
+        byte_idx + 4 <= bytes.len(),
+        k < 32,
+        word == ((((bytes[byte_idx as int] as u32) << 24u32)
+            | ((bytes[(byte_idx + 1) as int] as u32) << 16u32)
+            | ((bytes[(byte_idx + 2) as int] as u32) << 8u32)
+            | (bytes[(byte_idx + 3) as int] as u32))),
+    ensures
+        crate::spec::readers::bit_at(bytes, byte_idx * 8 + k as nat)
+            == ((word >> ((31u32 - k) as u32)) & 1u32) as nat,
+{
+    let b0 = bytes[byte_idx as int];
+    let b1 = bytes[(byte_idx + 1) as int];
+    let b2 = bytes[(byte_idx + 2) as int];
+    let b3 = bytes[(byte_idx + 3) as int];
+    let lane = k / 8;
+    let rem = k % 8;
+    assert((byte_idx * 8 + k as nat) / 8 == byte_idx + lane as nat);
+    assert((byte_idx * 8 + k as nat) % 8 == rem as nat);
+    if lane == 0 {
+        assert(((word >> sub(31u32, k)) & 1u32) == (((b0 >> sub(7u8, rem as u8)) & 1u8) as u32))
+            by (bit_vector)
+            requires
+                k < 8u32,
+                rem == k,
+                word == (((b0 as u32) << 24u32) | ((b1 as u32) << 16u32)
+                    | ((b2 as u32) << 8u32) | (b3 as u32));
+    } else if lane == 1 {
+        assert(((word >> sub(31u32, k)) & 1u32) == (((b1 >> sub(7u8, rem as u8)) & 1u8) as u32))
+            by (bit_vector)
+            requires
+                8u32 <= k < 16u32,
+                rem == sub(k, 8u32),
+                word == (((b0 as u32) << 24u32) | ((b1 as u32) << 16u32)
+                    | ((b2 as u32) << 8u32) | (b3 as u32));
+    } else if lane == 2 {
+        assert(((word >> sub(31u32, k)) & 1u32) == (((b2 >> sub(7u8, rem as u8)) & 1u8) as u32))
+            by (bit_vector)
+            requires
+                16u32 <= k < 24u32,
+                rem == sub(k, 16u32),
+                word == (((b0 as u32) << 24u32) | ((b1 as u32) << 16u32)
+                    | ((b2 as u32) << 8u32) | (b3 as u32));
+    } else {
+        assert(((word >> sub(31u32, k)) & 1u32) == (((b3 >> sub(7u8, rem as u8)) & 1u8) as u32))
+            by (bit_vector)
+            requires
+                24u32 <= k < 32u32,
+                rem == sub(k, 24u32),
+                word == (((b0 as u32) << 24u32) | ((b1 as u32) << 16u32)
+                    | ((b2 as u32) << 8u32) | (b3 as u32));
+    }
+}
+
+pub(crate) proof fn u32_be_bits_value(
+    bytes: Seq<u8>,
+    byte_idx: nat,
+    bit_off: u32,
+    count: u32,
+    word: u32,
+)
+    requires
+        byte_idx + 4 <= bytes.len(),
+        bit_off < 8,
+        1 <= count <= 24,
+        word == ((((bytes[byte_idx as int] as u32) << 24u32)
+            | ((bytes[(byte_idx + 1) as int] as u32) << 16u32)
+            | ((bytes[(byte_idx + 2) as int] as u32) << 8u32)
+            | (bytes[(byte_idx + 3) as int] as u32))),
+    ensures
+        crate::spec::readers::bits_value(bytes, byte_idx * 8 + bit_off as nat, count as nat)
+            == ((word >> ((32u32 - bit_off - count) as u32))
+                & (0xffff_ffffu32 >> ((32u32 - count) as u32))) as nat,
+    decreases count,
+{
+    let k = (bit_off + count - 1) as u32;
+    u32_word_bit_at(bytes, byte_idx, k, word);
+    let bit_shift = (32u32 - bit_off - count) as u32;
+    let mask = 0xffff_ffffu32 >> ((32u32 - count) as u32);
+    if count == 1 {
+        reveal_with_fuel(crate::spec::readers::bits_value, 2);
+        assert(((word >> bit_shift) & mask) == ((word >> bit_shift) & 1u32)) by (bit_vector)
+            requires
+                bit_shift < 32u32,
+                mask == (0xffff_ffffu32 >> 31u32);
+    } else {
+        u32_be_bits_value(bytes, byte_idx, bit_off, (count - 1) as u32, word);
+        let prev_shift = (32u32 - bit_off - (count - 1)) as u32;
+        let prev_mask = 0xffff_ffffu32 >> ((32u32 - (count - 1)) as u32);
+        let prev_val = (word >> prev_shift) & prev_mask;
+        let bit_val = (word >> bit_shift) & 1u32;
+        assert(
+            ((word >> bit_shift) & mask) == add(mul(prev_val, 2u32), bit_val)
+            && ((prev_val as nat) * 2 + (bit_val as nat) <= u32::MAX as nat)
+        ) by (bit_vector)
+            requires
+                2u32 <= count <= 24u32,
+                bit_off < 8u32,
+                bit_shift == sub(sub(32u32, bit_off), count),
+                prev_shift == add(bit_shift, 1u32),
+                mask == (0xffff_ffffu32 >> sub(32u32, count)),
+                prev_mask == (0xffff_ffffu32 >> sub(33u32, count)),
+                prev_val == ((word >> prev_shift) & prev_mask),
+                bit_val == ((word >> bit_shift) & 1u32);
+    }
+}
+
+pub(crate) proof fn bits_value_prefix_shift(
+    bytes: Seq<u8>,
+    start: nat,
+    total: u32,
+    len: u32,
+)
+    requires
+        start + total as nat <= bytes.len() * 8,
+        1 <= len <= total <= 24,
+    ensures
+        crate::spec::readers::bits_value(bytes, start, len as nat)
+            == ((crate::spec::readers::bits_value(bytes, start, total as nat) as u32)
+                >> ((total - len) as u32)) as nat,
+    decreases total - len,
+{
+    bits_value_bound(bytes, start, total as nat);
+    bits_limit_monotone(total as nat, 24);
+    assert(bits_limit(24) == 16_777_216) by (compute);
+    let full = crate::spec::readers::bits_value(bytes, start, total as nat) as u32;
+    if len == total {
+        assert((full >> 0u32) == full) by (bit_vector);
+    } else {
+        bits_value_prefix_shift(bytes, start, (total - 1) as u32, len);
+        reveal_with_fuel(crate::spec::readers::bits_value, 2);
+        let prev = crate::spec::readers::bits_value(bytes, start, (total - 1) as nat) as u32;
+        let last_bit = crate::spec::readers::bit_at(bytes, start + (total - 1) as nat) as u32;
+        let b = bytes[((start + (total - 1) as nat) / 8) as int];
+        let s = (7 - ((start + (total - 1) as nat) % 8)) as u8;
+        assert(((b >> s) & 1u8) <= 1u8) by (bit_vector);
+        assert(full as nat == prev as nat * 2 + last_bit as nat);
+        let shift = (total - len) as u32;
+        let prev_shift = (total - 1 - len) as u32;
+        assert((full >> shift) == (prev >> prev_shift)) by (bit_vector)
+            requires
+                last_bit <= 1u32,
+                prev < 16_777_216u32,
+                full == add(mul(prev, 2u32), last_bit),
+                1u32 <= shift <= 23u32,
+                prev_shift == sub(shift, 1u32);
+    }
+}
+
 }
