@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "a72922607288092d9e78f177ab1a9ac1b0907c451a572f9d525a04bb9f5cef2c",
+    "project_source_sha256": "5777cfea81070ef803476e97a040dace5859a820cec8183e5a435697d3deda6d",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2502,7 +2502,7 @@
     "specs/symbol_text/dictionary.rs": "bcb5fc28db1907b29155ef191ac4bb3465fd6f41dee8ddb822cbe217e02ea393",
     "specs/symbol_text/huffman_codec.rs": "75292125cfe9663534f1c13f5bdac9538e712c48c53c7cdd425596e9ef65bed2",
     "specs/symbol_text/symbol_ids.rs": "a08f24685e8ef5f95e98b5bb953ad18a1b6dbbffd754ca48f09931f36a87aacc",
-    "src/arithmetic.rs": "86aae10937c4d17a03f4d9ed2ba85087e975e23ea4cc0fb37d0bfacf7237b63f",
+    "src/arithmetic.rs": "3f5950afa487dbb1b8968117f508db7de2d4f7a5b6c536b2cc2993b2186c8660",
     "src/arithmetic/decoding.rs": "3b5d505c8a6ee0648c614e612b6ad716f84047c20c0d70276a7e3e717e0617d5",
     "src/arithmetic/integers.rs": "2004940e3ec8392bba498c4c64f32816872b700489241f1ccfd01d1fd1a4ceb3",
     "src/arithmetic/refill.rs": "7c3b1461c6fb47f050790bbf78221958737e9f7912e9ac189f81bec57ae70b21",
@@ -2567,8 +2567,8 @@
     "src/huffman/validation.rs": "071478904705008dbee4cf64df1ef05dbcd3c74ed026f635e9178a4e1448228a",
     "src/huffman/wide.rs": "4f37abac40efc66f0c3eaa2637d211eaca5a5ea4fa7a14d7aadb07fbe2a8f0b0",
     "src/lib.rs": "9102064ecdce04b2494a5330b1e569290955c366ea5d83b3e51d5d80577e3746",
-    "src/mmr.rs": "24acb2fcddaafcea433e7bce8ad4ad088cc4bf9e15d391a33336452aa25ffa21",
-    "src/mmr/codes.rs": "8bf141477ca09a1866694b696dc9d3593b914ffbb2a48571ad349532a48edf20",
+    "src/mmr.rs": "60b419478e32bb1943f04063325b26ebadf7da26cd59ed6a819939d7a0304346",
+    "src/mmr/codes.rs": "370e0edc3f4b64a607728fde96b78b7c80f325802b928409c4381099fc4e69d7",
     "src/mmr/raster.rs": "bd03d34f4154e629fce76707fae6dc06c12d2077a3e56fafd0198b6ae8176e4b",
     "src/mmr/reference.rs": "f188b7e27296b8449df1aa17d5d48678977ac195fe381824626618ce5da7c818",
     "src/mmr/spans.rs": "75b86fc99088936b2596ba6b5810a414f331caeec38a3c0dbc19518ac38857cc",

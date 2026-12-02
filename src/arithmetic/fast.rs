@@ -1,11 +1,12 @@
 //! Register-cached arithmetic decoding fast paths and 8-pixel MPS byte skip.
 
+use super::lps_tables::{next_lps_packed, qe_shift_and_renorm_packed};
 #[cfg(verus_keep_ghost)]
 use super::*;
 #[cfg(not(verus_keep_ghost))]
 use super::{
     ArithmeticContext, ArithmeticDecoder, ArithmeticError, INTEGER_CONTEXT_COUNT, MIN_INTERVAL,
-    NEXT_LPS_PACKED, NEXT_MPS_PACKED, QE_PACKED_VALS, QE_RENORM_PACKED, QE_SHIFT_PACKED,
+    NEXT_MPS_PACKED, QE_PACKED_VALS,
 };
 
 impl ArithmeticDecoder<'_> {
@@ -208,14 +209,13 @@ impl ArithmeticDecoder<'_> {
             if next_c < limit {
                 #[cfg(verus_keep_ghost)]
                 proof! {
-                    crate::arithmetic::arithmetic_shared::packed_lps_tables_match(packed);
                     assert((packed & 1u8) == packed % 2u8) by (bit_vector);
                 }
                 let is_mps = next_a >= qe;
                 let next_packed = if is_mps {
                     NEXT_MPS_PACKED[idx]
                 } else {
-                    NEXT_LPS_PACKED[idx]
+                    next_lps_packed(idx)
                 };
                 let dec = if is_mps { packed & 1 } else { (packed & 1) ^ 1 };
                 let bc = *bit_count;
@@ -259,18 +259,16 @@ impl ArithmeticDecoder<'_> {
         } else {
             #[cfg(verus_keep_ghost)]
             proof! {
-                crate::arithmetic::arithmetic_shared::packed_lps_tables_match(packed);
                 assert((packed & 1u8) == packed % 2u8) by (bit_vector);
             }
             let is_lps = next_a >= qe;
             let next_packed = if is_lps {
-                NEXT_LPS_PACKED[idx]
+                next_lps_packed(idx)
             } else {
                 NEXT_MPS_PACKED[idx]
             };
             let dec = if is_lps { (packed & 1) ^ 1 } else { packed & 1 };
-            let shift = QE_SHIFT_PACKED[idx];
-            let renorm = u32::from(QE_RENORM_PACKED[idx]);
+            let (shift, renorm) = qe_shift_and_renorm_packed(idx);
             let bc = *bit_count;
             if bc >= shift {
                 #[cfg(verus_keep_ghost)]

@@ -1,9 +1,7 @@
 //! Codes implementation.
 
-use super::tables::{
-    BLACK_RUN_INDEX, BLACK_RUN_LUT9, BLACK_RUN_LUT9_Z4, MODE_LUT, RUN_INDEX_SIZE, RUN_LUT_Z4,
-    WHITE_RUN_INDEX, WHITE_RUN_LUT9, WHITE_RUN_LUT9_Z4,
-};
+use super::luts::{lookup_mode_lut, lookup_run_lut_primary, lookup_run_lut_z4, RUN_LUT_Z4};
+use super::tables::{BLACK_RUN_INDEX, RUN_INDEX_SIZE, WHITE_RUN_INDEX};
 
 #[cfg(verus_keep_ghost)]
 use super::*;
@@ -63,12 +61,8 @@ pub(super) fn decode_mode(reader: &mut BitReader<'_>) -> Result<Mode, MmrError> 
             assert(peek7_u32 < 128u32) by (bit_vector)
                 requires peek7_u32 == ((word >> sub(25u32, bit_offset)) & 0x7fu32);
         }
-        let entry = MODE_LUT[peek7];
+        let entry = lookup_mode_lut(peek7);
         if entry != 0 {
-            #[cfg(verus_keep_ghost)]
-            proof! {
-                super::mmr_shared::mode_lut_entry_valid(peek7);
-            }
             let code = MODE_CODES[usize::from(entry - 1)];
             reader.bit_position = start + usize::from(code.length);
             #[cfg(verus_keep_ghost)]
@@ -396,18 +390,10 @@ pub(super) fn decode_run_code(
                 by (bit_vector)
                 requires peek13 == ((word >> sub(19u32, bit_offset)) & 0x1fffu32);
         }
-        let primary = if black {
-            BLACK_RUN_LUT9[peek9]
-        } else {
-            WHITE_RUN_LUT9[peek9]
-        };
+        let primary = lookup_run_lut_primary(black, peek9);
         let entry = if primary == RUN_LUT_Z4 {
             let z4_idx = (peek13 & 0x1ff) as usize;
-            if black {
-                BLACK_RUN_LUT9_Z4[z4_idx]
-            } else {
-                WHITE_RUN_LUT9_Z4[z4_idx]
-            }
+            lookup_run_lut_z4(black, z4_idx)
         } else {
             primary
         };
@@ -430,11 +416,7 @@ pub(super) fn decode_run_code(
                 ));
                 assert((peek13 >> 4u32) < 512u32) by (bit_vector)
                     requires peek13 <= 0x1fffu32;
-                super::mmr_shared::run_lut_primary_valid(black, peek9);
                 if primary == RUN_LUT_Z4 {
-                    let z4_idx = (peek13 & 0x1ff) as usize;
-                    assert((peek13 & 0x1ffu32) < 512u32) by (bit_vector);
-                    super::mmr_shared::run_lut_z4_valid(black, z4_idx);
                     assert((peek13 & 0x1ffu32) == peek13) by (bit_vector)
                         requires peek13 <= 0x1fffu32, (peek13 >> 4u32) < 32u32;
                     crate::reader_properties::bits_value_prefix_shift(

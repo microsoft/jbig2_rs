@@ -5,7 +5,7 @@
     {
       "id": "arithmetic::ArithmeticError::fmt",
       "file": "src/arithmetic.rs",
-      "file_sha256": "86aae10937c4d17a03f4d9ed2ba85087e975e23ea4cc0fb37d0bfacf7237b63f",
+      "file_sha256": "3f5950afa487dbb1b8968117f508db7de2d4f7a5b6c536b2cc2993b2186c8660",
       "status": "reviewed-verifier-limitation",
       "reason": "The remaining standard Formatter operations used by this Display body are unsupported by the pin. Formatting trait precondition models exist; this is not a claim that every formatting model is absent. No standard formatting behavior or complete diagnostic text is inferred from codec proofs."
     },

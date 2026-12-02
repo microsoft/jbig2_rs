@@ -199,55 +199,6 @@ pub(super) proof fn single_shot_renormalize_matches(
     single_shot_renormalize_step_induction(decoder, shift);
 }
 
-spec fn packed_lps_entry_ok(packed: u8) -> bool {
-    let p = packed as int;
-    let s = super::QE_STATES@[p / 2];
-    let next_lps = super::NEXT_LPS_PACKED@[p];
-    let shift = super::QE_SHIFT_PACKED@[p];
-    let renorm = super::QE_RENORM_PACKED@[p];
-    let expected_mps: u8 = if s.switch_mps { (packed & 1u8) ^ 1u8 } else { packed & 1u8 };
-    next_lps < 94u8 && (next_lps / 2u8) == s.next_lps && (next_lps % 2u8) == expected_mps
-        && 1u8 <= shift && shift <= 15u8
-        && (((s.qe as u32) << ((shift - 1u8) as u32)) < super::MIN_INTERVAL)
-        && (((s.qe as u32) << (shift as u32)) == (renorm as u32))
-        && super::MIN_INTERVAL <= (renorm as u32) && (renorm as u32) <= 0xe008u32
-}
-
-spec fn all_packed_lps_ok(i: int) -> bool
-    decreases (if i < 94 { 94 - i } else { 0 }),
-{ if i >= 94 { true } else { packed_lps_entry_ok(i as u8) && all_packed_lps_ok(i + 1) } }
-
-proof fn extract_packed_lps_ok(start: int, target: int)
-    requires 0 <= start <= target < 94, all_packed_lps_ok(start),
-    ensures packed_lps_entry_ok(target as u8),
-    decreases target - start,
-{ if start < target { extract_packed_lps_ok(start + 1, target); } }
-
-pub(super) proof fn packed_lps_tables_match(packed: u8)
-    requires
-        packed < 94,
-    ensures
-        super::NEXT_LPS_PACKED@[packed as int] < 94,
-        (super::NEXT_LPS_PACKED@[packed as int] / 2)
-            == super::QE_STATES@[(packed / 2) as int].next_lps,
-        (super::NEXT_LPS_PACKED@[packed as int] % 2) == if super::QE_STATES@[(packed / 2) as int].switch_mps {
-            (packed % 2) ^ 1u8
-        } else {
-            packed % 2
-        },
-        1 <= super::QE_SHIFT_PACKED@[packed as int] <= 15,
-        (((super::QE_STATES@[(packed / 2) as int].qe as u32)
-            << ((super::QE_SHIFT_PACKED@[packed as int] - 1) as u32)) < super::MIN_INTERVAL),
-        (((super::QE_STATES@[(packed / 2) as int].qe as u32)
-            << (super::QE_SHIFT_PACKED@[packed as int] as u32))
-            == super::QE_RENORM_PACKED@[packed as int] as u32),
-        super::MIN_INTERVAL <= super::QE_RENORM_PACKED@[packed as int] as u32 <= 0xe008u32,
-{
-    assert(all_packed_lps_ok(0)) by (compute_only);
-    extract_packed_lps_ok(0, packed as int);
-    assert((packed & 1u8) == (packed % 2u8)) by (bit_vector);
-}
-
 proof fn partial_renormalize_step_induction(
     decoder: &super::ArithmeticDecoder,
     count: u32,

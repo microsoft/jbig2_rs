@@ -374,6 +374,7 @@ mod certified_integers;
 mod decoding;
 mod fast;
 mod integers;
+mod lps_tables;
 mod probability;
 mod refill;
 
@@ -383,9 +384,7 @@ pub(crate) use certainty::PrefixCertainty;
 
 use probability::QE_STATES;
 #[allow(unused_imports)]
-pub(crate) use probability::{
-    NEXT_LPS_PACKED, NEXT_MPS_PACKED, QE_PACKED_VALS, QE_RENORM_PACKED, QE_SHIFT_PACKED,
-};
+pub(crate) use probability::{NEXT_MPS_PACKED, QE_PACKED_VALS};
 
 #[cfg(test)]
 mod tests;
