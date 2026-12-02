@@ -96,6 +96,7 @@ class RobustPortableShardSchedulingTests(unittest.TestCase):
         moved = {
             "reference-catalog", "mmr-span", "bitmap-copy", "reader-error",
             "public-decode-results", "black-span", "error-wrappers-basic",
+            "error-wrappers-symbol", "page-finish",
         }
         for role in previous:
             self.assertEqual(
