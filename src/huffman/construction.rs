@@ -40,10 +40,9 @@ impl HuffmanTable {
         if let Some(maximum) = lengths.len().checked_sub(1) {
             i32::try_from(maximum).map_err(|_| MalformedError::IntegerOverflow)?;
         }
-        if let Some(table) = Self::try_new_symbol_ids_short_lut(lengths, limits)? {
-            return Ok(table);
-        }
-        Self::from_line_source(HuffmanLines::SymbolLengths(lengths), limits)
+        let mut table = Self::from_line_source(HuffmanLines::SymbolLengths(lengths), limits)?;
+        table.attach_short_prefix_lut();
+        Ok(table)
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
@@ -668,15 +667,15 @@ impl HuffmanTable {
             }
         }
 
-        let build_lut = lines.len() >= 2;
-        let result = Self::from_owned_lines(lines, build_lut, limits);
+        let mut table = Self::from_line_source(HuffmanLines::Borrowed(&lines), limits)?;
+        if lines.len() >= 2 {
+            table.attach_short_prefix_lut();
+        }
         #[cfg(verus_keep_ghost)]
         proof! {
-            if result.is_ok() {
-                huffman_spec::canonical_assignment_definition();
-            }
+            huffman_spec::canonical_assignment_definition();
         }
-        result
+        Ok(table)
     }
 
     /// Returns a static precomputed Annex B standard table after enforcing
@@ -715,11 +714,7 @@ impl HuffmanTable {
     /// Constructs one of the standard tables in T.88 B.5.
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures match out {
-            Ok(table) =>
-                huffman_lookup_spec::table_lookup_valid(&table)
-                    && table.prefer_prefix_lookup
-                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 256
-                    && table.long_tables.is_none(),
+            Ok(table) => huffman_lookup_spec::table_lookup_valid(&table),
             Err(_) => true,
         },
     ))]
@@ -728,37 +723,9 @@ impl HuffmanTable {
         table: StandardHuffmanTable,
         limits: &Limits,
     ) -> Result<Self, HuffmanError> {
-        let static_table = Self::standard_static(table, limits)?;
-        let lines = match &static_table.lines {
-            TableSlice::Static(s) => TableSlice::Static(s),
-            TableSlice::Owned(_) => TableSlice::Static(&[]),
-        };
-        let ordered_lines = match &static_table.ordered_lines {
-            TableSlice::Static(s) => TableSlice::Static(s),
-            TableSlice::Owned(_) => TableSlice::Static(&[]),
-        };
-        let prefix_lookup = match &static_table.prefix_lookup {
-            TableSlice::Static(s) => TableSlice::Static(s),
-            TableSlice::Owned(_) => TableSlice::Static(&[]),
-        };
-        let output = Self {
-            lines,
-            ordered_lines,
-            short_length_count: static_table.short_length_count,
-            short_first_code: static_table.short_first_code,
-            short_first_line: static_table.short_first_line,
-            long_tables: None,
-            prefix_lookup,
-            prefer_prefix_lookup: true,
-            max_prefix_len: static_table.max_prefix_len,
-        };
-        #[cfg(verus_keep_ghost)]
-        proof! {
-            huffman_lookup_spec::table_lookup_definition();
-            let counts = huffman_spec::table_length_counts(&output);
-            assert(counts[1] > 0 || counts[2] > 0 || counts[3] > 0);
-            assert(!huffman_lookup_spec::fast_shape(counts));
-        }
-        Ok(output)
+        let mut built =
+            Self::from_line_source(HuffmanLines::Standard(standard_lines(table)), limits)?;
+        built.attach_short_prefix_lut();
+        Ok(built)
     }
 }

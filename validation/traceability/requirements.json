@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "ddb7e0af92438a36aba3cd9855cbbd001c7645cdfe32c28fa385311694518c6b",
+    "project_source_sha256": "ebdd42bf650584a6f511948604c3f19b7c08dc3b7a3b4f5ecb640789ad23dd66",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2555,10 +2555,10 @@
     "src/halftone/tests/codec_state.rs": "693ea5475e054c580a3890437b0beee34ab67f6d6f88dee22c27b0484f159973",
     "src/halftone/tests/geometry_and_render.rs": "e88874ff5956b1a9dd0d65754bb45d72fc17d5f4449c666f4fa0f9c4c7d23ca7",
     "src/halftone/tests/headers_and_patterns.rs": "ef5f90a9b1eaf32619dc22c6f49b5d6d6ccbf32f9bdacfc6507f29c15efa9f70",
-    "src/huffman.rs": "d75b096a5fbf6e4a194fdd32bd74ec5d2c7090f96679ca53f252b7bd5b471880",
-    "src/huffman/construction.rs": "dbb4df876206242fb61b2669e1f83e877678e1bd1e6b58f9bb84e9845da0be6a",
+    "src/huffman.rs": "aa2d26ae70bcfaad42c82b12c13676f1912946070cc6c9001e96fe78aed4b096",
+    "src/huffman/construction.rs": "b5c203b136dd6cac8ce47fe5860f39c9c14d5ec3bb340e113458caefb24f2c2f",
     "src/huffman/decoding.rs": "a10a5cdede465a740ea0b7aefa5854ab6276171fe44b50f0aff7fd9423af03c0",
-    "src/huffman/lookup.rs": "ae51f0a27dec16e239f7b5836c9d8704a27abc303948c8ec6c5cded96e907bc8",
+    "src/huffman/lookup.rs": "36bae9acc8d412c83084ac7da8edd9b18a06f0eb468d85a679c0182ea17bb2f0",
     "src/huffman/tests/cache_map.rs": "f23c613579a0ec2611fc2b9c41ddc45a8110b31d3ebcdb32eae3c80d4dd632fe",
     "src/huffman/tests/canonical_decoding.rs": "7085a3ce7d8d35c445bdc9b4a74d54e67d16fa31a74a8f1703076434ed79262c",
     "src/huffman/tests/fallback_state.rs": "42c05791b257ecbd7e80fc3b23450456fdf438714de52666bee9e6d3eb30cba6",
@@ -2610,7 +2610,7 @@
     "src/symbol_text/tests/resource_accounting.rs": "e86bd903f4dc80efd45a424a60ab182b2fded216601163ccb01dd78488b76ab4",
     "src/symbol_text/tests/text_termination.rs": "b9f9a7f38eedd3d792acc7838b8ed96c445fea786751fc0e0124222e454211e3",
     "src/symbol_text/text.rs": "c096b53188121c8fa1db0714ec009cb1d77f25a5b10a1695f07de09cf40cb00c",
-    "src/symbol_text/text/segment.rs": "b0b1475c50b551114f863601fc56a7d9b42a652190a3396c0e076e6d414604c9",
+    "src/symbol_text/text/segment.rs": "424bbeabd2fb60693a181d2aab26e94b5e614a1a20c176de8111eaad99b9bd72",
     "tests/catalog_contracts.rs": "d4eb4fd3d554494fcd99fa58def0eaa542fca7f97ff32c2083cfa0d3e1545da2",
     "tests/spec_header.rs": "6c8d30477d3be9080827bf0eab191739ab4fe844fe856c60020eb53a50cbcdda",
     "tests/traceability_organization.rs": "967cd92362829cc4258db0ab7300a8f28b53055dbd61489c3c3262ee6d539b5f",

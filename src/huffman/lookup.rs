@@ -4,8 +4,9 @@
 use super::*;
 #[cfg(not(verus_keep_ghost))]
 use super::{
-    try_reserve, HuffmanError, HuffmanTableError, MalformedError, WideCode, MAX_PREFIX_LEN,
-    PREFIX_LOOKUP_BITS, PREFIX_LOOKUP_SIZE, SHORT_PREFIX_MAX,
+    try_reserve, HuffmanError, HuffmanTable, HuffmanTableError, MalformedError, TableSlice,
+    WideCode, MAX_PREFIX_LEN, MIN_FAST_PREFIX_LEN, PREFIX_LOOKUP_BITS, PREFIX_LOOKUP_SIZE,
+    SHORT_PREFIX_MAX,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
@@ -123,11 +124,6 @@ pub(super) fn build_prefix_lookup_short(
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires
         1 <= max_prefix_len <= 32,
-        forall|l: int| 1 <= l <= max_prefix_len && l <= 8 ==> (
-            (short_first_line@[l] as nat + short_length_count@[l] as nat <= ordered_lines@.len())
-            && (short_length_count@[l] > 0 ==>
-                (short_first_code@[l] as u64 + short_length_count@[l] as u64) <= (1u64 << (l as u64)))
-        ),
     ensures match out {
         Ok(lookup) => lookup@.len() == 256,
         Err(_) => true,
@@ -159,17 +155,22 @@ pub(super) fn build_prefix_lookup_1_to_8(
             limit <= max_prefix_len as usize,
             ordered_lines@.len() <= usize::MAX,
             lookup@.len() == 256,
-            forall|l: int| 1 <= l <= max_prefix_len && l <= 8 ==> (
-                (short_first_line@[l] as nat + short_length_count@[l] as nat <= ordered_lines@.len())
-                && (short_length_count@[l] > 0 ==>
-                    (short_first_code@[l] as u64 + short_length_count@[l] as u64) <= (1u64 << (l as u64)))
-            ),
         decreases limit + 1 - length,
     ))]
     while length <= limit {
         let count = short_length_count[length];
         let base = short_first_code[length];
         let first_line = short_first_line[length];
+        let end_line = u64::from(first_line) + u64::from(count);
+        if end_line > ordered_lines.len() as u64 {
+            return Err(HuffmanError::InvalidTable(HuffmanTableError::InvalidCode));
+        }
+        let max_codes = 1_u64 << (length as u64);
+        if count > 0 && u64::from(base) + u64::from(count) > max_codes {
+            return Err(HuffmanError::InvalidTable(
+                HuffmanTableError::Oversubscribed,
+            ));
+        }
         let shift = 8 - length;
         let span_u64 = 1_u64 << (shift as u64);
         #[cfg(verus_keep_ghost)]
@@ -445,4 +446,64 @@ pub(super) fn build_prefix_lookup(
         length += 1;
     }
     Ok(lookup)
+}
+
+impl HuffmanTable {
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires huffman_lookup_spec::table_lookup_valid(old(self)),
+        ensures
+            final(self).lines == old(self).lines,
+            final(self).ordered_lines == old(self).ordered_lines,
+            final(self).short_length_count == old(self).short_length_count,
+            final(self).short_first_code == old(self).short_first_code,
+            final(self).short_first_line == old(self).short_first_line,
+            final(self).long_tables == old(self).long_tables,
+            final(self).max_prefix_len == old(self).max_prefix_len,
+            huffman_lookup_spec::table_lookup_valid(final(self)),
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
+    pub(super) fn attach_short_prefix_lut(&mut self) {
+        if self.prefer_prefix_lookup
+            || self.long_tables.is_some()
+            || self.max_prefix_len == 0
+            || usize::from(self.max_prefix_len) > SHORT_PREFIX_MAX
+        {
+            return;
+        }
+        let mut has_short = false;
+        let mut l = 1_usize;
+        #[cfg_attr(verus_keep_ghost, verus_spec(
+            invariant
+                1 <= l <= MIN_FAST_PREFIX_LEN,
+                has_short ==> exists|k: int| 1 <= k < 8 && self.short_length_count@[k] > 0,
+            decreases MIN_FAST_PREFIX_LEN - l,
+        ))]
+        while l < MIN_FAST_PREFIX_LEN {
+            if self.short_length_count[l] > 0 {
+                has_short = true;
+            }
+            l += 1;
+        }
+        if !has_short {
+            return;
+        }
+        if let Ok(lut) = build_prefix_lookup_1_to_8(
+            &self.short_length_count,
+            &self.short_first_code,
+            &self.short_first_line,
+            self.ordered_lines.as_slice(),
+            self.max_prefix_len,
+        ) {
+            self.prefix_lookup = TableSlice::Owned(lut);
+            self.prefer_prefix_lookup = true;
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                huffman_lookup_spec::table_lookup_definition();
+                let counts = huffman_spec::table_length_counts(self);
+                let k = choose|k: int| 1 <= k < 8 && self.short_length_count@[k] > 0;
+                assert(counts[k] > 0);
+                assert(!huffman_lookup_spec::fast_shape(counts));
+            }
+        }
+    }
 }

@@ -568,7 +568,6 @@ fn standard_lines(table: StandardHuffmanTable) -> StandardLines {
 
 mod construction;
 mod construction_long;
-mod construction_owned;
 mod decoding;
 mod lookup;
 mod standard_luts;

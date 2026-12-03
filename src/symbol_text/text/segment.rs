@@ -15,9 +15,36 @@ use super::{
 };
 use crate::arithmetic::PrefixCertainty;
 use crate::segment_data::RegionInfo;
-use crate::Bitmap;
+use crate::symbol_text::{HuffmanCodec, HuffmanFieldChoices};
+use crate::{Bitmap, Limits};
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+fn materialize_text_huffman_tables<'a>(
+    choices: HuffmanFieldChoices<'a>,
+    limits: &Limits,
+) -> Result<HuffmanFieldTables<'a>, SymbolTextError> {
+    materialize_huffman_tables!(HuffmanChoiceSet::TextRegion(choices), limits)
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires crate::huffman::huffman_spec::reader_valid(&old(huffman).reader),
+    ensures
+        crate::huffman::huffman_spec::reader_valid(&final(huffman).reader),
+        final(huffman).reader.bytes@ == old(huffman).reader.bytes@,
+        final(huffman).tables == old(huffman).tables,
+        final(huffman).log_strip_size == old(huffman).log_strip_size,
+        final(huffman).refinement == old(huffman).refinement,
+        final(huffman).refinement_work == old(huffman).refinement_work,
+))]
+fn prepare_text_symbol_ids(
+    huffman: &mut HuffmanCodec<'_>,
+    symbol_count: u32,
+    limits: &Limits,
+) -> Result<(), SymbolTextError> {
+    prepare_symbol_ids!(huffman, symbol_count, limits)
+}
 
 /// Metadata returned when decoding a text region directly into an existing page bitmap.
 #[cfg_attr(verus_keep_ghost, verus_verify)]
@@ -97,7 +124,7 @@ pub(crate) fn decode_text_region(
         let custom_wrapped = wrap_custom_tables(input.custom_tables)?;
         let bindings = associate_text_tables(&config, &custom_wrapped)?;
         let choices = select_text_tables(&bindings, config.refinement)?;
-        let tables = materialize_huffman_tables!(HuffmanChoiceSet::TextRegion(choices), limits)?;
+        let tables = materialize_text_huffman_tables(choices, limits)?;
         let log_strip_size = log2_strip_size(config.strip_size);
         let mut codec = SymbolCodec::Huffman(new_huffman_codec(
             body,
@@ -123,7 +150,7 @@ pub(crate) fn decode_text_region(
                 "Huffman text region has non-Huffman state",
             ));
         };
-        prepare_symbol_ids!(huffman, symbol_count, limits)?;
+        prepare_text_symbol_ids(huffman, symbol_count, limits)?;
         #[cfg(verus_keep_ghost)]
         proof! {
             reveal(symbol_text_spec::codec_valid);
@@ -287,10 +314,10 @@ pub(crate) fn decode_text_region_into(
     let custom_wrapped = wrap_custom_tables(input.custom_tables)?;
     let bindings = associate_text_tables(&config, &custom_wrapped)?;
     let choices = select_text_tables(&bindings, false)?;
-    let tables = materialize_huffman_tables!(HuffmanChoiceSet::TextRegion(choices), limits)?;
+    let tables = materialize_text_huffman_tables(choices, limits)?;
     let log_strip_size = log2_strip_size(config.strip_size);
     let mut huffman = new_huffman_codec(body, tables, log_strip_size, None, limits)?;
-    prepare_symbol_ids!(&mut huffman, symbol_count, limits)?;
+    prepare_text_symbol_ids(&mut huffman, symbol_count, limits)?;
     decode_text_region_body_huffman_into(
         target,
         &mut huffman,

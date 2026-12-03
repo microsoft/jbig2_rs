@@ -7,8 +7,8 @@
       "expected_error_exact": "Error: Malformed(UnexpectedEof { offset: 192, needed: 1, remaining: 0 })",
       "stream_sha256": "d7fed4f97e960c45c404eb94dac84cfcd1dbb77f774aa3c58c052783c130b543",
       "source_files_sha256": {
-        "src/huffman.rs": "d75b096a5fbf6e4a194fdd32bd74ec5d2c7090f96679ca53f252b7bd5b471880",
-        "src/huffman/construction.rs": "dbb4df876206242fb61b2669e1f83e877678e1bd1e6b58f9bb84e9845da0be6a",
+        "src/huffman.rs": "aa2d26ae70bcfaad42c82b12c13676f1912946070cc6c9001e96fe78aed4b096",
+        "src/huffman/construction.rs": "b5c203b136dd6cac8ce47fe5860f39c9c14d5ec3bb340e113458caefb24f2c2f",
         "src/huffman/decoding.rs": "a10a5cdede465a740ea0b7aefa5854ab6276171fe44b50f0aff7fd9423af03c0",
         "src/huffman/tables.rs": "d64eafa6a985558abd3869bf599e095baaa4a57d3d826358f4642208a1561f5f",
         "src/huffman/tests.rs": "88a105ff51989cf7cae8e13e5b6d069669571707a27546890a063e464a9c944d",

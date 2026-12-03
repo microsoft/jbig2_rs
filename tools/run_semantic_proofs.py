@@ -148,7 +148,9 @@ PORTABLE_ROBUST_SHARD_ALLOCATION = {
     "page-finish": 3,
     "arithmetic-refill": 8,
     "colour-rgb": 1,
-    "huffman-field-selection": 3,
+    "document-layout": 12,
+    "integer-state": 8,
+    "huffman-field-selection": 8,
 }
 RECEIPT_SCHEMA = 3
 CHECKS = (
