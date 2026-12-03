@@ -570,6 +570,7 @@ mod construction;
 mod construction_long;
 mod decoding;
 mod lookup;
+mod standard_luts;
 mod standard_static;
 mod tables;
 mod validation;
@@ -581,7 +582,7 @@ use self::{
     decoding::{
         canonical_first_code, canonical_range_fits, decode_line, next_prefix_length, peek_prefix,
     },
-    lookup::{build_prefix_lookup, build_prefix_lookup_short},
+    lookup::{build_prefix_lookup, build_prefix_lookup_1_to_8, build_prefix_lookup_short},
     tables::{
         TABLE_A, TABLE_B, TABLE_C, TABLE_D, TABLE_E, TABLE_F, TABLE_G, TABLE_H, TABLE_I, TABLE_J,
         TABLE_K, TABLE_L, TABLE_M, TABLE_N, TABLE_O,

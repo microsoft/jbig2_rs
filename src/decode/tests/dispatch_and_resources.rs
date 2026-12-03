@@ -163,10 +163,18 @@ fn raw_resource_maps_preserve_key_order_identity_and_duplicate_state() {
             number,
             HuffmanTable::standard(crate::huffman::StandardHuffmanTable::A, &limits).unwrap()
         ));
+        let pat_bitmap = Bitmap::blank(width, 1, &limits).unwrap();
+        let pat_bytes = u64::try_from(pat_bitmap.bytes().len()).unwrap();
         assert!(insert_patterns(
             &mut patterns,
             number,
-            vec![Bitmap::blank(width, 1, &limits).unwrap()]
+            CollectivePatternDictionary {
+                collective: pat_bitmap,
+                pattern_width: width,
+                pattern_height: 1,
+                pattern_count: 1,
+                retained_bytes: pat_bytes,
+            }
         ));
         assert!(insert_symbol_resource(
             &mut symbols,
@@ -212,9 +220,20 @@ fn raw_resource_maps_preserve_key_order_identity_and_duplicate_state() {
             first
         );
         assert!(!get_huffman_table(&tables, number).unwrap().has_oob());
-        assert!(!insert_patterns(&mut patterns, number, Vec::new()));
+        let dup_bitmap = Bitmap::blank(1, 1, &limits).unwrap();
+        assert!(!insert_patterns(
+            &mut patterns,
+            number,
+            CollectivePatternDictionary {
+                collective: dup_bitmap,
+                pattern_width: 1,
+                pattern_height: 1,
+                pattern_count: 1,
+                retained_bytes: 1,
+            }
+        ));
         assert_eq!(
-            get_patterns(&patterns, number).unwrap()[0].width(),
+            get_patterns(&patterns, number).unwrap().pattern_width,
             u32::try_from(index + 1).unwrap()
         );
         assert!(!insert_symbol_resource(

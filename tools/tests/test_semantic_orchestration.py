@@ -664,20 +664,29 @@ class SemanticOrchestrationTests(unittest.TestCase):
         current = (runner.configured_whole_checks(), runner.configured_collector_checks(),
                    *runner.configured_shards())
         identity = "huffman-field-selection"
-        for before, after in zip(previous, current):
-            self.assertEqual(before, tuple(row for row in after if row[0] != identity))
+        self.assertEqual(len(runner.configured_shards()), runner.CURRENT_65_SHARDS)
+        self.assertEqual(
+            {row[0] for row in runner.configured_collector_checks()},
+            set(runner.CURRENT_65_COLLECTOR_GROUPS),
+        )
+        previous_all = {row for role in previous for row in role}
+        current_all = [row for role in current for row in role]
+        self.assertEqual(len(current_all), len(previous_all) + 1)
+        self.assertEqual(set(current_all) - previous_all, {
+            row for row in current_all if row[0] == identity
+        })
         added = [row for role in current for row in role if row[0] == identity]
         self.assertEqual(len(added), 1)
         self.assertEqual(added[0][2], len(FIELD_CASES))
-        self.assertIn(added[0], current[2 + 12])
+        self.assertIn(added[0], current[2 + 5])
         rows = [{"id": row[0], "status": "passed", "seconds": 1}
                 for role in previous for row in role]
         with self.assertRaisesRegex(ValueError, "every complete current-profile group"):
             runner.measured_shard_seconds(rows)
         rows.append({"id": identity, "status": "passed", "seconds": 1})
         baseline = runner.measured_shard_seconds(rows)
-        rows[-1]["seconds"] += 1050 - baseline[12]
-        self.assertEqual(runner.measured_shard_seconds(rows)[12], 1050)
+        rows[-1]["seconds"] += 1050 - baseline[5]
+        self.assertEqual(runner.measured_shard_seconds(rows)[5], 1050)
         rows[-1]["seconds"] += 1
         with self.assertRaisesRegex(ValueError, "1050-second guard"):
             runner.measured_shard_seconds(rows)

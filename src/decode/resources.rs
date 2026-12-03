@@ -1,7 +1,7 @@
 use super::{
-    Bitmap, DecodeError, DecodeWork, HuffmanTable, HuffmanTables, Limits, MalformedError,
-    ParsedSegment, PatternStore, RegionBuffer, RegionBuffers, RetainedBudget, RuntimePage,
-    RuntimePages, SymbolResource, SymbolStore,
+    Bitmap, CollectivePatternDictionary, DecodeError, DecodeWork, HuffmanTable, HuffmanTables,
+    Limits, MalformedError, ParsedSegment, PatternStore, RegionBuffer, RegionBuffers,
+    RetainedBudget, RuntimePage, RuntimePages, SymbolResource, SymbolStore,
 };
 
 #[cfg(verus_keep_ghost)]
@@ -247,7 +247,10 @@ pub(super) fn insert_huffman_table(
                 patterns@[index].0 != number,
     },
 ))]
-pub(super) fn pattern_index(patterns: &[(u32, Vec<Bitmap>)], number: u32) -> Option<usize> {
+pub(super) fn pattern_index(
+    patterns: &[(u32, CollectivePatternDictionary)],
+    number: u32,
+) -> Option<usize> {
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
@@ -268,33 +271,50 @@ pub(super) fn pattern_index(patterns: &[(u32, Vec<Bitmap>)], number: u32) -> Opt
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::pattern_store_valid(patterns),
     ensures match out {
-        Some(bitmaps) => crate::halftone::halftone_spec::bitmaps_valid(bitmaps@)
-            && exists|i: int| 0 <= i < patterns@.len() && patterns@[i].0 == number && patterns@[i].1@ == bitmaps@,
+        Some(dict) => crate::spec::bitmap::storage_valid(&dict.collective)
+            && dict.pattern_width > 0
+            && dict.pattern_height > 0
+            && dict.pattern_count >= 1
+            && crate::views::bitmap_width(&dict.collective) as nat
+                == dict.pattern_count as nat * dict.pattern_width as nat
+            && crate::views::bitmap_height(&dict.collective) == dict.pattern_height
+            && exists|i: int| 0 <= i < patterns@.len() && patterns@[i].0 == number && &patterns@[i].1 == dict,
         None => forall|i: int| 0 <= i < patterns@.len() ==> patterns@[i].0 != number,
     },
 ))]
-pub(super) fn get_patterns(patterns: &PatternStore, number: u32) -> Option<&[Bitmap]> {
+pub(super) fn get_patterns(
+    patterns: &PatternStore,
+    number: u32,
+) -> Option<&CollectivePatternDictionary> {
     let index = pattern_index(patterns, number)?;
     Some(&patterns[index].1)
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires decode_spec::pattern_store_valid(old(patterns)), crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
+    requires
+        decode_spec::pattern_store_valid(old(patterns)),
+        crate::spec::bitmap::storage_valid(&dict.collective),
+        dict.pattern_width > 0,
+        dict.pattern_height > 0,
+        dict.pattern_count >= 1,
+        crate::views::bitmap_width(&dict.collective) as nat
+            == dict.pattern_count as nat * dict.pattern_width as nat,
+        crate::views::bitmap_height(&dict.collective) == dict.pattern_height,
     ensures
         decode_spec::pattern_store_valid(final(patterns)),
         out == !(exists|i: int| 0 <= i < old(patterns)@.len() && old(patterns)@[i].0 == number),
-        out ==> final(patterns)@ == old(patterns)@.push((number, bitmaps)),
+        out ==> final(patterns)@ == old(patterns)@.push((number, dict)),
         !out ==> final(patterns)@ == old(patterns)@,
 ))]
 pub(super) fn insert_patterns(
     patterns: &mut PatternStore,
     number: u32,
-    bitmaps: Vec<Bitmap>,
+    dict: CollectivePatternDictionary,
 ) -> bool {
     if pattern_index(patterns, number).is_some() {
         return false;
     }
-    patterns.push((number, bitmaps));
+    patterns.push((number, dict));
     true
 }
 
@@ -578,24 +598,12 @@ pub(super) fn release_referred_patterns(
                 proof_decl! {
                     let ghost original_patterns = patterns@;
                 }
-                let bitmaps = patterns.remove(pattern_index).1;
+                let dict = patterns.remove(pattern_index).1;
                 #[cfg(verus_keep_ghost)]
                 production_pattern_store_removed!(patterns, pattern_index, original_patterns);
-                let mut bitmap_index = 0_usize;
-                let mut released = 0_u64;
-                #[cfg_attr(verus_keep_ghost, verus_spec(
-                    invariant bitmap_index <= bitmaps@.len(), decode_spec::pattern_store_valid(patterns),
-                        patterns@.len() <= old(patterns)@.len(), decode_spec::retained_bytes(retained) <= decode_spec::retained_bytes(old(retained)),
-                        crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
-                    decreases bitmaps@.len() - bitmap_index,
-                ))]
-                while bitmap_index < bitmaps.len() {
-                    released = released
-                        .checked_add(bitmap_byte_len(&bitmaps[bitmap_index])?)
-                        .ok_or(MalformedError::IntegerOverflow)?;
-                    bitmap_index += 1;
+                if dict.retained_bytes != 0 {
+                    retained.release(dict.retained_bytes)?;
                 }
-                retained.release(released)?;
             }
         }
         index += 1;

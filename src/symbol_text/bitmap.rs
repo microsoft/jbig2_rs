@@ -147,21 +147,13 @@ pub(super) fn bitmap_from_packed_bytes(
         }
         .into());
     }
-    let mut index = 0_usize;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant
-            index <= length_usize,
-            length_usize <= bytes@.len(),
-            data@ == bytes@.subrange(0, index as int),
-        decreases length_usize - index,
-    ))]
-    while index < length_usize {
-        data.push(bytes[index]);
-        index += 1;
+    data.extend_from_slice(&bytes[..length_usize]);
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        assert(stride <= 0x2000_0000u64);
     }
-    let Ok(stride) = usize::try_from(stride) else {
-        return Err(MalformedError::IntegerOverflow.into());
-    };
+    #[allow(clippy::cast_possible_truncation)]
+    let stride = stride as usize;
     let bitmap = Bitmap {
         width,
         height,
@@ -262,17 +254,7 @@ pub(super) fn clone_bitmap(source: &Bitmap, limits: &Limits) -> Result<Bitmap, S
     if data.try_reserve(source.data.len()).is_err() {
         return Err(DecodeError::Allocation { requested_bytes }.into());
     }
-    let mut index = 0_usize;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant
-            index <= source.data@.len(),
-            data@ == source.data@.subrange(0, index as int),
-        decreases source.data@.len() - index,
-    ))]
-    while index < source.data.len() {
-        data.push(source.data[index]);
-        index += 1;
-    }
+    data.extend_from_slice(&source.data);
     let bitmap = Bitmap {
         width: source.width,
         height: source.height,

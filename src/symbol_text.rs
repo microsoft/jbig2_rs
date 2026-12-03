@@ -18,7 +18,7 @@ use crate::generic_region::{
     RefinementTemplate, TemplateOffset,
 };
 use crate::huffman::{HuffmanError, HuffmanLine, HuffmanTable, HuffmanValue, StandardHuffmanTable};
-use crate::mmr::{decode_mmr, EofbPolicy, MmrError};
+use crate::mmr::{EofbPolicy, MmrError};
 use crate::reader::{bit_reader, BitReader, ByteReader};
 use crate::segment_data::{parse_region_info, RegionInfo};
 use crate::{DecodeError, LimitExceeded, LimitKind, Limits, MalformedError, UnsupportedFeature};
@@ -783,14 +783,15 @@ mod text;
 
 #[allow(unused_imports)]
 pub(crate) use codec::{checked_symbol_id, refinement_geometry, symbol_id_code_length};
-pub(crate) use dictionary::decode_symbol_dictionary;
+#[allow(unused_imports)]
+pub(crate) use dictionary::{decode_symbol_dictionary, decode_symbol_dictionary_with_scratch};
 #[allow(unused_imports)]
 pub(crate) use headers::{
     check_symbol_counts, parse_symbol_dictionary_flags, parse_symbol_dictionary_header,
     parse_text_region_flags, parse_text_region_header,
 };
 pub(crate) use placement::compose_placement;
-pub(crate) use text::decode_text_region;
+pub(crate) use text::{decode_text_region, decode_text_region_into};
 
 #[cfg(test)]
 mod tests;

@@ -91,6 +91,7 @@ fn dictionary_dispatch_imports_pixels_but_only_restores_requested_last_contexts(
             payload.extend_from_slice(&0_u32.to_be_bytes());
             payload.extend_from_slice(&[0, 0x40]);
             segment.payload = &payload;
+            let mut scratch = MmrScratch::default();
             let result = super::super::dispatch::decode_symbol_dictionary_segment(
                 &segment,
                 &mut symbols,
@@ -98,6 +99,7 @@ fn dictionary_dispatch_imports_pixels_but_only_restores_requested_last_contexts(
                 &mut RetainedBudget::new(),
                 &mut DecodeWork::new(0, &Limits::default()).unwrap(),
                 &Limits::default(),
+                &mut scratch,
             );
             if used && later_dictionary {
                 assert!(matches!(
@@ -145,7 +147,7 @@ fn dictionary_dispatch_can_import_arithmetic_symbols_into_fresh_huffman_refineme
     payload.extend_from_slice(&[3, 0xff, 0xfd, 0xff, 2, 0xfe, 0xfe, 0xfe]);
     payload.extend_from_slice(&[0; 8]);
     payload.extend_from_slice(&[0xff, 0xac]);
-    let source = decode_symbol_dictionary(&SymbolDictionaryInput {
+    let source = crate::symbol_text::decode_symbol_dictionary(&SymbolDictionaryInput {
         payload: &payload,
         imported_symbols: crate::symbol_text::SymbolCodebook::Contiguous(&[]),
         custom_tables: &[],
@@ -162,6 +164,7 @@ fn dictionary_dispatch_can_import_arithmetic_symbols_into_fresh_huffman_refineme
     payload.extend_from_slice(&0_u32.to_be_bytes());
     payload.extend_from_slice(&[0, 0x40]);
     segment.payload = &payload;
+    let mut scratch = MmrScratch::default();
     super::super::dispatch::decode_symbol_dictionary_segment(
         &segment,
         &mut symbols,
@@ -169,6 +172,7 @@ fn dictionary_dispatch_can_import_arithmetic_symbols_into_fresh_huffman_refineme
         &mut RetainedBudget::new(),
         &mut DecodeWork::new(0, &Limits::default()).unwrap(),
         &Limits::default(),
+        &mut scratch,
     )
     .unwrap();
     let output = get_symbol_resource(&symbols, 100).unwrap();

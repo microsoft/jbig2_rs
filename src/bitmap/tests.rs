@@ -158,3 +158,58 @@ fn median_duration(mut values: Vec<Duration>) -> Duration {
     values.sort_unstable();
     values[values.len() / 2]
 }
+
+#[test]
+fn narrow_u32_blit_rejects_overflow_and_out_of_bounds_buffers() {
+    let mut dst = [0_u8; 4];
+    let src = [0xff_u8; 3];
+    assert!(!super::fast_compose::try_blit_narrow_u32_row(
+        CombinationOperator::Or,
+        &mut dst,
+        &src,
+        0,
+        usize::MAX,
+        0,
+        8,
+    ));
+    assert!(!super::fast_compose::try_blit_narrow_u32_row(
+        CombinationOperator::Or,
+        &mut dst,
+        &src,
+        usize::MAX,
+        0,
+        0,
+        8,
+    ));
+    assert!(!super::fast_compose::try_blit_narrow_u32_row(
+        CombinationOperator::Xor,
+        &mut dst,
+        &src,
+        0,
+        3,
+        0,
+        8,
+    ));
+    assert!(!super::fast_compose::try_blit_narrow_u32_row(
+        CombinationOperator::Xor,
+        &mut dst,
+        &src,
+        4,
+        0,
+        0,
+        8,
+    ));
+    // Also exercise fallback in compose_row_batch_chunked when try_blit_narrow_u32_row returns false.
+    let limits = Limits::default();
+    let mut target = Bitmap::blank(8, 1, &limits).unwrap();
+    let glyph = Bitmap::blank(8, 1, &limits).unwrap();
+    let blit = RowBlit {
+        source: &glyph,
+        source_x: 0,
+        destination_x: 8,
+        width: 8,
+    };
+    assert!(target
+        .compose_row_batch_chunked(&[blit], 0, 0, 1, CombinationOperator::Or)
+        .is_err());
+}

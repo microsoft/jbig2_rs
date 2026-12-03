@@ -340,3 +340,223 @@ fn actual_huffman_segment_setup_preserves_requested_refinement_allocation() {
         );
     }
 }
+
+#[test]
+fn packed_bitmap_padding_masks_and_crop_bounds_are_enforced() {
+    let limits = Limits::default();
+    for width in 1_u32..=7 {
+        let mask = 0xff_u8 >> width;
+        assert!(super::super::bitmap::bitmap_from_packed_bytes(width, 1, &[0x00], &limits).is_ok());
+        assert!(matches!(
+            super::super::bitmap::bitmap_from_packed_bytes(width, 1, &[mask], &limits),
+            Err(SymbolTextError::InvalidState(
+                "raw collective bitmap has nonzero padding"
+            ))
+        ));
+    }
+    let bmp = Bitmap::blank(8, 2, &limits).unwrap();
+    assert!(super::super::bitmap::crop_bitmap_columns(&bmp, 5, 4, &limits).is_err());
+    assert!(super::super::bitmap::crop_bitmap_columns(&bmp, u32::MAX, 1, &limits).is_err());
+    assert!(super::super::bitmap::bitmap_from_packed_bytes(8, 2, &[0], &limits).is_err());
+    assert_eq!(
+        super::super::bitmap::generic_template_from_u8(2),
+        crate::generic_region::GenericTemplate::Template2
+    );
+}
+
+#[test]
+#[allow(clippy::too_many_lines)]
+fn huffman_text_refinement_and_pure_dictionary_error_paths_are_rejected() {
+    let limits = Limits::default();
+    // 35 x 4-bit runcodes (140 bits) + symbol 0 code '0' (1 bit) + 3 padding bits = 18 bytes!
+    let mut sym_bits = vec![0_u8; 18];
+    sym_bits[0] = 0x01; // runcode[0]=0, runcode[1]=1 (code '0' means symbol length 1)
+    let imported_bmp = Bitmap::blank(4, 4, &limits).unwrap();
+    // Huffman + refinement text region with 0 instances exercises decode_text_region's refinement branch.
+    let mut ref_text = Vec::new();
+    for v in [4_u32, 4, 0, 0] {
+        ref_text.extend_from_slice(&v.to_be_bytes());
+    }
+    ref_text.push(0); // OR
+    ref_text.extend_from_slice(&0x0003_u16.to_be_bytes()); // SBHUFF | SBREFINE
+    ref_text.extend_from_slice(&0x0000_u16.to_be_bytes()); // huffman flags
+    ref_text.extend_from_slice(&[0xff_u8, 0xff, 0xff, 0xff]); // refinement ATs
+    ref_text.extend_from_slice(&0_u32.to_be_bytes()); // 0 instances
+    ref_text.extend_from_slice(&sym_bits);
+    ref_text.push(0x00); // initial strip delta (Table K: '0' = 0)
+    let ref_out = decode_text_region(&TextRegionInput {
+        allow_missing_final_huffman_oob: false,
+        allow_missing_final_arithmetic_oob: false,
+        payload: &ref_text,
+        symbols: SymbolCodebook::Contiguous(core::slice::from_ref(&imported_bmp)),
+        custom_tables: &[],
+        limits: &limits,
+    });
+    assert!(ref_out.is_ok());
+
+    // Direct pure-Huffman text region covering strip_size > 1 and all BoundedHuffman end routes:
+    // init_t(1b '0') + dt(1b '0') + first_s(9b '00_0000000') + within_strip_t(k bits) + id(1b '0').
+    for (flags, tail, expect_ok, expect_rec) in [
+        (0x000d_u16, [0x00_u8, 0x00], true, true), // 15 bits + 1 zero pad -> RecoveredHuffman
+        (0x0005_u16, [0x00_u8, 0x02], true, false), // 13 bits + '01' (Table H OOB) + 1 zero pad -> Ok
+        (0x0005_u16, [0x00_u8, 0x00], false, false), // 13 bits + '000' (extra instance) -> Err
+    ] {
+        let mut bounded_text = Vec::new();
+        for v in [8_u32, 8, 0, 0] {
+            bounded_text.extend_from_slice(&v.to_be_bytes());
+        }
+        bounded_text.push(0);
+        bounded_text.extend_from_slice(&flags.to_be_bytes());
+        bounded_text.extend_from_slice(&0x0000_u16.to_be_bytes());
+        bounded_text.extend_from_slice(&1_u32.to_be_bytes());
+        bounded_text.extend_from_slice(&sym_bits);
+        bounded_text.extend_from_slice(&tail);
+        let mut target2 = Bitmap::blank(8, 8, &limits).unwrap();
+        let res = decode_text_region_into(
+            &TextRegionInput {
+                allow_missing_final_huffman_oob: true,
+                allow_missing_final_arithmetic_oob: false,
+                payload: &bounded_text,
+                symbols: SymbolCodebook::Contiguous(core::slice::from_ref(&imported_bmp)),
+                custom_tables: &[],
+                limits: &limits,
+            },
+            &mut target2,
+        );
+        assert_eq!(res.is_ok(), expect_ok);
+        if let Ok(out) = res {
+            assert_eq!(out.missing_final_huffman_oob, expect_rec);
+        }
+    }
+
+    // Direct pure-Huffman text region with trailing byte exercises decode_text_region_into trailing error.
+    let mut direct_text = Vec::new();
+    for v in [4_u32, 4, 0, 0] {
+        direct_text.extend_from_slice(&v.to_be_bytes());
+    }
+    direct_text.push(0);
+    direct_text.extend_from_slice(&0x0001_u16.to_be_bytes());
+    direct_text.extend_from_slice(&0x0000_u16.to_be_bytes());
+    direct_text.extend_from_slice(&0_u32.to_be_bytes());
+    direct_text.extend_from_slice(&sym_bits);
+    direct_text.push(0x00); // initial strip delta
+    direct_text.push(0x00); // extra trailing byte
+    let mut target = Bitmap::blank(4, 4, &limits).unwrap();
+    assert!(decode_text_region_into(
+        &TextRegionInput {
+            allow_missing_final_huffman_oob: false,
+            allow_missing_final_arithmetic_oob: false,
+            payload: &direct_text,
+            symbols: SymbolCodebook::Contiguous(core::slice::from_ref(&imported_bmp)),
+            custom_tables: &[],
+            limits: &limits,
+        },
+        &mut target,
+    )
+    .is_err());
+
+    // Truncated collective bitmap exercises decode_collective_bitmap UnexpectedEof.
+    let mut r = crate::reader::bit_reader(&[0_u8; 1]);
+    let mut scratch = crate::mmr::MmrScratch::default();
+    assert!(super::super::dictionary::decode_collective_bitmap(
+        &mut r,
+        0,
+        8,
+        4,
+        &limits,
+        &mut scratch
+    )
+    .is_err());
+
+    // Pure-Huffman symbol dictionary error paths: export count mismatch & trailing data.
+    let mut dict = Vec::new();
+    dict.extend_from_slice(&0x0001_u16.to_be_bytes()); // SDHUFF=1
+    dict.extend_from_slice(&1_u32.to_be_bytes()); // exported=1
+    dict.extend_from_slice(&0_u32.to_be_bytes()); // new=0 (impossible to export 1 from 0 total)
+    assert!(decode_symbol_dictionary(&SymbolDictionaryInput {
+        payload: &dict,
+        imported_symbols: SymbolCodebook::Contiguous(&[]),
+        custom_tables: &[],
+        used_contexts: None,
+        limits: &limits,
+    })
+    .is_err());
+
+    // Pure-Huffman dictionary with 1 imported symbol, 0 new, 1 exported, but export run says 0 exported -> mismatch
+    let mut dict_mismatch = Vec::new();
+    dict_mismatch.extend_from_slice(&0x0001_u16.to_be_bytes());
+    dict_mismatch.extend_from_slice(&1_u32.to_be_bytes()); // exported=1
+    dict_mismatch.extend_from_slice(&0_u32.to_be_bytes()); // new=0
+                                                           // Table A: code 0 (1 bit) + 4 bits = 0..15; value 1 = 0_0001 => run of 1 non-exported -> 0 exported != 1
+    dict_mismatch.push(0b0000_1000);
+    assert!(decode_symbol_dictionary(&SymbolDictionaryInput {
+        payload: &dict_mismatch,
+        imported_symbols: SymbolCodebook::Contiguous(core::slice::from_ref(&imported_bmp)),
+        custom_tables: &[],
+        used_contexts: None,
+        limits: &limits,
+    })
+    .is_err());
+
+    // Export run exceeds total symbols (value 2 > 1)
+    let mut dict_over = Vec::new();
+    dict_over.extend_from_slice(&0x0001_u16.to_be_bytes());
+    dict_over.extend_from_slice(&1_u32.to_be_bytes());
+    dict_over.extend_from_slice(&0_u32.to_be_bytes());
+    dict_over.push(0b0001_0000);
+    assert!(decode_symbol_dictionary(&SymbolDictionaryInput {
+        payload: &dict_over,
+        imported_symbols: SymbolCodebook::Contiguous(core::slice::from_ref(&imported_bmp)),
+        custom_tables: &[],
+        used_contexts: None,
+        limits: &limits,
+    })
+    .is_err());
+
+    // Pure-Huffman dictionary: too many widths in height class (new=1, 2 widths)
+    let mut dict_too_many = Vec::new();
+    dict_too_many.extend_from_slice(&0x0001_u16.to_be_bytes()); // SDHUFF=1 (Table D for DH, Table B for DW)
+    dict_too_many.extend_from_slice(&1_u32.to_be_bytes()); // exported=1
+    dict_too_many.extend_from_slice(&1_u32.to_be_bytes()); // new=1
+                                                           // Table D: 0 = 1 (1 bit); Table B: 0 = 0, 10 = 1 (2 bits). Height=1 (0), DW1=1 (10), DW2=1 (10) -> too many!
+    dict_too_many.push(0b0101_0000);
+    assert!(decode_symbol_dictionary(&SymbolDictionaryInput {
+        payload: &dict_too_many,
+        imported_symbols: SymbolCodebook::Contiguous(&[]),
+        custom_tables: &[],
+        used_contexts: None,
+        limits: &limits,
+    })
+    .is_err());
+
+    // Pure-Huffman dictionary: exported run exceeds declared exported_symbols (exported=0, run exports 1)
+    let mut dict_exp_over = Vec::new();
+    dict_exp_over.extend_from_slice(&0x0001_u16.to_be_bytes());
+    dict_exp_over.extend_from_slice(&0_u32.to_be_bytes()); // exported=0
+    dict_exp_over.extend_from_slice(&0_u32.to_be_bytes()); // new=0
+                                                           // Table A: run0=0 (0_0000), run1=1 (0_0001) => 0 non-exported, 1 exported > 0!
+    dict_exp_over.extend_from_slice(&[0b0000_0000, 0b0100_0000]);
+    assert!(decode_symbol_dictionary(&SymbolDictionaryInput {
+        payload: &dict_exp_over,
+        imported_symbols: SymbolCodebook::Contiguous(core::slice::from_ref(&imported_bmp)),
+        custom_tables: &[],
+        used_contexts: None,
+        limits: &limits,
+    })
+    .is_err());
+
+    // Trailing byte after valid export run (0 non-exported, 1 exported)
+    let mut dict_trailing = Vec::new();
+    dict_trailing.extend_from_slice(&0x0001_u16.to_be_bytes());
+    dict_trailing.extend_from_slice(&1_u32.to_be_bytes());
+    dict_trailing.extend_from_slice(&0_u32.to_be_bytes());
+    dict_trailing.extend_from_slice(&[0b0000_0000, 0b0100_0000, 0x00]);
+    assert!(decode_symbol_dictionary(&SymbolDictionaryInput {
+        payload: &dict_trailing,
+        imported_symbols: SymbolCodebook::Contiguous(core::slice::from_ref(&imported_bmp)),
+        custom_tables: &[],
+        used_contexts: None,
+        limits: &limits,
+    })
+    .is_err());
+}

@@ -467,3 +467,128 @@ fn clipped_pattern_rendering_exhaustively_matches_scalar_oracle() {
         }
     }
 }
+
+#[test]
+#[allow(clippy::too_many_lines)]
+fn collective_halftone_rejects_invalid_config_and_clips_outside_cells() {
+    let limits = Limits::default();
+    let collective = Bitmap::filled(8, 2, true, &limits).expect("collective");
+    let dict = CollectivePatternDictionary {
+        collective,
+        pattern_width: 4,
+        pattern_height: 2,
+        pattern_count: 2,
+        retained_bytes: 2,
+    };
+    let invalid = HalftoneHeader {
+        mmr: false,
+        template: 4,
+        enable_skip: false,
+        operator: CombinationOperator::Or,
+        default_pixel: false,
+        grid_width: 1,
+        grid_height: 1,
+        grid_x: 0,
+        grid_y: 0,
+        grid_vector_x: 1,
+        grid_vector_y: 0,
+    };
+    let mut state = GenericRegionState::ZeroPlanes;
+    let mut work = WorkBudget::new(&limits);
+    assert!(matches!(
+        decode_halftone_region_collective(&invalid, 4, 2, &dict, &mut state, &limits, &mut work),
+        Err(HalftoneError::InvalidHalftoneConfiguration)
+    ));
+    let invalid_mmr_skip = HalftoneHeader {
+        mmr: true,
+        template: 0,
+        enable_skip: true,
+        ..invalid
+    };
+    assert!(matches!(
+        decode_halftone_region_collective(
+            &invalid_mmr_skip,
+            4,
+            2,
+            &dict,
+            &mut state,
+            &limits,
+            &mut work
+        ),
+        Err(HalftoneError::InvalidHalftoneConfiguration)
+    ));
+    let invalid_mmr_tpl = HalftoneHeader {
+        mmr: true,
+        template: 1,
+        enable_skip: false,
+        ..invalid
+    };
+    assert!(matches!(
+        decode_halftone_region_collective(
+            &invalid_mmr_tpl,
+            4,
+            2,
+            &dict,
+            &mut state,
+            &limits,
+            &mut work
+        ),
+        Err(HalftoneError::InvalidHalftoneConfiguration)
+    ));
+    let single = CollectivePatternDictionary {
+        collective: Bitmap::filled(4, 2, true, &limits).expect("single"),
+        pattern_width: 4,
+        pattern_height: 2,
+        pattern_count: 1,
+        retained_bytes: 2,
+    };
+    // Grid placed wholly outside destination triggers clipped early-return.
+    let outside = HalftoneHeader {
+        mmr: false,
+        template: 0,
+        enable_skip: false,
+        operator: CombinationOperator::Or,
+        default_pixel: false,
+        grid_width: 1,
+        grid_height: 1,
+        grid_x: 100 << 8,
+        grid_y: 100 << 8,
+        grid_vector_x: 4,
+        grid_vector_y: 0,
+    };
+    let out =
+        decode_halftone_region_collective(&outside, 4, 2, &single, &mut state, &limits, &mut work)
+            .expect("clipped collective halftone");
+    assert_eq!(out.bytes(), &[0, 0]);
+    let with_skip = HalftoneHeader {
+        enable_skip: true,
+        ..outside
+    };
+    let out_skip = decode_halftone_region_collective(
+        &with_skip, 4, 2, &single, &mut state, &limits, &mut work,
+    )
+    .expect("clipped skip collective halftone");
+    assert_eq!(out_skip.bytes(), &[0, 0]);
+    let narrow_lim = Limits {
+        max_width: 1,
+        ..Limits::default()
+    };
+    assert!(decode_halftone_region_collective(
+        &outside,
+        4,
+        2,
+        &single,
+        &mut state,
+        &narrow_lim,
+        &mut work
+    )
+    .is_err());
+    let zero_sym = Limits {
+        max_symbols: 0,
+        ..Limits::default()
+    };
+    assert!(decode_halftone_region_collective(
+        &outside, 4, 2, &single, &mut state, &zero_sym, &mut work
+    )
+    .is_err());
+}

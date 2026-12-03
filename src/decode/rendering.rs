@@ -1,6 +1,7 @@
 use super::{
-    get_runtime_page, runtime_page_index, Bitmap, CombinationOperator, DecodeError, DecodeWork,
-    DocumentInfo, Limits, MalformedError, PageInfo, ParsedSegment, RuntimePage, RuntimePages,
+    get_runtime_page, parse_text_region_header, runtime_page_index, Bitmap, CombinationOperator,
+    DecodeError, DecodeWork, DocumentInfo, Limits, MalformedError, PageInfo, ParsedSegment,
+    RuntimePage, RuntimePages, SegmentType,
 };
 
 #[cfg(verus_keep_ghost)]
@@ -153,6 +154,101 @@ pub(super) fn compose_immediate(
         }
     }
     result
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        decode_spec::runtime_pages_valid(old(pages)),
+        crate::spec::bitmap::storage_valid(&bitmap),
+    ensures
+        decode_spec::runtime_pages_valid(final(pages)),
+        final(pages)@.len() == old(pages)@.len(),
+        (forall|i: int| 0 <= i < old(pages)@.len() ==> old(pages)@[i].0 != segment.header.page_association)
+            ==> (out.is_err() && final(pages)@ == old(pages)@),
+        forall|i: int| 0 <= i < old(pages)@.len() && old(pages)@[i].0 != segment.header.page_association
+            ==> final(pages)@[i] == old(pages)@[i],
+        match out {
+            Ok(()) =>
+                decode_spec::work_used(final(work)) as nat
+                    == decode_spec::work_used(old(work)) as nat
+                        + crate::views::bitmap_width(&bitmap) as nat
+                            * crate::views::bitmap_height(&bitmap) as nat
+                && decode_spec::work_used(final(work)) <= limits.max_work_units
+                && exists|i: int| 0 <= i < final(pages)@.len()
+                    && final(pages)@[i].0 == segment.header.page_association
+                    && !final(pages)@[i].1.pristine
+                    && crate::views::bitmap_width(&final(pages)@[i].1.bitmap)
+                        == crate::views::bitmap_width(&old(pages)@[i].1.bitmap)
+                    && crate::views::bitmap_height(&final(pages)@[i].1.bitmap)
+                        == crate::views::bitmap_height(&old(pages)@[i].1.bitmap),
+            Err(_) => true,
+        },
+))]
+pub(super) fn compose_immediate_owned(
+    segment: &ParsedSegment<'_>,
+    pages: &mut RuntimePages,
+    region: &crate::segment_data::RegionInfo,
+    bitmap: Bitmap,
+    refinement: bool,
+    work: &mut DecodeWork,
+    limits: &Limits,
+) -> Result<(), DecodeError> {
+    let index = runtime_page_index(pages, segment.header.page_association).ok_or(
+        MalformedError::MissingPageInformation(segment.header.page_association),
+    )?;
+    let can_swap = {
+        let page = &pages[index].1;
+        page.pristine
+            && !page.default_pixel
+            && region.x == 0
+            && region.y == 0
+            && bitmap.width() == page.bitmap.width()
+            && bitmap.height() == page.bitmap.height()
+            && matches!(
+                region.operator,
+                CombinationOperator::Or | CombinationOperator::Xor | CombinationOperator::Replace
+            )
+    };
+    if !can_swap {
+        return compose_immediate(segment, pages, region, &bitmap, refinement, work, limits);
+    }
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost original_pages = pages@;
+    }
+    let page = &mut pages[index].1;
+    check_combination_operator(
+        page.combination_override,
+        region.operator,
+        page.default_operator,
+        refinement,
+    )?;
+    note_page_write(page, region)?;
+    let composition_work = u64::from(bitmap.width())
+        .checked_mul(u64::from(bitmap.height()))
+        .ok_or(MalformedError::IntegerOverflow)?;
+    work.charge(composition_work, limits)?;
+    page.bitmap = bitmap;
+    page.pristine = false;
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        reveal(decode_spec::runtime_pages_valid);
+        assert forall|entry: int| 0 <= entry < pages@.len()
+            implies crate::spec::bitmap::storage_valid(
+                #[trigger] &pages@[entry].1.bitmap
+            ) by {
+            if entry == index {
+            } else {
+                assert(pages@[entry] == original_pages[entry]);
+            }
+        }
+        assert forall|entry: int| 0 <= entry < original_pages.len()
+            && original_pages[entry].0 != segment.header.page_association
+            implies pages@[entry] == original_pages[entry] by {
+            assert(entry != index);
+        }
+    }
+    Ok(())
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
@@ -510,4 +606,110 @@ pub(super) fn find_page_info(info: &DocumentInfo, number: u32) -> Result<&PageIn
         index += 1;
     }
     Err(MalformedError::MissingPageInformation(number).into())
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires decode_spec::runtime_pages_valid(pages),
+    ensures match out {
+        Some(index) => index < pages@.len()
+            && pages@[index as int].0 == segment.header.page_association
+            && segment.header.segment_type != SegmentType::IntermediateTextRegion,
+        None => true,
+    },
+))]
+pub(super) fn direct_text_page_index(
+    segment: &ParsedSegment<'_>,
+    pages: &RuntimePages,
+    work: &DecodeWork,
+    limits: &Limits,
+) -> Option<usize> {
+    if !matches!(
+        segment.header.segment_type,
+        SegmentType::ImmediateTextRegion | SegmentType::ImmediateLosslessTextRegion
+    ) {
+        return None;
+    }
+    let (header, _) = match parse_text_region_header(segment.payload, limits) {
+        Ok(header) => header,
+        Err(_error) => return None,
+    };
+    if !header.config.huffman
+        || header.config.refinement
+        || header.config.default_pixel
+        || header.region.x != 0
+        || header.region.y != 0
+        || !matches!(
+            header.region.operator,
+            CombinationOperator::Or | CombinationOperator::Xor | CombinationOperator::Replace
+        )
+    {
+        return None;
+    }
+    let index = runtime_page_index(pages, segment.header.page_association)?;
+    let page = &pages[index].1;
+    if !page.pristine
+        || page.default_pixel
+        || page.open_stripe_max_row.is_some()
+        || page.last_stripe_end.is_some()
+        || header.region.width != page.bitmap.width()
+        || header.region.height != page.bitmap.height()
+    {
+        return None;
+    }
+    if check_combination_operator(
+        page.combination_override,
+        header.region.operator,
+        page.default_operator,
+        false,
+    )
+    .is_err()
+    {
+        return None;
+    }
+    let pixels = u64::from(header.region.width).checked_mul(u64::from(header.region.height))?;
+    let total_work = pixels.checked_mul(2)?;
+    let after = work.used.checked_add(total_work)?;
+    if after > limits.max_work_units {
+        return None;
+    }
+    Some(index)
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures out.is_ok() ==> consumed_bytes == segment.payload@.len(),
+))]
+pub(super) fn validate_text_segment_tail(
+    segment: &ParsedSegment<'_>,
+    consumed_bytes: usize,
+    missing_final_huffman_oob: bool,
+    missing_final_arithmetic_oob: bool,
+    recoveries: Option<&mut Vec<crate::Recovery>>,
+) -> Result<(), DecodeError> {
+    if consumed_bytes != segment.payload.len() {
+        let trailing = segment
+            .payload
+            .len()
+            .checked_sub(consumed_bytes)
+            .and_then(|bytes| u64::try_from(bytes).ok())
+            .ok_or(MalformedError::IntegerOverflow)?;
+        return Err(MalformedError::TrailingData(trailing).into());
+    }
+    if missing_final_huffman_oob || missing_final_arithmetic_oob {
+        let recoveries = recoveries.ok_or(MalformedError::InvalidPageState(
+            "entropy recovery outside standalone compatibility",
+        ))?;
+        crate::document::standalone::record_reserved(
+            recoveries,
+            crate::Recovery {
+                page: segment.header.page_association,
+                byte_offset: None,
+                kind: if missing_final_huffman_oob {
+                    crate::RecoveryKind::MissingFinalHuffmanStripEnd
+                } else {
+                    crate::RecoveryKind::MissingFinalArithmeticStripEnd
+                },
+            },
+        )?;
+    }
+    Ok(())
 }

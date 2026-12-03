@@ -128,6 +128,7 @@ pub(super) fn decode_global_resources(
                 )?;
             }
             SegmentType::SymbolDictionary => {
+                let mut mmr_scratch = MmrScratch::default();
                 decode_symbol_dictionary_segment(
                     segment,
                     &mut resources.symbols,
@@ -135,6 +136,7 @@ pub(super) fn decode_global_resources(
                     &mut retained,
                     &mut work,
                     limits,
+                    &mut mmr_scratch,
                 )?;
             }
             _ => {}
@@ -286,22 +288,7 @@ macro_rules! decode_segments_body {
                                     decreases patterns@.len() - pattern_position,
                                 ))]
         while pattern_position < patterns.len() {
-            let bitmaps = &patterns[pattern_position].1;
-            let mut bytes = 0_u64;
-            let mut bitmap_position = 0_usize;
-            #[cfg_attr(verus_keep_ghost, verus_spec(
-                                        invariant
-                                            bitmap_position <= bitmaps@.len(),
-                                            crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
-                                        decreases bitmaps@.len() - bitmap_position,
-                                    ))]
-            while bitmap_position < bitmaps.len() {
-                bytes = bytes
-                    .checked_add(bitmap_byte_len(&bitmaps[bitmap_position])?)
-                    .ok_or(DecodeError::Malformed(MalformedError::IntegerOverflow))?;
-                bitmap_position += 1;
-            }
-            retained.retain(bytes, limits)?;
+            retained.retain(patterns[pattern_position].1.retained_bytes, limits)?;
             pattern_position += 1;
         }
         let mut symbol_position = 0_usize;
@@ -445,6 +432,7 @@ macro_rules! decode_segments_body {
                         &mut retained,
                         &mut cumulative_work,
                         limits,
+                        mmr_scratch,
                     )?;
                 }
                 SegmentType::IntermediateTextRegion

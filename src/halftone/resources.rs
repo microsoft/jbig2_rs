@@ -53,30 +53,14 @@ pub(super) fn checked_memory_sum(first: u64, second: u64, third: u64, fourth: u6
         header.grid_width as nat * header.grid_height as nat * 4
             <= limits.max_decoder_managed_memory_bytes as nat,
 ))]
-pub(super) fn enforce_halftone_memory(
+pub(super) fn enforce_halftone_memory_bytes(
     region_width: u32,
     region_height: u32,
     header: &HalftoneHeader,
-    patterns: &[Bitmap],
+    pattern_bytes: u64,
     bit_depth: u8,
     limits: &Limits,
 ) -> Result<(), HalftoneError> {
-    let mut pattern_bytes = 0_u64;
-    let mut index = 0_usize;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant index <= patterns@.len(),
-        decreases patterns@.len() - index,
-    ))]
-    while index < patterns.len() {
-        let Ok(bytes) = u64::try_from(patterns[index].bytes().len()) else {
-            return Err(MalformedError::IntegerOverflow.into());
-        };
-        let Some(next) = pattern_bytes.checked_add(bytes) else {
-            return Err(MalformedError::IntegerOverflow.into());
-        };
-        pattern_bytes = next;
-        index += 1;
-    }
     let Some(cells) = u64::from(header.grid_width).checked_mul(u64::from(header.grid_height))
     else {
         return Err(MalformedError::IntegerOverflow.into());
@@ -116,6 +100,45 @@ pub(super) fn enforce_halftone_memory(
         LimitKind::Memory,
         limits.max_decoder_managed_memory_bytes,
         peak,
+    )
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures out.is_ok() ==>
+        header.grid_width as nat * header.grid_height as nat * 4
+            <= limits.max_decoder_managed_memory_bytes as nat,
+))]
+pub(super) fn enforce_halftone_memory(
+    region_width: u32,
+    region_height: u32,
+    header: &HalftoneHeader,
+    patterns: &[Bitmap],
+    bit_depth: u8,
+    limits: &Limits,
+) -> Result<(), HalftoneError> {
+    let mut pattern_bytes = 0_u64;
+    let mut index = 0_usize;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant index <= patterns@.len(),
+        decreases patterns@.len() - index,
+    ))]
+    while index < patterns.len() {
+        let Ok(bytes) = u64::try_from(patterns[index].bytes().len()) else {
+            return Err(MalformedError::IntegerOverflow.into());
+        };
+        let Some(next) = pattern_bytes.checked_add(bytes) else {
+            return Err(MalformedError::IntegerOverflow.into());
+        };
+        pattern_bytes = next;
+        index += 1;
+    }
+    enforce_halftone_memory_bytes(
+        region_width,
+        region_height,
+        header,
+        pattern_bytes,
+        bit_depth,
+        limits,
     )
 }
 
