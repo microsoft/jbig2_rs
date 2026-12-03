@@ -316,7 +316,7 @@
     "validation/conformance/fetch_itu.py": "ef7d846d05440ff052581de0d04caaa76f6e9cc9582ee1b9fb8baff34b89e86b",
     "tools/tests/test_conformance_acquisition.py": "57535afa7a966244302b51554c3dd6dc1fc00dac11fec7f33f49906fe35258f7",
     "tools/check_workflows.py": "7f08562416cb20d73d0eeb92dcb287fd339cf670f4235d35d4c29bfaad25a196",
-    "tools/tests/test_workflows.py": "ee863583184cf72d922e72352013007b28bdfe7ae63d44bcf4ccd02043f345e9",
+    "tools/tests/test_workflows.py": "52a4d6098ae27ca9976921d6ba50f88fba524127679b9f2d1ccd95c19d5ba5a4",
     ".github/workflows/conformance.yml": "3da7b1553cd8c0661dab3538866712afe5c9b017b2d4e93db36e01a6dec98dc3"
   },
   "normalization_controls": {
