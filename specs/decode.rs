@@ -327,10 +327,16 @@ pub(super) open spec fn referred_symbol_count(
 pub(super) open spec fn pattern_store_valid(
     patterns: &crate::decode::PatternStore,
 ) -> bool {
-    forall|index: int| 0 <= index < patterns@.len()
-        ==> crate::halftone::halftone_spec::bitmaps_valid(
-            #[trigger] patterns@[index].1@
-        )
+    forall|index: int| 0 <= index < patterns@.len() ==> ({
+        let dict = &(#[trigger] patterns@[index]).1;
+        crate::spec::bitmap::storage_valid(&dict.collective)
+            && dict.pattern_width > 0
+            && dict.pattern_height > 0
+            && dict.pattern_count >= 1
+            && crate::views::bitmap_width(&dict.collective) as nat
+                == dict.pattern_count as nat * dict.pattern_width as nat
+            && crate::views::bitmap_height(&dict.collective) == dict.pattern_height
+    })
 }
 
 // Model navigation: spec::region_buffers_valid [representation-invariant]

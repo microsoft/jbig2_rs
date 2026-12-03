@@ -169,7 +169,8 @@ fn static_standard_tables_match_fresh_construction_and_struct_is_compact() {
         assert_eq!(static_tbl.short_length_count, built.short_length_count);
         assert_eq!(static_tbl.short_first_code, built.short_first_code);
         assert_eq!(static_tbl.short_first_line, built.short_first_line);
-        assert_eq!(static_tbl.prefer_prefix_lookup, built.prefer_prefix_lookup);
+        assert!(static_tbl.prefer_prefix_lookup);
+        assert_eq!(static_tbl.prefix_lookup.len(), 256);
         assert_eq!(static_tbl.max_prefix_len, built.max_prefix_len);
         assert!(static_tbl.long_tables.is_none());
     }

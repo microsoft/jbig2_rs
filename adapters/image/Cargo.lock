@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "jbig2-decoder"
-version = "0.3.1"
+version = "0.3.2"
 
 [[package]]
 name = "jbig2-image"

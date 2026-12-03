@@ -128,6 +128,7 @@ pub(super) fn decode_global_resources(
                 )?;
             }
             SegmentType::SymbolDictionary => {
+                let mut mmr_scratch = MmrScratch::default();
                 decode_symbol_dictionary_segment(
                     segment,
                     &mut resources.symbols,
@@ -135,6 +136,7 @@ pub(super) fn decode_global_resources(
                     &mut retained,
                     &mut work,
                     limits,
+                    &mut mmr_scratch,
                 )?;
             }
             _ => {}
@@ -234,49 +236,34 @@ macro_rules! decode_segments_body {
         let mut generic_scratch = Vec::new();
         let mut pattern_position = 0_usize;
         #[cfg_attr(verus_keep_ghost, verus_spec(
-                                    invariant
-                                        pattern_position <= patterns@.len(),
-                                        decode_spec::pattern_store_valid(&patterns),
-                                    decreases patterns@.len() - pattern_position,
-                                ))]
-        while pattern_position < patterns.len() {
-            let bitmaps = &patterns[pattern_position].1;
-            let mut bytes = 0_u64;
-            let mut bitmap_position = 0_usize;
-            #[cfg_attr(verus_keep_ghost, verus_spec(
                                         invariant
-                                            bitmap_position <= bitmaps@.len(),
-                                            crate::halftone::halftone_spec::bitmaps_valid(bitmaps@),
-                                        decreases bitmaps@.len() - bitmap_position,
+                                            pattern_position <= patterns@.len(),
+                                            decode_spec::pattern_store_valid(&patterns),
+                                        decreases patterns@.len() - pattern_position,
                                     ))]
-            while bitmap_position < bitmaps.len() {
-                bytes = bytes
-                    .checked_add(bitmap_byte_len(&bitmaps[bitmap_position])?)
-                    .ok_or(DecodeError::Malformed(MalformedError::IntegerOverflow))?;
-                bitmap_position += 1;
-            }
-            retained.retain(bytes, limits)?;
+        while pattern_position < patterns.len() {
+            retained.retain(patterns[pattern_position].1.retained_bytes, limits)?;
             pattern_position += 1;
         }
         let mut symbol_position = 0_usize;
         #[cfg_attr(verus_keep_ghost, verus_spec(
-                                    invariant
-                                        symbol_position <= symbols@.len(),
-                                        decode_spec::symbol_store_valid(&symbols),
-                                    decreases symbols@.len() - symbol_position,
-                                ))]
+                                        invariant
+                                            symbol_position <= symbols@.len(),
+                                            decode_spec::symbol_store_valid(&symbols),
+                                        decreases symbols@.len() - symbol_position,
+                                    ))]
         while symbol_position < symbols.len() {
             let resource = &symbols[symbol_position].1;
             let mut bytes = 0_u64;
             let mut bitmap_position = 0_usize;
             #[cfg_attr(verus_keep_ghost, verus_spec(
-                                        invariant
-                                            bitmap_position <= resource.exported@.len(),
-                                            crate::halftone::halftone_spec::bitmaps_valid(
-                                                resource.exported@
-                                            ),
-                                        decreases resource.exported@.len() - bitmap_position,
-                                    ))]
+                                            invariant
+                                                bitmap_position <= resource.exported@.len(),
+                                                crate::halftone::halftone_spec::bitmaps_valid(
+                                                    resource.exported@
+                                                ),
+                                            decreases resource.exported@.len() - bitmap_position,
+                                        ))]
             while bitmap_position < resource.exported.len() {
                 bytes = bytes
                     .checked_add(bitmap_byte_len(&resource.exported[bitmap_position])?)
@@ -289,14 +276,14 @@ macro_rules! decode_segments_body {
 
         let mut segment_position = 0_usize;
         #[cfg_attr(verus_keep_ghost, verus_spec(
-                                    invariant
-                                        segment_position <= segments@.len(),
-                                        decode_spec::runtime_pages_valid(&pages),
-                                        decode_spec::region_buffers_valid(&buffers),
-                                        decode_spec::pattern_store_valid(&patterns),
-                                        decode_spec::symbol_store_valid(&symbols),
-                                    decreases segments@.len() - segment_position,
-                                ))]
+                                        invariant
+                                            segment_position <= segments@.len(),
+                                            decode_spec::runtime_pages_valid(&pages),
+                                            decode_spec::region_buffers_valid(&buffers),
+                                            decode_spec::pattern_store_valid(&patterns),
+                                            decode_spec::symbol_store_valid(&symbols),
+                                        decreases segments@.len() - segment_position,
+                                    ))]
         while segment_position < segments.len() {
             let segment = &segments[segment_position];
             #[cfg(verus_keep_ghost)]
@@ -308,21 +295,27 @@ macro_rules! decode_segments_body {
                     if implicit_ends && pages.len() > 1 {
                         return Err(MalformedError::InvalidPageState(
                             "ambiguous implicit page boundary",
-                        ).into());
+                        )
+                        .into());
                     }
                     if !pages.is_empty()
-                        && crate::document::standalone::has_implicit_end(
-                            $recoveries, pages[0].0,
-                        )
+                        && crate::document::standalone::has_implicit_end($recoveries, pages[0].0)
                     {
                         if pages.len() != 1 {
                             return Err(MalformedError::InvalidPageState(
                                 "ambiguous implicit page boundary",
-                            ).into());
+                            )
+                            .into());
                         }
                         let (number, page) = pages.remove(0);
                         retained.release(bitmap_byte_len(&page.bitmap)?)?;
-                        $write_page(sink, Page { number, bitmap: page.bitmap })?;
+                        $write_page(
+                            sink,
+                            Page {
+                                number,
+                                bitmap: page.bitmap,
+                            },
+                        )?;
                     }
                     let ParsedData::Page(page_data) = segment.data else {
                         return Err(MalformedError::InvalidPageState(
@@ -398,6 +391,7 @@ macro_rules! decode_segments_body {
                         &mut retained,
                         &mut cumulative_work,
                         limits,
+                        mmr_scratch,
                     )?;
                 }
                 SegmentType::IntermediateTextRegion
@@ -493,12 +487,20 @@ macro_rules! decode_segments_body {
         }
         if !pages.is_empty() {
             if !$embedded || pages.len() != 1 {
-                return Err(MalformedError::InvalidPageState("active page after final segment").into());
+                return Err(
+                    MalformedError::InvalidPageState("active page after final segment").into(),
+                );
             }
             // Parsing has validated the complete embedded stream and final page.
             let (number, page) = pages.remove(0);
             retained.release(bitmap_byte_len(&page.bitmap)?)?;
-            $write_page(sink, Page { number, bitmap: page.bitmap })?;
+            $write_page(
+                sink,
+                Page {
+                    number,
+                    bitmap: page.bitmap,
+                },
+            )?;
         }
         Ok(())
     }};

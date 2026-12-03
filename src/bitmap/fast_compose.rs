@@ -182,6 +182,108 @@ fn combine_shifted_slice(
     }
 }
 
+/// Fast narrow `u32` OR/XOR blit directly on full bitmap data buffers when in-bounds.
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires
+        1 <= width <= 24,
+        dst_bit < 8,
+        matches!(operator, CombinationOperator::Or | CombinationOperator::Xor),
+    ensures
+        final(dst)@.len() == old(dst)@.len(),
+))]
+#[allow(clippy::inline_always, clippy::manual_div_ceil)]
+#[inline(always)]
+pub(super) fn try_blit_narrow_u32_row(
+    operator: CombinationOperator,
+    dst: &mut [u8],
+    src: &[u8],
+    dst_row: usize,
+    src_row: usize,
+    dst_bit: u32,
+    width: usize,
+) -> bool {
+    let src_bytes = (width + 7) / 8;
+    let dst_bytes = (dst_bit as usize + width + 7) / 8;
+    let Some(src_end) = src_row.checked_add(src_bytes) else {
+        return false;
+    };
+    let Some(dst_end) = dst_row.checked_add(dst_bytes) else {
+        return false;
+    };
+    if src_end > src.len() || dst_end > dst.len() {
+        return false;
+    }
+    blit_narrow_u32_row(
+        operator,
+        &mut dst[dst_row..dst_end],
+        &src[src_row..src_end],
+        dst_bit,
+        width,
+    );
+    true
+}
+
+/// Fast `u32` shift-and-OR/XOR row blit for narrow glyphs (`source_x == 0`, `1 <= width <= 24`).
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires
+        1 <= width <= 24,
+        dst_bit < 8,
+        matches!(operator, CombinationOperator::Or | CombinationOperator::Xor),
+        src_row@.len() >= ((width + 7) / 8),
+        dst_row@.len() >= ((dst_bit as usize + width + 7) / 8),
+    ensures
+        final(dst_row)@.len() == old(dst_row)@.len(),
+))]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::inline_always,
+    clippy::manual_div_ceil
+)]
+#[inline(always)]
+pub(super) fn blit_narrow_u32_row(
+    operator: CombinationOperator,
+    dst_row: &mut [u8],
+    src_row: &[u8],
+    dst_bit: u32,
+    width: usize,
+) {
+    let src_bytes = (width + 7) / 8;
+    let dst_bytes = (dst_bit as usize + width + 7) / 8;
+    let mut word = u32::from(src_row[0]) << 24;
+    if src_bytes >= 2 {
+        word |= u32::from(src_row[1]) << 16;
+    }
+    if src_bytes >= 3 {
+        word |= u32::from(src_row[2]) << 8;
+    }
+    let width_u32 = width as u32;
+    let mask = u32::MAX << (32 - width_u32);
+    let shifted = (word & mask) >> dst_bit;
+    if matches!(operator, CombinationOperator::Or) {
+        dst_row[0] |= (shifted >> 24) as u8;
+        if dst_bytes >= 2 {
+            dst_row[1] |= (shifted >> 16) as u8;
+        }
+        if dst_bytes >= 3 {
+            dst_row[2] |= (shifted >> 8) as u8;
+        }
+        if dst_bytes >= 4 {
+            dst_row[3] |= shifted as u8;
+        }
+    } else {
+        dst_row[0] ^= (shifted >> 24) as u8;
+        if dst_bytes >= 2 {
+            dst_row[1] ^= (shifted >> 16) as u8;
+        }
+        if dst_bytes >= 3 {
+            dst_row[2] ^= (shifted >> 8) as u8;
+        }
+        if dst_bytes >= 4 {
+            dst_row[3] ^= shifted as u8;
+        }
+    }
+}
+
 #[cfg_attr(verus_keep_ghost, verus_spec(
     requires
         width > 0,
@@ -219,6 +321,14 @@ fn compose_one_row(
             let sv = src_row[full];
             dst_row[full] = (dv & !mask) | (apply_op_byte(operator, dv, sv) & mask);
         }
+        return;
+    }
+
+    if src_bit == 0
+        && width <= 24
+        && matches!(operator, CombinationOperator::Or | CombinationOperator::Xor)
+    {
+        blit_narrow_u32_row(operator, dst_row, src_row, dst_bit, width);
         return;
     }
 

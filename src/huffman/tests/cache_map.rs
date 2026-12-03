@@ -105,20 +105,7 @@ fn raw_symbol_id_and_standard_constructors_keep_their_production_cache_map() {
     }
     for standard in ALL_STANDARD_TABLES {
         let table = HuffmanTable::standard(standard, &limits).unwrap();
-        let minimum = table
-            .lines
-            .as_slice()
-            .iter()
-            .map(|line| line.prefix_len)
-            .filter(|&length| length != 0)
-            .min()
-            .unwrap();
-        if minimum < 8 {
-            assert!(!table.prefer_prefix_lookup);
-            assert!(table.prefix_lookup.is_empty());
-        } else {
-            assert!(table.prefer_prefix_lookup);
-            assert_eq!(table.prefix_lookup.len(), 256);
-        }
+        assert!(table.prefer_prefix_lookup);
+        assert_eq!(table.prefix_lookup.len(), 256);
     }
 }

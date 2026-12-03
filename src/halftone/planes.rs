@@ -28,6 +28,88 @@ pub(super) fn checked_collective_width(pattern_count: u64, pattern_width: u8) ->
     u32::try_from(width).ok()
 }
 
+/// Zero-slicing pattern dictionary retaining the single collective bitmap and pattern geometry.
+#[derive(Debug, PartialEq, Eq)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(crate) struct CollectivePatternDictionary {
+    pub(crate) collective: Bitmap,
+    pub(crate) pattern_width: u32,
+    pub(crate) pattern_height: u32,
+    pub(crate) pattern_count: u64,
+    pub(crate) retained_bytes: u64,
+}
+
+/// Decodes a pattern dictionary into a single zero-slicing collective bitmap.
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        halftone_spec::decoder_state_valid(old(decoder)),
+        halftone_spec::work_valid(old(work)),
+    ensures match out {
+        Ok(dict) =>
+            halftone_spec::decoder_state_valid(final(decoder))
+                && halftone_spec::work_valid(final(work))
+                && crate::spec::bitmap::storage_valid(&dict.collective)
+                && dict.pattern_width > 0
+                && dict.pattern_height > 0
+                && dict.pattern_count >= 1
+                && crate::views::bitmap_width(&dict.collective) as nat
+                    == dict.pattern_count as nat * dict.pattern_width as nat
+                && crate::views::bitmap_height(&dict.collective) == dict.pattern_height,
+        Err(_) => true,
+    },
+))]
+pub(crate) fn decode_collective_pattern_dictionary(
+    header: PatternDictionaryHeader,
+    decoder: &mut GenericRegionState<'_>,
+    limits: &Limits,
+    work: &mut WorkBudget,
+) -> Result<CollectivePatternDictionary, HalftoneError> {
+    validate_pattern_header(header)?;
+    let pattern_count = header.pattern_count();
+    enforce_limit(
+        LimitKind::Symbols,
+        u64::from(limits.max_symbols),
+        pattern_count,
+    )?;
+    let pattern_width = u32::from(header.pattern_width);
+    let pattern_height = u32::from(header.pattern_height);
+    let collective_width = checked_collective_width(pattern_count, header.pattern_width)
+        .ok_or(MalformedError::IntegerOverflow)?;
+    enforce_bitmap_dimensions(collective_width, pattern_height, limits)?;
+    let pixels = u64::from(collective_width)
+        .checked_mul(u64::from(pattern_height))
+        .ok_or(MalformedError::IntegerOverflow)?;
+    work.charge(pixels)?;
+
+    let coding = if header.mmr {
+        GenericRegionCoding::Mmr {
+            require_eofb: false,
+        }
+    } else {
+        GenericRegionCoding::Arithmetic {
+            template: header.template,
+            adaptive_pixels: pattern_adaptive_pixels(header.pattern_width),
+        }
+    };
+    let collective = decoder.decode_generic_region(GenericRegionRequest {
+        width: collective_width,
+        height: pattern_height,
+        coding,
+        typical_prediction: false,
+        extended_template: false,
+        skip: None,
+    })?;
+    require_bitmap_dimensions(&collective, collective_width, pattern_height)?;
+    let retained_bytes = collective.bytes().len() as u64;
+    Ok(CollectivePatternDictionary {
+        collective,
+        pattern_width,
+        pattern_height,
+        pattern_count,
+        retained_bytes,
+    })
+}
+
 /// Decodes and slices a pattern dictionary's collective bitmap.
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires
@@ -47,45 +129,8 @@ pub(crate) fn decode_pattern_dictionary(
     limits: &Limits,
     work: &mut WorkBudget,
 ) -> Result<Vec<Bitmap>, HalftoneError> {
-    validate_pattern_header(header)?;
-    let pattern_count = header.pattern_count();
-    enforce_limit(
-        LimitKind::Symbols,
-        u64::from(limits.max_symbols),
-        pattern_count,
-    )?;
-    let collective_width = checked_collective_width(pattern_count, header.pattern_width)
-        .ok_or(MalformedError::IntegerOverflow)?;
-    enforce_bitmap_dimensions(collective_width, u32::from(header.pattern_height), limits)?;
-    let pixels = u64::from(collective_width)
-        .checked_mul(u64::from(header.pattern_height))
-        .ok_or(MalformedError::IntegerOverflow)?;
-    work.charge(pixels)?;
-
-    let coding = if header.mmr {
-        GenericRegionCoding::Mmr {
-            require_eofb: false,
-        }
-    } else {
-        GenericRegionCoding::Arithmetic {
-            template: header.template,
-            adaptive_pixels: pattern_adaptive_pixels(header.pattern_width),
-        }
-    };
-    let collective = decoder.decode_generic_region(GenericRegionRequest {
-        width: collective_width,
-        height: u32::from(header.pattern_height),
-        coding,
-        typical_prediction: false,
-        extended_template: false,
-        skip: None,
-    })?;
-    require_bitmap_dimensions(
-        &collective,
-        collective_width,
-        u32::from(header.pattern_height),
-    )?;
-    slice_collective_bitmap(&collective, header, limits, work)
+    let dict = decode_collective_pattern_dictionary(header, decoder, limits, work)?;
+    slice_collective_bitmap(&dict.collective, header, limits, work)
 }
 
 /// Slices a checked collective bitmap into owned fixed-size patterns.

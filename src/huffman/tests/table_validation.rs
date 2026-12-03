@@ -582,9 +582,15 @@ fn standard_tables_match_static_tables_across_all_annex_b_variants() {
         assert_eq!(dynamic.lines.len(), static_table.lines.len());
         assert_eq!(cloned.lines.len(), static_table.lines.len());
         assert_eq!(dynamic.max_prefix_len, static_table.max_prefix_len);
+        assert!(static_table.prefer_prefix_lookup);
+        assert_eq!(static_table.prefix_lookup.len(), 256);
         assert_eq!(
-            dynamic.prefer_prefix_lookup,
+            cloned.prefer_prefix_lookup,
             static_table.prefer_prefix_lookup
+        );
+        assert_eq!(
+            cloned.prefix_lookup.as_slice(),
+            static_table.prefix_lookup.as_slice()
         );
         assert_eq!(dynamic.lines.as_slice(), static_table.lines.as_slice());
         assert_eq!(
@@ -594,10 +600,6 @@ fn standard_tables_match_static_tables_across_all_annex_b_variants() {
         assert_eq!(dynamic.short_length_count, static_table.short_length_count);
         assert_eq!(dynamic.short_first_code, static_table.short_first_code);
         assert_eq!(dynamic.short_first_line, static_table.short_first_line);
-        assert_eq!(
-            dynamic.prefix_lookup.as_slice(),
-            static_table.prefix_lookup.as_slice()
-        );
         for offset in 0..16 {
             let mut r_dyn = bit_reader(&probe_bytes);
             let mut r_sta = bit_reader(&probe_bytes);

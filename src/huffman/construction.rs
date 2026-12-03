@@ -36,7 +36,9 @@ impl HuffmanTable {
         if let Some(maximum) = lengths.len().checked_sub(1) {
             i32::try_from(maximum).map_err(|_| MalformedError::IntegerOverflow)?;
         }
-        Self::from_line_source(HuffmanLines::SymbolLengths(lengths), limits)
+        let mut table = Self::from_line_source(HuffmanLines::SymbolLengths(lengths), limits)?;
+        table.attach_short_prefix_lut();
+        Ok(table)
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
@@ -619,19 +621,33 @@ impl HuffmanTable {
             }
         }
 
-        Self::new(&lines, limits)
+        let mut table = Self::from_line_source(HuffmanLines::Borrowed(&lines), limits)?;
+        if lines.len() >= 2 {
+            table.attach_short_prefix_lut();
+        }
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            huffman_spec::canonical_assignment_definition();
+        }
+        Ok(table)
     }
 
     /// Returns a static precomputed Annex B standard table after enforcing
     /// `limits` memory checks identically to owned construction.
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures match out {
-            Ok(table) => huffman_lookup_spec::table_lookup_valid(table),
+            Ok(table) =>
+                huffman_lookup_spec::table_lookup_valid(table)
+                    && table.prefer_prefix_lookup
+                    && matches!(table.prefix_lookup, TableSlice::Static(_))
+                    && huffman_spec::slice_view(&table.prefix_lookup).len() == 256
+                    && (table.short_length_count@[1] > 0
+                        || table.short_length_count@[2] > 0
+                        || table.short_length_count@[3] > 0),
             Err(_) => true,
         },
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
-    #[allow(clippy::len_zero)]
     pub(crate) fn standard_static(
         table: StandardHuffmanTable,
         limits: &Limits,
@@ -639,12 +655,12 @@ impl HuffmanTable {
         let source = standard_lines(table);
         check_table_memory(source.len(), false, limits)?;
         let selected = standard_static::static_standard_table(table);
-        if selected.prefer_prefix_lookup || selected.prefix_lookup.len() != 0 {
-            return Err(HuffmanError::InvalidTable(HuffmanTableError::InvalidCode));
-        }
         #[cfg(verus_keep_ghost)]
         proof! {
             huffman_lookup_spec::table_lookup_definition();
+            let counts = huffman_spec::table_length_counts(selected);
+            assert(counts[1] > 0 || counts[2] > 0 || counts[3] > 0);
+            assert(!huffman_lookup_spec::fast_shape(counts));
         }
         Ok(selected)
     }
@@ -661,30 +677,9 @@ impl HuffmanTable {
         table: StandardHuffmanTable,
         limits: &Limits,
     ) -> Result<Self, HuffmanError> {
-        let static_table = Self::standard_static(table, limits)?;
-        let lines = match &static_table.lines {
-            TableSlice::Static(s) => TableSlice::Static(s),
-            TableSlice::Owned(_) => TableSlice::Static(&[]),
-        };
-        let ordered_lines = match &static_table.ordered_lines {
-            TableSlice::Static(s) => TableSlice::Static(s),
-            TableSlice::Owned(_) => TableSlice::Static(&[]),
-        };
-        let output = Self {
-            lines,
-            ordered_lines,
-            short_length_count: static_table.short_length_count,
-            short_first_code: static_table.short_first_code,
-            short_first_line: static_table.short_first_line,
-            long_tables: None,
-            prefix_lookup: TableSlice::Owned(Vec::new()),
-            prefer_prefix_lookup: false,
-            max_prefix_len: static_table.max_prefix_len,
-        };
-        #[cfg(verus_keep_ghost)]
-        proof! {
-            huffman_lookup_spec::table_lookup_definition();
-        }
-        Ok(output)
+        let mut built =
+            Self::from_line_source(HuffmanLines::Standard(standard_lines(table)), limits)?;
+        built.attach_short_prefix_lut();
+        Ok(built)
     }
 }

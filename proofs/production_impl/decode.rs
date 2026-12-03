@@ -93,9 +93,16 @@ macro_rules! production_pattern_store_removed {
         proof! {
             reveal(decode_spec::pattern_store_valid);
             assert forall|entry: int| 0 <= entry < $patterns@.len()
-                implies crate::halftone::halftone_spec::bitmaps_valid(
-                    #[trigger] $patterns@[entry].1@
-                ) by {
+                implies ({
+                    let dict = &(#[trigger] $patterns@[entry]).1;
+                    crate::spec::bitmap::storage_valid(&dict.collective)
+                        && dict.pattern_width > 0
+                        && dict.pattern_height > 0
+                        && dict.pattern_count >= 1
+                        && crate::views::bitmap_width(&dict.collective) as nat
+                            == dict.pattern_count as nat * dict.pattern_width as nat
+                        && crate::views::bitmap_height(&dict.collective) == dict.pattern_height
+                }) by {
                 if entry < $pattern_index {
                     assert($patterns@[entry] == $original_patterns[entry]);
                 } else {
