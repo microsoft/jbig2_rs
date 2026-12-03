@@ -565,7 +565,7 @@ class WorkflowPolicyTests(unittest.TestCase):
                 })
             if name == "verus":
                 self.assertEqual(document["jobs"]["semantic"]["strategy"]["max-parallel"], "4")
-        self.assertEqual(count, 29)
+        self.assertEqual(count, 31)
         self.assertEqual(count - len(configured_shards()) + 8, 23)
 
     def test_verus_download_retries_remain_bounded_and_hash_checked(self):

@@ -144,7 +144,72 @@ PORTABLE_ROBUST_SHARD_ALLOCATION = {
     "public-decode-results": 5,
     "black-span": 4,
     "error-wrappers-basic": 3,
-    "huffman-field-selection": 6,
+    "huffman-field-selection": 12,
+}
+CURRENT_65_COLLECTOR_GROUPS = ("arithmetic-decision", "reset", "clone-results")
+CURRENT_65_SHARDS = 16
+CURRENT_65_SHARD_ALLOCATION = {
+    "arithmetic-certainty": 14,
+    "huffman-codec": 7,
+    "huffman-field-selection": 5,
+    "context-lifecycle": 6,
+    "session-framing": 5,
+    "public-context": 12,
+    "context-callers": 4,
+    "value-bridge": 2,
+    "document-count": 4,
+    "mmr-reference": 3,
+    "document-layout": 10,
+    "page-state": 9,
+    "text-batch": 8,
+    "symbol-cardinality": 1,
+    "segment-data": 15,
+    "reader-error": 7,
+    "page-public": 12,
+    "arithmetic-integer": 13,
+    "halftone-header": 11,
+    "integer-state": 14,
+    "segment-header": 15,
+    "black-span": 8,
+    "page-finish": 13,
+    "mmr-horizontal": 15,
+    "bitmap-compose": 3,
+    "bitmap-copy": 8,
+    "mmr-span": 2,
+    "arithmetic-refill": 12,
+    "arithmetic-normalization": 9,
+    "iaid-state": 9,
+    "arithmetic-initialization": 11,
+    "mmr-run": 3,
+    "huffman-assignment": 0,
+    "region-dispatch": 9,
+    "operator-bit": 11,
+    "retention": 13,
+    "bitmap-chunk": 1,
+    "mmr-prefix": 12,
+    "error-conversion": 13,
+    "error-wrappers-basic": 14,
+    "error-wrappers-regions": 11,
+    "error-wrappers-symbol": 6,
+    "default-limits-1": 2,
+    "default-limits-2": 6,
+    "default-limits-3": 4,
+    "default-limits-4": 7,
+    "default-limits-5": 8,
+    "default-decoder-1": 3,
+    "default-decoder-2": 14,
+    "default-decoder-3": 10,
+    "default-decoder-4": 5,
+    "default-decoder-5": 15,
+    "collector-sink": 12,
+    "public-decode-results": 10,
+    "public-global-results": 2,
+    "reference-accounting": 7,
+    "reference-catalog": 10,
+    "reference-type-lookup": 5,
+    "reference-type-classes": 6,
+    "colour-rgb": 4,
+    "owned-decode": 15,
 }
 RECEIPT_SCHEMA = 3
 CHECKS = (
@@ -259,9 +324,27 @@ def configured_checks(only=None):
     return tuple(row for row in CHECKS if only is None or row[0] == only)
 
 
+def use_current_65_profile(checks):
+    return (
+        CI_SHARDS == 14
+        and COLLECTOR_GROUPS == ("arithmetic-decision", "reset", "clone-results", "context-callers")
+        and any(check[0] == "colour-rgb" for check in checks)
+        and any(check[0] == "huffman-field-selection" for check in checks)
+        and any(check[0] == "owned-decode" for check in checks)
+    )
+
+
 def configured_shards():
+    all_checks = configured_checks()
+    if use_current_65_profile(all_checks):
+        excluded = (*WHOLE_GROUPS, *CURRENT_65_COLLECTOR_GROUPS)
+        sharded = tuple(check for check in all_checks if check[0] not in excluded)
+        shards = [[] for _ in range(CURRENT_65_SHARDS)]
+        for check in sharded:
+            shards[CURRENT_65_SHARD_ALLOCATION[check[0]]].append(check)
+        return tuple(tuple(shard) for shard in shards)
     checks = tuple(
-        check for check in configured_checks()
+        check for check in all_checks
         if check[0] not in (*WHOLE_GROUPS, *COLLECTOR_GROUPS)
     )
     count = min(CI_SHARDS, len(checks))
@@ -303,7 +386,13 @@ def configured_whole_checks():
 
 
 def configured_collector_checks():
-    return tuple(check for check in configured_checks() if check[0] in COLLECTOR_GROUPS)
+    all_checks = configured_checks()
+    groups = (
+        CURRENT_65_COLLECTOR_GROUPS
+        if use_current_65_profile(all_checks)
+        else COLLECTOR_GROUPS
+    )
+    return tuple(check for check in all_checks if check[0] in groups)
 
 
 def run_identity():
@@ -944,7 +1033,9 @@ def aggregate(root, inputs, output, whole_result, semantic_result):
             row["seconds"] for row in rows if row["id"] in WHOLE_GROUPS
         ),
         "measured_collector_group_seconds": sum(
-            row["seconds"] for row in rows if row["id"] in COLLECTOR_GROUPS
+            row["seconds"]
+            for row in rows
+            if row["id"] in {check[0] for check in configured_collector_checks()}
         ),
         "scope": "Complete same-run whole-crate and all configured isolated semantic evidence.",
     }

@@ -775,5 +775,6 @@ pub(super) fn decode_text_region_body_with_end(
     Ok(bitmap)
 }
 
+mod body;
 mod segment;
-pub(crate) use segment::decode_text_region;
+pub(crate) use segment::{decode_text_region, decode_text_region_into};

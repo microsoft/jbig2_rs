@@ -6,8 +6,8 @@ JBIG2 black-and-white images.
 **Production readiness:** `jbig2-decoder` is ready for integration into
 consumer products (including PDF engines and document pipelines processing
 untrusted standalone or embedded JBIG2 streams) under application-appropriate
-[`Limits`](src/limits.rs). Whole-crate Verus verification (`1,732` obligations,
-`0` errors, `799` verified production functions, `20` explicitly reviewed
+[`Limits`](src/limits.rs). Whole-crate Verus verification (`1,871` obligations,
+`0` errors, `829` verified production functions, `20` explicitly reviewed
 limitations on `release/0.3`) and external validation approval on `main`
 ([#135](https://github.com/microsoft/jbig2_rs/issues/135)) are complete.
 
@@ -22,7 +22,7 @@ remain explicit trust boundaries; see
 [verification limitations](docs/verifier-limitations.md) and the
 [threat model](docs/threat-model.md).
 
-`jbig2-decoder` **[0.3.1](docs/release-0.3.1.md)** is the current published
+`jbig2-decoder` **[0.3.2](docs/release-0.3.2.md)** is the current published
 release on [crates.io](https://crates.io/crates/jbig2-decoder) from
 `release/0.3`.
 
@@ -33,7 +33,7 @@ The runtime MSRV is **Rust 1.88.0** with zero runtime dependencies.
 
 ```toml
 [dependencies]
-jbig2-decoder = "0.3.1"
+jbig2-decoder = "0.3.2"
 ```
 
 ```rust,no_run
@@ -77,9 +77,10 @@ multi-page selection continue to use the core API.
 Root Cargo commands keep their existing scope; test the companion with
 `cargo test --manifest-path adapters/image/Cargo.toml --locked`.
 
-Measured context/dictionary optimizations and the eight Verus-verified
-optimizations shipped in 0.3.1 (#247–#254) are documented in
-[performance improvements](docs/performance-improvements.md) and the
+Measured context/dictionary optimizations and the Verus-verified
+optimizations shipped in 0.3.1 (#247–#254) and 0.3.2 (#270–#274) are
+documented in [performance improvements](docs/performance-improvements.md),
+the [0.3.2 release notes](docs/release-0.3.2.md), and the
 [0.3.1 release notes](docs/release-0.3.1.md). The
 [0.3.0 release notes](docs/release-0.3.0.md) document the 0.3 baseline
 additions and intentional refusals.
@@ -113,9 +114,9 @@ allocation failure and I/O failure have distinct typed errors.
 
 When integrating `jbig2-decoder` into a PDF engine or document service:
 
-1. **Depend on `jbig2-decoder = "0.3.1"` (or later 0.3.x)** to include the
-   eight Verus-verified PDFium performance optimizations (#247–#254) with zero
-   runtime dependencies and `#![forbid(unsafe_code)]`.
+1. **Depend on `jbig2-decoder = "0.3.2"` (or later 0.3.x)** to include all
+   Verus-verified PDFium performance optimizations (#247–#254, #270–#274) with
+   zero runtime dependencies and `#![forbid(unsafe_code)]`.
 2. **Set explicit [`Limits`](src/limits.rs)** for maximum stream bytes, image
    dimensions, total pixels, retained bytes, and decode work before accepting
    untrusted input.

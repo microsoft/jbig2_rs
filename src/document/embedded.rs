@@ -2,7 +2,8 @@
 
 use super::{
     allocation_size, parse_embedded_document, DecodeError, Decoder, DecoderContext, DocumentInfo,
-    GlobalSegments, LimitExceeded, LimitKind, Limits, MalformedError, ParsedData, SegmentType,
+    GlobalSegments, LimitExceeded, LimitKind, Limits, MalformedError, ParsedData, ParsedSegment,
+    SegmentType,
 };
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
@@ -311,19 +312,35 @@ fn record_arithmetic_marker(
     Ok(())
 }
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
-pub(crate) fn prepare(
-    input: &[u8],
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match out {
+        Ok((_, parsed)) => match parsed {
+            Some((info, _)) => super::document_spec::embedded_metadata(&info),
+            None => true,
+        },
+        Err(_) => true,
+    },
+))]
+#[allow(clippy::too_many_lines, clippy::type_complexity)]
+pub(crate) fn prepare_for_decode<'a>(
+    input: &'a [u8],
     globals: Option<&GlobalSegments>,
     policy: EmbeddedPolicy,
     limits: &Limits,
-) -> Result<PreparedEmbedded, DecodeError> {
-    if policy == EmbeddedPolicy::Strict {
-        return Ok(PreparedEmbedded {
+) -> Result<
+    (
+        PreparedEmbedded,
+        Option<(DocumentInfo, Vec<ParsedSegment<'a>>)>,
+    ),
+    DecodeError,
+> {
+    if let EmbeddedPolicy::Strict = policy {
+        let prepared = PreparedEmbedded {
             bytes: None,
             recoveries: Vec::new(),
             limits: *limits,
-        });
+        };
+        return Ok((prepared, None));
     }
     // Validate the original framing, references and page lifecycle before any change.
     let (info, segments) = parse_embedded_document(input, limits, globals)?;
@@ -391,14 +408,14 @@ pub(crate) fn prepare(
             .checked_add(allocation_size::<EmbeddedRecovery>(recoveries.len())?)
             .ok_or(MalformedError::IntegerOverflow)?
     };
-    let bytes = if recoveries.is_empty() {
-        None
+    let (bytes, parsed) = if recoveries.is_empty() {
+        (None, Some((info, segments)))
     } else {
         extra_work = extra_work
             .checked_add(input_bytes)
             .ok_or(MalformedError::IntegerOverflow)?;
         budget(LimitKind::Work, extra_work, limits.max_work_units)?;
-        Some(normalized_bytes(input, &recoveries)?)
+        (Some(normalized_bytes(input, &recoveries)?), None)
     };
     let mut remaining = *limits;
     remaining.max_work_units = remaining
@@ -413,11 +430,23 @@ pub(crate) fn prepare(
         .max_decoder_managed_memory_bytes
         .checked_sub(retained)
         .ok_or(MalformedError::IntegerOverflow)?;
-    Ok(PreparedEmbedded {
+    let prepared = PreparedEmbedded {
         bytes,
         recoveries,
         limits: remaining,
-    })
+    };
+    Ok((prepared, parsed))
+}
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(crate) fn prepare(
+    input: &[u8],
+    globals: Option<&GlobalSegments>,
+    policy: EmbeddedPolicy,
+    limits: &Limits,
+) -> Result<PreparedEmbedded, DecodeError> {
+    let (prepared, _parsed) = prepare_for_decode(input, globals, policy, limits)?;
+    Ok(prepared)
 }
 
 impl Decoder {

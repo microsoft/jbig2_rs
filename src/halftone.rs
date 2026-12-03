@@ -43,11 +43,13 @@ mod scratch;
 pub(crate) use headers::{parse_halftone_header, parse_pattern_dictionary_header};
 #[allow(unused_imports)]
 pub(crate) use planes::{
-    decode_gray_planes, decode_pattern_dictionary, gray_bit_depth, slice_collective_bitmap,
+    decode_collective_pattern_dictionary, decode_gray_planes, decode_pattern_dictionary,
+    gray_bit_depth, slice_collective_bitmap, CollectivePatternDictionary,
 };
 #[allow(unused_imports)]
 pub(crate) use render::{
-    decode_halftone_region, generate_skip_mask, grid_position, validate_pattern_indices,
+    decode_halftone_region, decode_halftone_region_collective, generate_skip_mask, grid_position,
+    validate_pattern_indices,
 };
 pub(crate) use scratch::{
     new_halftone_state_from_scratch, new_pattern_arithmetic_state_from_scratch,

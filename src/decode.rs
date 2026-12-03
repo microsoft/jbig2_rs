@@ -12,9 +12,10 @@ use crate::generic_region::{
     parse_refinement_region_header, GenericRegionError, GenericTemplate, RefinementParameters,
 };
 use crate::halftone::{
-    decode_halftone_region, decode_pattern_dictionary, halftone_error_into_decode,
-    new_halftone_state_from_scratch, new_pattern_arithmetic_state_from_scratch,
-    new_pattern_mmr_state, parse_halftone_header, parse_pattern_dictionary_header, WorkBudget,
+    decode_collective_pattern_dictionary, decode_halftone_region_collective,
+    halftone_error_into_decode, new_halftone_state_from_scratch,
+    new_pattern_arithmetic_state_from_scratch, new_pattern_mmr_state, parse_halftone_header,
+    parse_pattern_dictionary_header, CollectivePatternDictionary, WorkBudget,
 };
 use crate::huffman::{HuffmanError, HuffmanTable};
 use crate::mmr::MmrScratch;
@@ -22,8 +23,9 @@ use crate::reader::ByteReader;
 use crate::segment_data::parse_region_info;
 use crate::segment_header::SegmentType;
 use crate::symbol_text::{
-    decode_symbol_dictionary, decode_text_region, parse_symbol_dictionary_header,
-    DictionaryContexts, SymbolCodebook, SymbolDictionaryInput, SymbolTextError, TextRegionInput,
+    decode_symbol_dictionary_with_scratch, decode_text_region, decode_text_region_into,
+    parse_symbol_dictionary_header, parse_text_region_header, DictionaryContexts, SymbolCodebook,
+    SymbolDictionaryInput, SymbolTextError, TextRegionInput,
 };
 use crate::{
     Bitmap, DecodeError, GenericRegionErrorKind, Limits, MalformedError, UnsupportedFeature,
@@ -59,8 +61,9 @@ use dispatch::{
 use orchestration::{decode_global_resources, decode_segments, decode_segments_collected};
 pub(crate) use rendering::check_combination_operator;
 use rendering::{
-    compose_immediate, find_page_info, note_page_write, require_auxiliary_page,
-    require_matching_geometry, seal_stripe, snapshot_region,
+    compose_immediate_owned, direct_text_page_index, find_page_info, note_page_write,
+    require_auxiliary_page, require_matching_geometry, seal_stripe, snapshot_region,
+    validate_text_segment_tail,
 };
 use resources::{
     allocation_size, bitmap_byte_len, get_huffman_table, get_patterns, get_region_buffer,
@@ -416,7 +419,7 @@ impl<'a> CollectedSymbols<'a> {
 
 type HuffmanTables = Vec<(u32, HuffmanTable)>;
 
-type PatternStore = Vec<(u32, Vec<Bitmap>)>;
+type PatternStore = Vec<(u32, CollectivePatternDictionary)>;
 
 #[derive(Default)]
 #[cfg_attr(verus_keep_ghost, verus_verify)]

@@ -16,7 +16,7 @@ use super::tables::{
 };
 use super::text::decode_text_region_body;
 use super::{
-    check_dimensions, check_symbol_counts, checked_unsigned_delta, decode_mmr, enforce_limit,
+    check_dimensions, check_symbol_counts, checked_unsigned_delta, enforce_limit,
     parse_symbol_dictionary_header, required_integer, symbol_by_id, symbol_id_code_length,
     ArithmeticDictionaryResult, BitReader, Bitmap, CombinationOperator, DecodeError,
     DictionaryClassState, DictionaryContexts, EntropyInteger, EofbPolicy, GenericArithmeticCall,
@@ -113,9 +113,14 @@ pub(super) fn validate_dictionary_contexts(
     Ok(())
 }
 
-/// Decodes one complete symbol-dictionary segment payload (T.88 6.5, 7.4.2).
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires symbol_text_spec::codebook_valid(input.imported_symbols),
+    requires
+        symbol_text_spec::codebook_valid(input.imported_symbols),
+        header_len <= input.payload@.len(),
+        header.adaptive_count <= 4,
+        code_length <= 32,
+        total_symbols as int == symbol_text_spec::codebook_len(input.imported_symbols) + header.new_symbols as int,
+        header.exported_symbols <= total_symbols,
     ensures match out {
         Ok(output) =>
             symbol_text_spec::bitmaps_valid(output.exported_symbols@)
@@ -123,24 +128,16 @@ pub(super) fn validate_dictionary_contexts(
         Err(_) => true,
     },
 ))]
-pub(crate) fn decode_symbol_dictionary(
+fn decode_symbol_dictionary_body(
     input: &SymbolDictionaryInput<'_>,
+    header: SymbolDictionaryHeader,
+    header_len: usize,
+    total_symbols: u32,
+    code_length: u8,
+    mmr_scratch: &mut crate::mmr::MmrScratch,
 ) -> Result<SymbolDictionaryOutput, SymbolTextError> {
     let limits = input.limits;
-    let (header, header_len) = parse_symbol_dictionary_header(input.payload, limits)?;
     let config = header.config;
-
-    let imported_count =
-        u32::try_from(input.imported_symbols.len()).map_err(|_| MalformedError::IntegerOverflow)?;
-    let total_symbols = check_symbol_counts(
-        imported_count,
-        header.new_symbols,
-        header.exported_symbols,
-        limits,
-    )?;
-    let code_length = symbol_id_code_length(total_symbols)?;
-    #[cfg(verus_keep_ghost)]
-    production_segment_symbol_width!(total_symbols, code_length, input, header);
 
     validate_dictionary_contexts(&header, input.used_contexts)?;
 
@@ -175,6 +172,7 @@ pub(crate) fn decode_symbol_dictionary(
                 input.custom_tables,
                 input.used_contexts,
                 limits,
+                mmr_scratch,
             )?;
             (exported, None, retained_refinement, consumed)
         } else {
@@ -215,6 +213,78 @@ pub(crate) fn decode_symbol_dictionary(
         retained_contexts,
         consumed_bytes,
     })
+}
+
+/// Decodes one complete symbol-dictionary segment payload (T.88 6.5, 7.4.2).
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires symbol_text_spec::codebook_valid(input.imported_symbols),
+    ensures match out {
+        Ok(output) =>
+            symbol_text_spec::bitmaps_valid(output.exported_symbols@)
+                && output.consumed_bytes <= input.payload@.len(),
+        Err(_) => true,
+    },
+))]
+pub(crate) fn decode_symbol_dictionary(
+    input: &SymbolDictionaryInput<'_>,
+) -> Result<SymbolDictionaryOutput, SymbolTextError> {
+    let limits = input.limits;
+    let (header, header_len) = parse_symbol_dictionary_header(input.payload, limits)?;
+    let imported_count =
+        u32::try_from(input.imported_symbols.len()).map_err(|_| MalformedError::IntegerOverflow)?;
+    let total_symbols = check_symbol_counts(
+        imported_count,
+        header.new_symbols,
+        header.exported_symbols,
+        limits,
+    )?;
+    let code_length = symbol_id_code_length(total_symbols)?;
+    #[cfg(verus_keep_ghost)]
+    production_segment_symbol_width!(total_symbols, code_length, input, header);
+    let mut scratch = crate::mmr::MmrScratch::default();
+    decode_symbol_dictionary_body(
+        input,
+        header,
+        header_len,
+        total_symbols,
+        code_length,
+        &mut scratch,
+    )
+}
+
+/// Decodes one complete symbol-dictionary segment payload reusing `mmr_scratch`.
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires symbol_text_spec::codebook_valid(input.imported_symbols),
+    ensures match out {
+        Ok(output) =>
+            symbol_text_spec::bitmaps_valid(output.exported_symbols@)
+                && output.consumed_bytes <= input.payload@.len(),
+        Err(_) => true,
+    },
+))]
+pub(crate) fn decode_symbol_dictionary_with_scratch(
+    input: &SymbolDictionaryInput<'_>,
+    mmr_scratch: &mut crate::mmr::MmrScratch,
+) -> Result<SymbolDictionaryOutput, SymbolTextError> {
+    let limits = input.limits;
+    let (header, header_len) = parse_symbol_dictionary_header(input.payload, limits)?;
+    let imported_count =
+        u32::try_from(input.imported_symbols.len()).map_err(|_| MalformedError::IntegerOverflow)?;
+    let total_symbols = check_symbol_counts(
+        imported_count,
+        header.new_symbols,
+        header.exported_symbols,
+        limits,
+    )?;
+    let id_code_length = symbol_id_code_length(total_symbols)?;
+    decode_symbol_dictionary_body(
+        input,
+        header,
+        header_len,
+        total_symbols,
+        id_code_length,
+        mmr_scratch,
+    )
 }
 
 mod arithmetic;

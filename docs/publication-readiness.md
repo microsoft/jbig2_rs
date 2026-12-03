@@ -1,5 +1,32 @@
 # Release validation
 
+## Published 0.3.2 performance maintenance release
+
+`jbig2-decoder` **[0.3.2](release-0.3.2.md)** is published on
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.2) and as GitHub Release
+[`v0.3.2`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.2) from
+`release/0.3`. It backports five Verus-verified x86_64 PDFium performance
+optimizations from `main` (#270–#274 via PRs #275 and #276): 7-bit mode and
+2-level 9-bit / 4-leading-zero MMR run-length LUTs (#270), packed LPS/QE
+renormalization tables with inline conditional-exchange renorm, 1-byte
+non-`0xFF` `byte_in` refill, and a Template 3 no-skip packed-byte fast loop
+(#271), zero-slicing `CollectivePatternDictionary` halftone decoding (#272),
+compile-time 8-bit prefix LUTs for Annex B standard tables A–O, `1..=8`-bit
+custom/symbol-ID LUT attachment, hoisted pure-Huffman symbol dictionary loops
+with `&mut MmrScratch` reuse, and fast `u32` OR/XOR narrow glyph blitting
+(#273), plus direct-to-page pure-Huffman text rendering, O(1) pristine
+full-page swap, and zero-reparse `EmbeddedPolicy::BestEffort` (#274).
+
+Whole-crate pinned Verus verifies `1,871` obligations (`0` errors), `829`
+directly verified production functions, and the same `20` reviewed limitations
+with zero `unsafe` code and zero runtime-proof divergences; runtime LLVM
+coverage is `93.90%` lines / `88.39%` regions / `87.07%` branches.
+
+Rust 1.88.0 MSRV, the dependency-free runtime, strict/compatibility/RGB8
+semantics, 65 semantic groups / 510 contrasts (balanced across 16 CI shards
+under the unchanged 1,050-second guard), and the unpublished image companion
+remain unchanged.
+
 ## Published 0.3.1 performance maintenance release
 
 `jbig2-decoder` **[0.3.1](release-0.3.1.md)** is published on

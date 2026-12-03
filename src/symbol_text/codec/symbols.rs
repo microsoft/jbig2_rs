@@ -272,7 +272,9 @@ pub(crate) fn symbol_id_code_length(symbol_count: u32) -> Result<u8, SymbolTextE
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::huffman::huffman_spec::reader_valid(old(reader)),
-    ensures crate::huffman::huffman_spec::reader_valid(final(reader)),
+    ensures
+        crate::huffman::huffman_spec::reader_valid(final(reader)),
+        final(reader).bytes@ == old(reader).bytes@,
 ))]
 pub(in crate::symbol_text) fn read_symbol_id_runcode_lines(
     reader: &mut BitReader<'_>,
@@ -284,6 +286,7 @@ pub(in crate::symbol_text) fn read_symbol_id_runcode_lines(
         invariant
             index <= RUNCODE_COUNT,
             crate::huffman::huffman_spec::reader_valid(reader),
+            reader.bytes@ == old(reader).bytes@,
         decreases RUNCODE_COUNT - index,
     ))]
     while index < RUNCODE_COUNT {
@@ -298,7 +301,9 @@ pub(in crate::symbol_text) fn read_symbol_id_runcode_lines(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires crate::huffman::huffman_spec::reader_valid(old(reader)),
-    ensures crate::huffman::huffman_spec::reader_valid(final(reader)),
+    ensures
+        crate::huffman::huffman_spec::reader_valid(final(reader)),
+        final(reader).bytes@ == old(reader).bytes@,
 ))]
 pub(in crate::symbol_text) fn decode_symbol_id_code_lengths(
     reader: &mut BitReader<'_>,
@@ -324,6 +329,7 @@ pub(in crate::symbol_text) fn decode_symbol_id_code_lengths(
                 ==> #[trigger] lengths@[index] <= 31,
             symbol_text_spec::work_units(&resources) <= limits.max_work_units,
             crate::huffman::huffman_spec::reader_valid(reader),
+            reader.bytes@ == old(reader).bytes@,
         decreases capacity - lengths@.len(),
     ))]
     while lengths.len() < capacity {
