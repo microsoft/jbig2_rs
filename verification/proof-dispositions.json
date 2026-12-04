@@ -61,7 +61,7 @@
     {
       "id": "document::Decoder::inspect_reader",
       "file": "src/document.rs",
-      "file_sha256": "b98e7c7bf8ed0ddcc476082bda564e2f5ebda0a65925f86313deba3bf1067d77",
+      "file_sha256": "bda4e2ea2802becf2d1a35c381fdb08620a0ba81eb3a0d65b9194f7677c0deb3",
       "status": "reviewed-verifier-limitation",
       "reason": "The remaining path uses the standard Read interface and composed stream/collection behavior, which the pinned project proof does not directly specify. Numeric preflight, owned parsing and individual fallible-allocation helpers are accounted for separately."
     },
