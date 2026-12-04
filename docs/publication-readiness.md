@@ -1,5 +1,26 @@
 # Release validation
 
+## Published 0.3.3 maintenance release
+
+`jbig2-decoder` **[0.3.3](release-0.3.3.md)** is published on
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.3) and as GitHub Release
+[`v0.3.3`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.3) from
+`release/0.3`. It adds three Verus-verified `EmbeddedPolicy::BestEffort`
+recoveries backported from `main` (#278–#280 via PRs #281 and #282):
+missing advisory retention flags in embedded streams and `JBIG2Globals` via
+`Decoder::parse_globals_with_policy` / `DecoderContext::parse_globals_with_policy`
+(#278), exclusive and leading-zero `EndOfStripe` rows on known-height striped
+pages (#279), and pre-page non-drawing resource association (`SymbolDictionary`,
+`PatternDictionary`, `Tables`) when `PageInformation(P)` follows (#280).
+
+All runtime, spec, proof, and test bytes on `v0.3.3` match accepted
+`release/0.3` commit `6c350de` (PR #282). Whole-crate pinned Verus verifies
+`1,910` obligations (`0` errors), `843` directly verified production functions,
+and the same `20` reviewed limitations with zero `unsafe` code and zero
+runtime-proof divergences; runtime LLVM coverage is `93.78%` lines / `88.24%`
+regions / `86.51%` branches. All `EmbeddedPolicy::Strict` and standalone
+validators and ITU-T T.88 normative proofs remain untouched.
+
 ## Published 0.3.2 performance maintenance release
 
 `jbig2-decoder` **[0.3.2](release-0.3.2.md)** is published on
