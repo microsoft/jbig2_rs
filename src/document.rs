@@ -34,6 +34,8 @@ mod document_properties;
 mod document_shared;
 
 pub(crate) mod embedded;
+mod embedded_recoveries;
+mod embedded_stripes;
 mod input;
 mod pages;
 mod parsing;
