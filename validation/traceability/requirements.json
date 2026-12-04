@@ -30,7 +30,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "0cfdfb077ac4bb7a7fd4abfb8cb7c482a7f9bd87fbd84a77d3b2bcf6711a6de2",
-    "project_source_sha256": "83a273e7ef320e3db8fe716ba04c6ee327182bae1b5d890c5547f10b6183dd7c",
+    "project_source_sha256": "de5da6fc64e48ee7cf124dc5acdabd50b8b80369ce234022107d32d0b2308918",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2329,7 +2329,7 @@
     "src/decode/tests/container_routes.rs": "d84b63cd8fa430c1adec78535df904cf3521f33212cdefe8ee28241bc4c56b39",
     "src/decode/tests/direct_and_reuse.rs": "d46a5cbd0ee0791141d8b6115f090faa7a0315dc51437dcfb643dce6b58e116c",
     "src/decode/tests/symbol_resources.rs": "24719ad15a640fcf10768c20a32e1dfad13ebff9fd330e3ffdc84ebdf31ae2f7",
-    "src/document.rs": "e9ac0a112e6e6b195c7c7a22af5f3da1e685a5f19380109ea906770dd7aca6a5",
+    "src/document.rs": "3320924bf295be7a039a16a0379df7897be500a9689d1d9fd1911b68075f693c",
     "src/document/pages.rs": "3a10ba252984750ca7fbf6add8445eaf785c6fdaabb7594b7cb1112c689679b6",
     "src/document/parsing.rs": "27f627f0a93a08f9927c9515947be0a7fad019525b95ebff3f2cce1e71c750bc",
     "src/document/references.rs": "69acd07c8e2da002936fa8826f054dd254aecaec34c6904514daaf760841b9e4",
