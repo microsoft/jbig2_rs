@@ -826,7 +826,9 @@ MUTATIONS = tuple(
         "before": "production_mmr_row_termination!(row, height);",
         "after": (
             "production_mmr_row_termination!(row, height);\n"
-            "        if row == 0 && transitions.len() > 2 { transitions[0] = 0; }"
+            "        if row == 0 && transitions.as_slice().len() > 2 { "
+            "match transitions { TransitionBuf::Inline { data, .. } => data[0] = 0, "
+            "TransitionBuf::Heap(vec) => vec[0] = 0 } }"
         ),
         "target": "lib",
         "test": "mmr::tests::transition_cache::decoded_reference_cache_matches_the_last_physical_row",
