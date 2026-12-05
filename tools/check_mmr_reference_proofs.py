@@ -153,9 +153,18 @@ CASES = (
         "raster_reference_cache_corrupted_after_row_swap",
         """
             if row == 0 && transitions.as_slice().len() > 2 {
+                #[cfg(verus_keep_ghost)]
+                proof_decl! { let ghost before_corrupt = transitions@; }
                 match transitions {
                     TransitionBuf::Inline { data, .. } => data[0] = 0,
                     TransitionBuf::Heap(vec) => vec[0] = 0,
+                }
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    reveal(<TransitionBuf as View>::view);
+                    reveal(mmr_spec::reference_line_valid);
+                    reveal(mmr_spec::transitions_ordered);
+                    vstd::assert_seqs_equal!(transitions@, before_corrupt.update(0, 0));
                 }
             }""",
     ),
