@@ -8,7 +8,7 @@
       "stream_sha256": "d7fed4f97e960c45c404eb94dac84cfcd1dbb77f774aa3c58c052783c130b543",
       "source_files_sha256": {
         "src/huffman.rs": "aa2d26ae70bcfaad42c82b12c13676f1912946070cc6c9001e96fe78aed4b096",
-        "src/huffman/construction.rs": "fc0451f78134ab4c63de806646b17541cde19759877c85b24db68b920142c97e",
+        "src/huffman/construction.rs": "8f8a9ca1a43423df2517c31f552f9e7255fedd16b81c6300812eff41fefb33ca",
         "src/huffman/decoding.rs": "a10a5cdede465a740ea0b7aefa5854ab6276171fe44b50f0aff7fd9423af03c0",
         "src/huffman/tables.rs": "d64eafa6a985558abd3869bf599e095baaa4a57d3d826358f4642208a1561f5f",
         "src/huffman/tests.rs": "88a105ff51989cf7cae8e13e5b6d069669571707a27546890a063e464a9c944d",
@@ -59,7 +59,7 @@
       "source_files_sha256": {
         "src/mmr.rs": "2675e002dad5ddd9526bec463e111d4715f65a1e595d0690d0ec9188465b029c",
         "src/mmr/codes.rs": "370e0edc3f4b64a607728fde96b78b7c80f325802b928409c4381099fc4e69d7",
-        "src/mmr/memory.rs": "801a1a6b8ecece6534fb031e83d56d4a5f6f67ca7ead8256e340cb631ab6e860",
+        "src/mmr/memory.rs": "75d0b77c5b9399e15cfe3d50c1400a453dbd9617f2843fe51880458ae6cfe139",
         "src/mmr/raster.rs": "a7b83da3920dcfa42c2577fa5004b4ef29951b37be8f8fcb9822be59e3bb20ef",
         "src/mmr/reference.rs": "f188b7e27296b8449df1aa17d5d48678977ac195fe381824626618ce5da7c818",
         "src/mmr/spans.rs": "75b86fc99088936b2596ba6b5810a414f331caeec38a3c0dbc19518ac38857cc",

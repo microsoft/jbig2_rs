@@ -115,36 +115,19 @@ fn write_be_u32(bytes: &mut [u8], offset: usize, value: u32) {
     bytes[offset + 3] = value as u8;
 }
 
-#[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures match out {
-        Ok(()) => final(bytes)@.len() == old(bytes)@.len(),
-        Err(_) => true,
-    },
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires
+        offset + (if long_page { 4usize } else { 1usize }) <= old(bytes)@.len(),
+        long_page || page <= u8::MAX as u32,
+    ensures
+        final(bytes)@.len() == old(bytes)@.len(),
 ))]
 #[allow(clippy::cast_possible_truncation)]
-fn patch_page_association(
-    bytes: &mut [u8],
-    offset: usize,
-    width: usize,
-    page: u32,
-) -> Result<(), DecodeError> {
-    let end = offset
-        .checked_add(width)
-        .ok_or(MalformedError::IntegerOverflow)?;
-    if end > bytes.len() {
-        return Err(MalformedError::IntegerOverflow.into());
-    }
-    if width == 1 {
-        let Ok(byte) = u8::try_from(page) else {
-            return Err(MalformedError::IntegerOverflow.into());
-        };
-        bytes[offset] = byte;
-        Ok(())
-    } else if width == 4 {
+fn patch_page_association(bytes: &mut [u8], offset: usize, long_page: bool, page: u32) {
+    if long_page {
         write_be_u32(bytes, offset, page);
-        Ok(())
     } else {
-        Err(MalformedError::IntegerOverflow.into())
+        bytes[offset] = page as u8;
     }
 }
 
@@ -285,7 +268,7 @@ pub(super) fn prescan_embedded(
                 let header_len = payload_start
                     .checked_sub(start)
                     .ok_or(MalformedError::IntegerOverflow)?;
-                if header_len < 11 || payload_start > input.len() {
+                if header_len < 11 {
                     return Err(MalformedError::InvalidUnknownSegmentLength(36).into());
                 }
                 let number = read_be_u32_at(input, start);
@@ -304,7 +287,11 @@ pub(super) fn prescan_embedded(
                 };
                 let remaining = reader.remaining_bytes();
                 let total_payload_len = find_unknown_generic_length(remaining, limits)?;
-                if total_payload_len < 24 || total_payload_len > remaining.len() {
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    reveal(super::document_spec::unknown_generic_window);
+                }
+                if total_payload_len < 24 {
                     return Err(MalformedError::MissingGenericRegionTerminator.into());
                 }
                 let mmr = (remaining[17] & 0x01) != 0;
@@ -313,11 +300,6 @@ pub(super) fn prescan_embedded(
                 let norm_payload_len = total_payload_len - strip_tail;
                 let norm_len_u32 =
                     u32::try_from(norm_payload_len).map_err(|_| MalformedError::IntegerOverflow)?;
-                let mut region_flags = remaining[16];
-                let clear_bit4 = (region_flags & 0xf0) == 0x10;
-                if clear_bit4 {
-                    region_flags &= !0x10;
-                }
 
                 reader.read_bytes(total_payload_len)?;
                 ensure_buffer(&mut out, input, start)?;
@@ -329,9 +311,6 @@ pub(super) fn prescan_embedded(
                 let out_payload_start = buf.len();
                 append_slice(buf, input, payload_start, payload_start + norm_payload_len)?;
                 write_be_u32(buf, out_payload_start + 4, row_count);
-                if clear_bit4 {
-                    buf[out_payload_start + 16] = region_flags;
-                }
 
                 let type_bytes = allocation_size::<(u32, SegmentType)>(
                     seen_types
@@ -365,19 +344,6 @@ pub(super) fn prescan_embedded(
                     input_bytes,
                     limits,
                 )?;
-                if clear_bit4 {
-                    record(
-                        &mut recoveries,
-                        EmbeddedRecovery {
-                            segment: number,
-                            page,
-                            byte_offset: payload_start + 16,
-                            kind: EmbeddedRecoveryKind::ReservedRegionBit4,
-                        },
-                        input_bytes,
-                        limits,
-                    )?;
-                }
                 continue;
             }
             Err(error) => return Err(error),
@@ -386,9 +352,6 @@ pub(super) fn prescan_embedded(
         let payload_start = reader.position();
         let payload = read_payload(&mut reader, &header, limits)?;
         let end = reader.position();
-        if end > input.len() || start > payload_start || payload_start > end {
-            return Err(MalformedError::IntegerOverflow.into());
-        }
 
         // #286 #4: Omit unknown necessary Extension segments (type 62, bit 31 set).
         if header.segment_type == SegmentType::Extension && payload.len() >= 4 {
@@ -454,7 +417,7 @@ pub(super) fn prescan_embedded(
         }
 
         let mut effective_page = header.page_association;
-        let mut eop_patch: Option<(usize, usize, u32, EmbeddedRecoveryKind)> = None;
+        let mut eop_patch: Option<(usize, bool, u32, EmbeddedRecoveryKind)> = None;
 
         if !is_globals {
             if header.segment_type == SegmentType::PageInformation {
@@ -491,17 +454,15 @@ pub(super) fn prescan_embedded(
                         let flags = *input
                             .get(flag_offset)
                             .ok_or(MalformedError::IntegerOverflow)?;
-                        let width: usize = if flags & 0x40 != 0 { 4 } else { 1 };
-                        let fits = width == 4 || target_page <= u32::from(u8::MAX);
+                        let long_page = (flags & 0x40) != 0;
+                        let width: usize = if long_page { 4 } else { 1 };
+                        let fits = long_page || target_page <= u32::from(u8::MAX);
                         let tail_len = 4 + width;
-                        if fits
-                            && payload_start >= tail_len
-                            && payload_start - tail_len >= start + 5
-                        {
+                        if fits && payload_start - start >= 5 + tail_len {
                             let offset = payload_start - tail_len;
                             effective_page = target_page;
                             owner_index = Some(0);
-                            eop_patch = Some((offset, width, target_page, kind));
+                            eop_patch = Some((offset, long_page, target_page, kind));
                         }
                     }
                 }
@@ -550,24 +511,24 @@ pub(super) fn prescan_embedded(
         if let Some(buf) = out.as_mut() {
             let out_start = buf.len();
             if let Some((new_sdflags, Some(drop_idx))) = sd_fix {
-                if header.byte_length != payload_start - start {
+                if header.byte_length < 11
+                    || header.byte_length != payload_start - start
+                    || header.retention_flags.values.is_empty()
+                {
                     return Err(MalformedError::IntegerOverflow.into());
                 }
                 emit_header_without_ref(buf, input, start, &header, drop_idx)?;
                 let out_payload_start = buf.len();
                 append_slice(buf, input, payload_start, end)?;
-                if out_payload_start + 1 >= buf.len() {
-                    return Err(MalformedError::IntegerOverflow.into());
-                }
                 buf[out_payload_start] = ((new_sdflags >> 8) & 0xff) as u8;
                 buf[out_payload_start + 1] = (new_sdflags & 0xff) as u8;
             } else {
                 append_slice(buf, input, start, end)?;
-                if let Some((offset, width, target_page, _)) = eop_patch {
+                if let Some((offset, long_page, target_page, _)) = eop_patch {
                     let rel = offset
                         .checked_sub(start)
                         .ok_or(MalformedError::IntegerOverflow)?;
-                    patch_page_association(buf, out_start + rel, width, target_page)?;
+                    patch_page_association(buf, out_start + rel, long_page, target_page);
                 }
                 if clear_region_bit4 {
                     let rel = (payload_start - start) + 16;

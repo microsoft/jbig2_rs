@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "160d67416a3940e17cc98a52cd3617263d4b2679d35babe8450fd0d3c83c0c82",
+    "project_source_sha256": "4a635fc444810eca4a34094358a88345a14f414425418198f4c6990c1736a6ed",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2519,7 +2519,7 @@
     "src/colour/document.rs": "08b6c36832edc0c18614a689c8f8b23f4cd31c70f63af651b2a48e193506a931",
     "src/colour/palette.rs": "d4296badb1126042934d4bc674421938803ff5888dc14da9e17077f67cb6a18f",
     "src/decode.rs": "a64042c684925bd34fa2b46cb523b662c75cd28e730f5498f49dbe6d24651db9",
-    "src/decode/api.rs": "38703d8fc297890100fb7948365ff7b570aaf5d9c229603257dfd953b16d94ea",
+    "src/decode/api.rs": "6b769c239929b8172ee2df18fce752378ec4a097f99a238f83787cb729c7abb8",
     "src/decode/dispatch.rs": "ba5f6a5f4acdc0d8a572e45e8b9baa3ced7b708284fba4b71344728810952564",
     "src/decode/dispatch/references.rs": "e116f97db975f999375a27a94e13508eee44384b4c62d4bd1a071043b70dd44b",
     "src/decode/orchestration.rs": "be2a83f06dab6f665ba23f58e4e3cc04a1d4ba5a3a5f35766eb14f6d675c0d52",
@@ -2556,7 +2556,7 @@
     "src/halftone/tests/geometry_and_render.rs": "e88874ff5956b1a9dd0d65754bb45d72fc17d5f4449c666f4fa0f9c4c7d23ca7",
     "src/halftone/tests/headers_and_patterns.rs": "ef5f90a9b1eaf32619dc22c6f49b5d6d6ccbf32f9bdacfc6507f29c15efa9f70",
     "src/huffman.rs": "aa2d26ae70bcfaad42c82b12c13676f1912946070cc6c9001e96fe78aed4b096",
-    "src/huffman/construction.rs": "fc0451f78134ab4c63de806646b17541cde19759877c85b24db68b920142c97e",
+    "src/huffman/construction.rs": "8f8a9ca1a43423df2517c31f552f9e7255fedd16b81c6300812eff41fefb33ca",
     "src/huffman/decoding.rs": "a10a5cdede465a740ea0b7aefa5854ab6276171fe44b50f0aff7fd9423af03c0",
     "src/huffman/lookup.rs": "36bae9acc8d412c83084ac7da8edd9b18a06f0eb468d85a679c0182ea17bb2f0",
     "src/huffman/tests/cache_map.rs": "f23c613579a0ec2611fc2b9c41ddc45a8110b31d3ebcdb32eae3c80d4dd632fe",

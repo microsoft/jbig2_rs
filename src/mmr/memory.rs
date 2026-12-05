@@ -46,6 +46,7 @@ pub(super) fn enforce_work(actual: u64, limits: &Limits) -> Result<(), MmrError>
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires width <= super::raster::INLINE_MAX_WIDTH,
     ensures match out {
         Ok(()) =>
             final(scratch).transitions@.len() == 0
@@ -60,15 +61,7 @@ pub(super) fn check_inline_transition_budget(
     limits: &Limits,
     scratch: &mut MmrScratch,
 ) -> Result<(), MmrError> {
-    let capacity_u64 = u64::from(width)
-        .checked_add(2)
-        .ok_or(MmrError::IntegerOverflow)?;
-    let transition_bytes = capacity_u64
-        .checked_mul(4)
-        .ok_or(MmrError::IntegerOverflow)?;
-    let all_transition_bytes = transition_bytes
-        .checked_mul(2)
-        .ok_or(MmrError::IntegerOverflow)?;
+    let all_transition_bytes = (u64::from(width) + 2) * 8;
     let bitmap_bytes = bitmap.allocated_bytes();
     let total = bitmap_bytes
         .checked_add(all_transition_bytes)

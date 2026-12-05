@@ -118,6 +118,8 @@ pub(super) fn trailing_unused_tables_ref_index(
         header.referred_segments@.len() >= 1,
         header_start <= input@.len(),
         header.byte_length <= input@.len() - header_start,
+        header.byte_length >= 11,
+        header.retention_flags.values@.len() > 0,
     ensures match out {
         Ok(()) => final(buf)@.len() <= old(buf)@.len() + header.byte_length,
         Err(_) => true,
@@ -131,9 +133,6 @@ pub(super) fn emit_header_without_ref(
     header: &SegmentHeader,
     drop_index: usize,
 ) -> Result<(), DecodeError> {
-    if header.byte_length < 11 {
-        return Err(MalformedError::IntegerOverflow.into());
-    }
     let orig_count = header.referred_segments.len();
     let new_count = orig_count - 1;
     let flags_offset = header_start
@@ -148,8 +147,7 @@ pub(super) fn emit_header_without_ref(
     } else {
         4
     };
-    let retain_self =
-        !header.retention_flags.values.is_empty() && header.retention_flags.retain_this_segment();
+    let retain_self = header.retention_flags.retain_this_segment();
 
     let count_and_ret_len: usize = if new_count <= 4 {
         1
@@ -200,27 +198,23 @@ pub(super) fn emit_header_without_ref(
                 orig_count == header.referred_segments@.len(),
                 new_count == orig_count - 1,
                 new_count <= 4,
-                out_bit <= 1 + new_count,
+                i <= drop_index ==> out_bit == i + 1,
+                i > drop_index ==> out_bit == i,
                 buf@.len() == start_len + 5,
             decreases orig_count - i,
         ))]
         while i < orig_count {
             if i != drop_index {
-                if header.retention_flags.retain_referred_segment(i) == Some(true) && out_bit < 8 {
+                if header.retention_flags.retain_referred_segment(i) == Some(true) {
                     b |= 1_u8 << (out_bit as u8);
                 }
-                if out_bit <= new_count {
-                    out_bit += 1;
-                }
+                out_bit += 1;
             }
             i += 1;
         }
         push_byte(buf, b)?;
     } else {
-        let count_u32 = u32::try_from(new_count).map_err(|_| MalformedError::IntegerOverflow)?;
-        if count_u32 >= (1_u32 << 29) {
-            return Err(MalformedError::IntegerOverflow.into());
-        }
+        let count_u32 = new_count as u32;
         push_be_u32(buf, 0xe000_0000_u32 | count_u32)?;
         let ret_bytes = (new_count / 8) + 1;
         let mut byte_idx = 0_usize;

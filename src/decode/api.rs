@@ -489,27 +489,19 @@ impl DecoderContext<'_> {
     ) -> Result<crate::EmbeddedResult<DecodedDocument>, DecodeError> {
         #[cfg(verus_keep_ghost)]
         proof! { crate::document::decoder_context_fields(); }
+        if matches!(policy, crate::EmbeddedPolicy::Strict) {
+            let value = Decoder::new(*self.limits()).decode_embedded_strict_tables_internal(
+                input,
+                globals,
+                &mut self.mmr,
+            )?;
+            return Ok(crate::EmbeddedResult {
+                value,
+                recoveries: Vec::new(),
+            });
+        }
         let (prepared, parsed) =
             crate::document::embedded::prepare_for_decode(input, globals, policy, self.limits())?;
-        if matches!(policy, crate::EmbeddedPolicy::Strict) {
-            let result = match parsed {
-                Some((info, segments, preparsed_tables)) => Decoder::new(prepared.limits())
-                    .decode_embedded_parsed(
-                        input.len(),
-                        info,
-                        &segments,
-                        preparsed_tables,
-                        globals,
-                        &mut self.mmr,
-                    ),
-                None => Decoder::new(prepared.limits()).decode_embedded_strict_tables_internal(
-                    prepared.input(input),
-                    globals,
-                    &mut self.mmr,
-                ),
-            };
-            return prepared.finish(result);
-        }
         let mut runtime_recoveries = Vec::new();
         let result = match parsed {
             Some((info, segments, preparsed_tables)) => Decoder::new(prepared.limits())

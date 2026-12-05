@@ -5,6 +5,10 @@
 
 #[path = "public_envelope/embedded_edge_recoveries.rs"]
 mod embedded_edge_recoveries;
+#[path = "public_envelope/embedded_pdfium_coverage.rs"]
+mod embedded_pdfium_coverage;
+#[path = "public_envelope/embedded_pdfium_edges.rs"]
+mod embedded_pdfium_edges;
 #[path = "public_envelope/embedded_pdfium_recoveries.rs"]
 mod embedded_pdfium_recoveries;
 #[path = "public_envelope/embedded_policy.rs"]

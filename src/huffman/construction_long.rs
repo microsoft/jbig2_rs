@@ -10,8 +10,6 @@ use super::{
 };
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        line_count == owned_lines@.len(),
     ensures
         match out {
             Ok(table) =>
@@ -28,9 +26,9 @@ use super::{
 #[inline(never)]
 pub(super) fn from_line_source_long(
     owned_lines: Vec<HuffmanLine>,
-    line_count: usize,
     limits: &Limits,
 ) -> Result<HuffmanTable, HuffmanError> {
+    let line_count = owned_lines.len();
     let mut length_count = [0_u32; MAX_PREFIX_LEN + 1];
     let mut count_index = 0_usize;
     #[cfg(verus_keep_ghost)]
@@ -101,6 +99,7 @@ pub(super) fn from_line_source_long(
     let mut ordered_lines = Vec::new();
     try_reserve::<u32>(&mut ordered_lines, line_count)?;
 
+    let oversubscribed = HuffmanTableError::Oversubscribed;
     let mut length = 1_usize;
     #[cfg(verus_keep_ghost)]
     proof! {
@@ -172,9 +171,8 @@ pub(super) fn from_line_source_long(
                 proof_decl! { let ghost before_order = ordered_lines@; }
                 let line = owned_lines[index];
                 if usize::from(line.prefix_len) == length {
-                    let index = u32::try_from(index).map_err(|_| {
-                        HuffmanError::InvalidTable(HuffmanTableError::Oversubscribed)
-                    })?;
+                    let index = u32::try_from(index)
+                        .map_err(|_| HuffmanError::InvalidTable(oversubscribed))?;
                     ordered_lines.push(index);
                 }
                 #[cfg(verus_keep_ghost)]

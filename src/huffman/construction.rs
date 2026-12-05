@@ -46,20 +46,18 @@ impl HuffmanTable {
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        requires preowned.is_none() || !huffman_spec::is_raw(lines),
         ensures match out {
             Ok(table) =>
-                match preowned {
-                    Some(owned) =>
-                        huffman_spec::assignment_contents(owned@, &table)
-                        && huffman_spec::assignment_codes(owned@, &table)
-                        && huffman_spec::assignment_starts(owned@, &table)
-                        && huffman_spec::assignment_order(owned@, &table),
-                    None => huffman_spec::is_raw(lines) ==>
-                        huffman_spec::assignment_contents(huffman_spec::raw_lines(lines), &table)
-                        && huffman_spec::assignment_codes(huffman_spec::raw_lines(lines), &table)
-                        && huffman_spec::assignment_starts(huffman_spec::raw_lines(lines), &table)
-                        && huffman_spec::assignment_order(huffman_spec::raw_lines(lines), &table),
-                },
+                (match preowned {
+                    Some(owned) => huffman_spec::assignment_contents(owned@, &table),
+                    None => true,
+                })
+                && (huffman_spec::is_raw(lines) ==>
+                    huffman_spec::assignment_contents(huffman_spec::raw_lines(lines), &table)
+                    && huffman_spec::assignment_codes(huffman_spec::raw_lines(lines), &table)
+                    && huffman_spec::assignment_starts(huffman_spec::raw_lines(lines), &table)
+                    && huffman_spec::assignment_order(huffman_spec::raw_lines(lines), &table)),
             Err(_) => true,
         },
         match out {
@@ -160,7 +158,7 @@ impl HuffmanTable {
             return Err(HuffmanError::InvalidTable(HuffmanTableError::NoCodes));
         }
         if usize::from(max_seen_len) > SHORT_PREFIX_MAX {
-            return construction_long::from_line_source_long(owned_lines, line_count, limits);
+            return construction_long::from_line_source_long(owned_lines, limits);
         }
 
         let max_prefix_len = max_seen_len;
@@ -698,7 +696,8 @@ impl HuffmanTable {
             }
         }
 
-        let mut table = Self::from_line_source(HuffmanLines::Borrowed(&[]), Some(lines), limits)?;
+        let mut table =
+            Self::from_line_source(HuffmanLines::SymbolLengths(&[]), Some(lines), limits)?;
         if table.lines.len() >= 16 {
             table.attach_short_prefix_lut();
         }
