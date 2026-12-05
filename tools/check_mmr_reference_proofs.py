@@ -152,8 +152,11 @@ CASES = (
     cache_raster_case(
         "raster_reference_cache_corrupted_after_row_swap",
         """
-            if row == 0 && transitions.len() > 2 {
-                transitions[0] = 0;
+            if row == 0 && transitions.as_slice().len() > 2 {
+                match transitions {
+                    TransitionBuf::Inline { data, .. } => data[0] = 0,
+                    TransitionBuf::Heap(vec) => vec[0] = 0,
+                }
             }""",
     ),
     case(

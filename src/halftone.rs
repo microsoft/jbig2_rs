@@ -48,7 +48,8 @@ pub(crate) use planes::{
 };
 #[allow(unused_imports)]
 pub(crate) use render::{
-    decode_halftone_region, decode_halftone_region_collective, generate_skip_mask, grid_position,
+    decode_halftone_region, decode_halftone_region_collective,
+    decode_halftone_region_collective_with_policy, generate_skip_mask, grid_position,
     validate_pattern_indices,
 };
 pub(crate) use scratch::{
@@ -56,9 +57,6 @@ pub(crate) use scratch::{
 };
 
 /// Errors specific to pattern-dictionary and halftone decoding.
-///
-/// The structural variants need corresponding public [`MalformedError`]
-/// variants when this module is wired into the segment dispatcher.
 #[derive(Debug)]
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 pub(crate) enum HalftoneError {

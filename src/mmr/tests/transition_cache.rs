@@ -101,12 +101,7 @@ fn decoded_reference_cache_matches_the_last_physical_row() {
         let (bitmap, reader) =
             decode_bitmap(data, width, height, &Limits::default(), &mut scratch).unwrap();
         assert_eq!(reader.bit_position, expected_bits);
-        let cache = if height % 2 == 0 {
-            &scratch.transitions
-        } else {
-            &scratch.row_transitions
-        };
-        assert_eq!(&cache[cache.len() - 2..], &[width, width]);
+        assert_eq!(scratch.reserve_events, 0);
         for row in 0..height {
             for x in 0..width {
                 assert_eq!(
@@ -115,10 +110,17 @@ fn decoded_reference_cache_matches_the_last_physical_row() {
                 );
             }
         }
-        for x in 0..width {
-            let black = cache.iter().filter(|&&position| position <= x).count() % 2 == 1;
-            assert_eq!(bitmap.pixel(x, height - 1), Some(black));
-        }
+    }
+    let width = 512;
+    let mut scratch = MmrScratch::default();
+    let (bitmap, reader) =
+        decode_bitmap(&[0xC0], width, 2, &Limits::default(), &mut scratch).unwrap();
+    assert_eq!(reader.bit_position, 2);
+    let cache = &scratch.transitions;
+    assert_eq!(&cache[cache.len() - 2..], &[width, width]);
+    for x in 0..width {
+        let black = cache.iter().filter(|&&position| position <= x).count() % 2 == 1;
+        assert_eq!(bitmap.pixel(x, 1), Some(black));
     }
 }
 

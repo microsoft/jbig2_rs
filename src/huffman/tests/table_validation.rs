@@ -574,7 +574,7 @@ fn standard_tables_match_static_tables_across_all_annex_b_variants() {
         (StandardHuffmanTable::N, StandardLines::N),
         (StandardHuffmanTable::O, StandardLines::O),
     ] {
-        let dynamic = HuffmanTable::from_line_source(HuffmanLines::Standard(lines), &limits)
+        let dynamic = HuffmanTable::from_line_source(HuffmanLines::Standard(lines), None, &limits)
             .expect("dynamic standard table");
         let cloned = HuffmanTable::standard(variant, &limits).expect("cloned standard table");
         let static_table =
