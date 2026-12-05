@@ -5,27 +5,19 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use super::{
     build_prefix_lookup, canonical_first_code, canonical_range_fits, check_table_memory,
-    try_reserve, HuffmanError, HuffmanLine, HuffmanLines, HuffmanTable, HuffmanTableError, Limits,
+    try_reserve, HuffmanError, HuffmanLine, HuffmanTable, HuffmanTableError, Limits,
     LongPrefixTables, TableSlice, WideCode, MAX_PREFIX_LEN, MIN_FAST_PREFIX_LEN, SHORT_PREFIX_MAX,
 };
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        line_count == owned_lines@.len(),
-        huffman_spec::is_raw(lines) ==>
-            owned_lines@ == huffman_spec::raw_lines(lines)
-            && line_count == huffman_spec::raw_lines(lines).len(),
     ensures
         match out {
-            Ok(table) => huffman_spec::is_raw(lines) ==>
-                huffman_spec::assignment_contents(huffman_spec::raw_lines(lines), &table)
-                && huffman_spec::assignment_codes(huffman_spec::raw_lines(lines), &table)
-                && huffman_spec::assignment_starts(huffman_spec::raw_lines(lines), &table)
-                && huffman_spec::assignment_order(huffman_spec::raw_lines(lines), &table),
-            Err(_) => true,
-        },
-        match out {
-            Ok(table) => huffman_lookup_spec::table_lookup_valid(&table),
+            Ok(table) =>
+                huffman_spec::assignment_contents(owned_lines@, &table)
+                && huffman_spec::assignment_codes(owned_lines@, &table)
+                && huffman_spec::assignment_starts(owned_lines@, &table)
+                && huffman_spec::assignment_order(owned_lines@, &table)
+                && huffman_lookup_spec::table_lookup_valid(&table),
             Err(_) => true,
         },
 ))]
@@ -33,27 +25,21 @@ use super::{
 #[cold]
 #[inline(never)]
 pub(super) fn from_line_source_long(
-    lines: HuffmanLines<'_>,
     owned_lines: Vec<HuffmanLine>,
-    line_count: usize,
     limits: &Limits,
 ) -> Result<HuffmanTable, HuffmanError> {
+    let line_count = owned_lines.len();
     let mut length_count = [0_u32; MAX_PREFIX_LEN + 1];
     let mut count_index = 0_usize;
     #[cfg(verus_keep_ghost)]
     proof! {
-        if huffman_spec::is_raw(lines) {
-            huffman_spec::histogram_empty(huffman_spec::raw_lines(lines), length_count@);
-        }
+        huffman_spec::histogram_empty(owned_lines@, length_count@);
     }
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
             count_index <= line_count,
             line_count == owned_lines@.len(),
-            huffman_spec::is_raw(lines) ==> owned_lines@ == huffman_spec::raw_lines(lines),
-            huffman_spec::is_raw(lines) ==> line_count == huffman_spec::raw_lines(lines).len(),
-            huffman_spec::is_raw(lines) ==>
-                huffman_spec::histogram(huffman_spec::raw_lines(lines), length_count@, count_index as nat),
+            huffman_spec::histogram(owned_lines@, length_count@, count_index as nat),
         decreases line_count - count_index,
     ))]
     while count_index < line_count {
@@ -72,11 +58,9 @@ pub(super) fn from_line_source_long(
         }
         #[cfg(verus_keep_ghost)]
         proof! {
-            if huffman_spec::is_raw(lines) {
-                huffman_spec::histogram_step(
-                    huffman_spec::raw_lines(lines), old_counts, length_count@, count_index as nat,
-                );
-            }
+            huffman_spec::histogram_step(
+                owned_lines@, old_counts, length_count@, count_index as nat,
+            );
         }
         count_index += 1;
     }
@@ -115,27 +99,23 @@ pub(super) fn from_line_source_long(
     let mut ordered_lines = Vec::new();
     try_reserve::<u32>(&mut ordered_lines, line_count)?;
 
+    let oversubscribed = HuffmanTableError::Oversubscribed;
     let mut length = 1_usize;
     #[cfg(verus_keep_ghost)]
     proof! {
-        assert(huffman_spec::is_raw(lines) ==>
-            huffman_spec::assignment_prefix(
-                huffman_spec::raw_lines(lines), first_code@, first_line@, ordered_lines@, 1,
-            ));
+        assert(huffman_spec::assignment_prefix(
+            owned_lines@, first_code@, first_line@, ordered_lines@, 1,
+        ));
     }
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
             1 <= length,
             length <= max_prefix_len as usize + 1,
             line_count == owned_lines@.len(),
-            huffman_spec::is_raw(lines) ==> owned_lines@ == huffman_spec::raw_lines(lines),
-            huffman_spec::is_raw(lines) ==> line_count == huffman_spec::raw_lines(lines).len(),
-            huffman_spec::is_raw(lines) ==>
-                huffman_spec::histogram(huffman_spec::raw_lines(lines), length_count@, line_count as nat),
-            huffman_spec::is_raw(lines) ==>
-                huffman_spec::assignment_prefix(
-                    huffman_spec::raw_lines(lines), first_code@, first_line@, ordered_lines@, length as nat,
-                ),
+            huffman_spec::histogram(owned_lines@, length_count@, line_count as nat),
+            huffman_spec::assignment_prefix(
+                owned_lines@, first_code@, first_line@, ordered_lines@, length as nat,
+            ),
             forall|i: int| 0 <= i < length && i <= 32 ==>
                 first_code@[i].limbs@[1] == 0
                 && first_code@[i].limbs@[2] == 0
@@ -180,11 +160,9 @@ pub(super) fn from_line_source_long(
                     index <= line_count,
                     line_count == owned_lines@.len(),
                     1 <= length <= max_prefix_len,
-                    huffman_spec::is_raw(lines) ==> owned_lines@ == huffman_spec::raw_lines(lines),
-                    huffman_spec::is_raw(lines) ==> line_count == huffman_spec::raw_lines(lines).len(),
-                    huffman_spec::is_raw(lines) ==> ordered_lines@ ==
+                    ordered_lines@ ==
                         old_order + huffman_spec::bucket(
-                            huffman_spec::raw_lines(lines), length as nat, index as nat,
+                            owned_lines@, length as nat, index as nat,
                         ),
                 decreases line_count - index,
             ))]
@@ -193,37 +171,32 @@ pub(super) fn from_line_source_long(
                 proof_decl! { let ghost before_order = ordered_lines@; }
                 let line = owned_lines[index];
                 if usize::from(line.prefix_len) == length {
-                    let index = u32::try_from(index).map_err(|_| {
-                        HuffmanError::InvalidTable(HuffmanTableError::Oversubscribed)
-                    })?;
+                    let index = u32::try_from(index)
+                        .map_err(|_| HuffmanError::InvalidTable(oversubscribed))?;
                     ordered_lines.push(index);
                 }
                 #[cfg(verus_keep_ghost)]
                 proof! {
-                    if huffman_spec::is_raw(lines) {
-                        huffman_spec::bucket_step(
-                            huffman_spec::raw_lines(lines), length as nat, index as nat,
-                            old_order, before_order, ordered_lines@,
-                        );
-                    }
+                    huffman_spec::bucket_step(
+                        owned_lines@, length as nat, index as nat,
+                        old_order, before_order, ordered_lines@,
+                    );
                 }
                 index += 1;
             }
         }
         #[cfg(verus_keep_ghost)]
         proof! {
-            if huffman_spec::is_raw(lines) {
-                if count == 0 {
-                    huffman_spec::empty_bucket(
-                        huffman_spec::raw_lines(lines), length as nat, line_count as nat, old_order,
-                    );
-                }
-                huffman_spec::assignment_step(
-                    huffman_spec::raw_lines(lines), length_count@,
-                    old_codes, old_starts, old_order,
-                    first_code@, first_line@, ordered_lines@, length as nat,
+            if count == 0 {
+                huffman_spec::empty_bucket(
+                    owned_lines@, length as nat, line_count as nat, old_order,
                 );
             }
+            huffman_spec::assignment_step(
+                owned_lines@, length_count@,
+                old_codes, old_starts, old_order,
+                first_code@, first_line@, ordered_lines@, length as nat,
+            );
         }
         length += 1;
     }
@@ -314,23 +287,21 @@ pub(super) fn from_line_source_long(
             assert(huffman_spec::table_first_codes(&output)[8] == first_code@[8]);
         }
         huffman_spec::canonical_assignment_definition();
-        if huffman_spec::is_raw(lines) {
-            assert(huffman_spec::slice_view(&output.lines) == huffman_spec::raw_lines(lines));
-            assert(huffman_spec::histogram(
-                huffman_spec::raw_lines(lines),
-                huffman_spec::table_length_counts(&output),
-                line_count as nat,
-            ));
-            assert(huffman_spec::table_first_codes(&output)[0].limbs@ == seq![0u64, 0u64, 0u64, 0u64]);
-            assert(huffman_spec::assignment_prefix(
-                huffman_spec::raw_lines(lines),
-                huffman_spec::table_first_codes(&output),
-                huffman_spec::table_first_lines(&output),
-                huffman_spec::slice_view(&output.ordered_lines),
-                max_prefix_len as nat + 1,
-            ));
-            huffman_spec::assignment_complete(huffman_spec::raw_lines(lines), &output);
-        }
+        assert(huffman_spec::slice_view(&output.lines) == owned_lines@);
+        assert(huffman_spec::histogram(
+            owned_lines@,
+            huffman_spec::table_length_counts(&output),
+            line_count as nat,
+        ));
+        assert(huffman_spec::table_first_codes(&output)[0].limbs@ == seq![0u64, 0u64, 0u64, 0u64]);
+        assert(huffman_spec::assignment_prefix(
+            owned_lines@,
+            huffman_spec::table_first_codes(&output),
+            huffman_spec::table_first_lines(&output),
+            huffman_spec::slice_view(&output.ordered_lines),
+            max_prefix_len as nat + 1,
+        ));
+        huffman_spec::assignment_complete(owned_lines@, &output);
     }
     Ok(output)
 }

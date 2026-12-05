@@ -1,7 +1,9 @@
 #[cfg(verus_keep_ghost)]
 use super::halftone_spec;
 use super::planes::{decode_gray_planes, gray_bit_depth, CollectivePatternDictionary};
-use super::resources::{enforce_bitmap_dimensions, enforce_halftone_memory_bytes, enforce_limit};
+use super::resources::{
+    clamp_pattern_indices, enforce_bitmap_dimensions, enforce_halftone_memory_bytes, enforce_limit,
+};
 use super::{GenericRegionState, HalftoneError, HalftoneHeader, WorkBudget};
 use crate::bitmap::CombinationOperator;
 use crate::{Bitmap, DecodeError, LimitKind, Limits, MalformedError};
@@ -207,15 +209,16 @@ pub(crate) fn validate_pattern_indices(
         pattern_height > 0,
         pattern_count >= 1,
     ensures match out {
-        Ok(indexes) =>
+        Ok((indexes, clamped)) =>
             halftone_spec::decoder_state_valid(final(decoder))
                 && halftone_spec::work_valid(final(work))
                 && halftone_spec::indexes_valid(indexes@, pattern_count)
+                && (!allow_clamp ==> !clamped)
                 && (pattern_count == 1 ==> *final(decoder) == *old(decoder)),
         Err(_) => true,
     },
 ))]
-fn decode_halftone_gray_indices(
+fn decode_halftone_gray_indices_with_policy(
     header: &HalftoneHeader,
     region_width: u32,
     region_height: u32,
@@ -226,7 +229,8 @@ fn decode_halftone_gray_indices(
     decoder: &mut GenericRegionState<'_>,
     limits: &Limits,
     work: &mut WorkBudget,
-) -> Result<Vec<u32>, HalftoneError> {
+    allow_clamp: bool,
+) -> Result<(Vec<u32>, bool), HalftoneError> {
     enforce_limit(
         LimitKind::Symbols,
         u64::from(limits.max_symbols),
@@ -268,7 +272,7 @@ fn decode_halftone_gray_indices(
     } else {
         None
     };
-    let indexes = decode_gray_planes(
+    let mut indexes = decode_gray_planes(
         header.grid_width,
         header.grid_height,
         bit_depth,
@@ -279,7 +283,57 @@ fn decode_halftone_gray_indices(
         limits,
         work,
     )?;
-    validate_pattern_indices(&indexes, pattern_count)?;
+    let clamped = if allow_clamp && pattern_count <= u64::from(u32::MAX) + 1 {
+        clamp_pattern_indices(&mut indexes, pattern_count)
+    } else {
+        validate_pattern_indices(&indexes, pattern_count)?;
+        false
+    };
+    Ok((indexes, clamped))
+}
+
+#[allow(clippy::too_many_arguments)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        halftone_spec::decoder_state_valid(old(decoder)),
+        halftone_spec::work_valid(old(work)),
+        pattern_width > 0,
+        pattern_height > 0,
+        pattern_count >= 1,
+    ensures match out {
+        Ok(indexes) =>
+            halftone_spec::decoder_state_valid(final(decoder))
+                && halftone_spec::work_valid(final(work))
+                && halftone_spec::indexes_valid(indexes@, pattern_count)
+                && (pattern_count == 1 ==> *final(decoder) == *old(decoder)),
+        Err(_) => true,
+    },
+))]
+fn decode_halftone_gray_indices(
+    header: &HalftoneHeader,
+    region_width: u32,
+    region_height: u32,
+    pattern_width: u32,
+    pattern_height: u32,
+    pattern_count: u64,
+    pattern_bytes: u64,
+    decoder: &mut GenericRegionState<'_>,
+    limits: &Limits,
+    work: &mut WorkBudget,
+) -> Result<Vec<u32>, HalftoneError> {
+    let (indexes, _clamped) = decode_halftone_gray_indices_with_policy(
+        header,
+        region_width,
+        region_height,
+        pattern_width,
+        pattern_height,
+        pattern_count,
+        pattern_bytes,
+        decoder,
+        limits,
+        work,
+        false,
+    )?;
     Ok(indexes)
 }
 
@@ -429,6 +483,51 @@ pub(crate) fn decode_halftone_region_collective(
     limits: &Limits,
     work: &mut WorkBudget,
 ) -> Result<Bitmap, HalftoneError> {
+    let (bitmap, _clamped) = decode_halftone_region_collective_with_policy(
+        header,
+        region_width,
+        region_height,
+        dictionary,
+        decoder,
+        limits,
+        work,
+        false,
+    )?;
+    Ok(bitmap)
+}
+
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        halftone_spec::decoder_state_valid(old(decoder)),
+        halftone_spec::work_valid(old(work)),
+        crate::spec::bitmap::storage_valid(&dictionary.collective),
+        dictionary.pattern_width > 0,
+        dictionary.pattern_height > 0,
+        dictionary.pattern_count >= 1,
+        crate::views::bitmap_width(&dictionary.collective) as nat
+            == dictionary.pattern_count as nat * dictionary.pattern_width as nat,
+        crate::views::bitmap_height(&dictionary.collective) == dictionary.pattern_height,
+    ensures match out {
+        Ok((bitmap, clamped)) =>
+            halftone_spec::decoder_state_valid(final(decoder))
+                && halftone_spec::work_valid(final(work))
+                && crate::spec::bitmap::storage_valid(&bitmap)
+                && (!allow_clamp ==> !clamped)
+                && (dictionary.pattern_count == 1 ==> *final(decoder) == *old(decoder)),
+        Err(_) => true,
+    },
+))]
+pub(crate) fn decode_halftone_region_collective_with_policy(
+    header: &HalftoneHeader,
+    region_width: u32,
+    region_height: u32,
+    dictionary: &CollectivePatternDictionary,
+    decoder: &mut GenericRegionState<'_>,
+    limits: &Limits,
+    work: &mut WorkBudget,
+    allow_clamp: bool,
+) -> Result<(Bitmap, bool), HalftoneError> {
     if header.template > 3 || (header.mmr && (header.template != 0 || header.enable_skip)) {
         return Err(HalftoneError::InvalidHalftoneConfiguration);
     }
@@ -436,7 +535,7 @@ pub(crate) fn decode_halftone_region_collective(
     let pattern_width = dictionary.pattern_width;
     let pattern_height = dictionary.pattern_height;
     let pattern_count = dictionary.pattern_count;
-    let indexes = decode_halftone_gray_indices(
+    let (indexes, clamped) = decode_halftone_gray_indices_with_policy(
         header,
         region_width,
         region_height,
@@ -447,6 +546,7 @@ pub(crate) fn decode_halftone_region_collective(
         decoder,
         limits,
         work,
+        allow_clamp,
     )?;
 
     let mut output = Bitmap::filled(region_width, region_height, header.default_pixel, limits)?;
@@ -488,7 +588,7 @@ pub(crate) fn decode_halftone_region_collective(
             )?;
         }
     }
-    Ok(output)
+    Ok((output, clamped))
 }
 
 #[allow(

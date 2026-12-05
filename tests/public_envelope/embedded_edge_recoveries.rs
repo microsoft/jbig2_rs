@@ -4,7 +4,7 @@
 use super::*;
 use jbig2_decoder::{EmbeddedPolicy, EmbeddedRecoveryKind};
 
-fn huffman_one_pixel_dict_payload() -> Vec<u8> {
+pub(super) fn huffman_one_pixel_dict_payload() -> Vec<u8> {
     // Huffman symbol dictionary (SDHUFF=1, SDREFAGG=0) exporting 1 new 1x1 black symbol:
     // flags=0x0001, exported=1, new=1;
     // B.4 dh=+1 (0, 1b) + B.2 dw=+1 (10, 2b) + B.2 OOB (111111, 6b) + B.1 size=0 (0_0000, 5b)
@@ -124,7 +124,7 @@ fn striped_page(number: u32, page_num: u32, width: u32, height: u32, max_stripe:
     seg
 }
 
-fn mmr_solid_black_immediate_region(
+pub(super) fn mmr_solid_black_immediate_region(
     number: u32,
     page_num: u32,
     width: u32,

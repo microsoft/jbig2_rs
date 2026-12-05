@@ -52,10 +52,17 @@ fn incompatible_and_limited_direct_pages_use_exact_oracle_fallback() {
 
 #[test]
 fn reusable_context_matches_stateless_and_reuses_capacity() {
-    let input = document_with_generic(&[0x80]);
+    let narrow = document_with_generic(&[0x80]);
+    let input = all_white_mmr_document(512, 1);
     let decoder = Decoder::default();
+    let expected_narrow = decoder.decode(&narrow).expect("stateless narrow decode");
     let expected = decoder.decode(&input).expect("stateless decode");
     let mut context = decoder.context();
+    assert_eq!(
+        context.decode(&narrow).expect("narrow context decode"),
+        expected_narrow
+    );
+    assert_eq!(context.mmr.reserve_events, 0);
     let first = context.decode(&input).expect("context decode");
     assert_eq!(first, expected);
     let retained = context.retained_scratch_bytes();

@@ -12,56 +12,56 @@
     {
       "id": "decode::PageSink::write_page",
       "file": "src/decode.rs",
-      "file_sha256": "ea64d36fe4aaa364c2197d6a699f24ae71107752b7107dab7df0bc5d4fd35b3c",
+      "file_sha256": "e2d54d84ec5982eb8dd4032d4f1338fd2abe53a88eb1cab16305c02db01b4772",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::F::write_page",
       "file": "src/decode.rs",
-      "file_sha256": "ea64d36fe4aaa364c2197d6a699f24ae71107752b7107dab7df0bc5d4fd35b3c",
+      "file_sha256": "e2d54d84ec5982eb8dd4032d4f1338fd2abe53a88eb1cab16305c02db01b4772",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::api::Decoder::decode_reader",
       "file": "src/decode/api.rs",
-      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
+      "file_sha256": "6b769c239929b8172ee2df18fce752378ec4a097f99a238f83787cb729c7abb8",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::api::Decoder::decode_with_sink",
       "file": "src/decode/api.rs",
-      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
+      "file_sha256": "6b769c239929b8172ee2df18fce752378ec4a097f99a238f83787cb729c7abb8",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::api::Decoder::decode_reader_with_sink",
       "file": "src/decode/api.rs",
-      "file_sha256": "8c1091cebf45eece43b1ab7764dc5a646249f9c4d1ffac03989ddc0b99cf3206",
+      "file_sha256": "6b769c239929b8172ee2df18fce752378ec4a097f99a238f83787cb729c7abb8",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::write_page_to_sink",
       "file": "src/decode.rs",
-      "file_sha256": "ea64d36fe4aaa364c2197d6a699f24ae71107752b7107dab7df0bc5d4fd35b3c",
+      "file_sha256": "e2d54d84ec5982eb8dd4032d4f1338fd2abe53a88eb1cab16305c02db01b4772",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::orchestration::decode_segments",
       "file": "src/decode/orchestration.rs",
-      "file_sha256": "75dbf03950a55e859825c6e401fa98b78b17379a9877313687cfdce481e4169b",
+      "file_sha256": "a4e259f1163da7abdeb7c28e0ee755156d4e65aa61639b47e5a28baa0de0b2ab",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed. The final-Huffman recovery extension passes an explicit None in this generic strict sink invocation; no policy recovery or new callback assumption is enabled. The existing callback limitation remains."
     },
     {
       "id": "document::Decoder::inspect_reader",
       "file": "src/document.rs",
-      "file_sha256": "3320924bf295be7a039a16a0379df7897be500a9689d1d9fd1911b68075f693c",
+      "file_sha256": "8abf6d85b6c8cd18cec0ff8ef32c7ca9474707bad911e2a41dc1271d28a4ddba",
       "status": "reviewed-verifier-limitation",
       "reason": "The remaining path uses the standard Read interface and composed stream/collection behavior, which the pinned project proof does not directly specify. Numeric preflight, owned parsing and individual fallible-allocation helpers are accounted for separately."
     },
@@ -131,14 +131,14 @@
     {
       "id": "generic_region::GenericRegionError::fmt",
       "file": "src/generic_region.rs",
-      "file_sha256": "86fac10809ed88c46c2f08b94f22659808af5ceaca70d37ef3547190220c6f49",
+      "file_sha256": "ca7ebe465d8e9ee487d020822759f39d6efabae8a1e752ca4a0518c9834f1542",
       "status": "reviewed-verifier-limitation",
       "reason": "The remaining standard Formatter operations used by this Display body are unsupported by the pin. Formatting trait precondition models exist; this is not a claim that every formatting model is absent. No standard formatting behavior or complete diagnostic text is inferred from codec proofs."
     },
     {
       "id": "generic_region::GenericRegionError::source",
       "file": "src/generic_region.rs",
-      "file_sha256": "86fac10809ed88c46c2f08b94f22659808af5ceaca70d37ef3547190220c6f49",
+      "file_sha256": "ca7ebe465d8e9ee487d020822759f39d6efabae8a1e752ca4a0518c9834f1542",
       "status": "reviewed-verifier-limitation",
       "reason": "The pinned verifier does not declare the remaining core::error::Error source interface used here. This is a standard diagnostic trait boundary, not a raster or allocation-kernel limitation."
     }

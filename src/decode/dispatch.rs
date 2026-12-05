@@ -2,22 +2,23 @@ use super::{
     allocation_size, bitmap_byte_len, check_combination_operator, compose_immediate_owned,
     decode_arithmetic_refinement, decode_collective_pattern_dictionary,
     decode_generic_region_segment_into_with_scratch,
-    decode_generic_region_segment_reused_with_scratch, decode_halftone_region_collective,
-    decode_symbol_dictionary_with_scratch, decode_text_region, decode_text_region_into,
-    direct_text_page_index, generic_error_into_decode, get_huffman_table, get_patterns,
-    get_region_buffer, get_runtime_page, get_symbol_resource, halftone_error_into_decode,
-    huffman_table_index, insert_buffer, insert_patterns, insert_symbol_resource,
-    new_halftone_state_from_scratch, new_pattern_arithmetic_state_from_scratch,
-    new_pattern_mmr_state, note_page_write, parse_generic_region_header, parse_halftone_header,
-    parse_pattern_dictionary_header, parse_refinement_region_header, parse_region_info,
-    parse_symbol_dictionary_header, pattern_index, require_auxiliary_page,
-    require_matching_geometry, runtime_page_index, snapshot_region, symbol_index,
-    symbol_text_error_into_decode, validate_text_segment_tail, ArithmeticContext, Bitmap,
-    ByteReader, CollectedSymbols, CollectivePatternDictionary, CombinationOperator, DecodeError,
-    DecodeWork, GenericTemplate, HuffmanTable, HuffmanTables, Limits, MalformedError, MmrScratch,
-    ParsedSegment, PatternStore, RefinementParameters, RegionBuffers, RetainedBudget, RuntimePage,
-    RuntimePages, SegmentType, SymbolDictionaryInput, SymbolResource, SymbolStore, TextRegionInput,
-    WorkBudget,
+    decode_generic_region_segment_reused_with_policy,
+    decode_generic_region_segment_reused_with_scratch,
+    decode_halftone_region_collective_with_policy, decode_symbol_dictionary_with_scratch,
+    decode_text_region, decode_text_region_into, direct_text_page_index, generic_error_into_decode,
+    get_huffman_table, get_patterns, get_region_buffer, get_runtime_page, get_symbol_resource,
+    halftone_error_into_decode, huffman_table_index, insert_buffer, insert_patterns,
+    insert_symbol_resource, new_halftone_state_from_scratch,
+    new_pattern_arithmetic_state_from_scratch, new_pattern_mmr_state, note_page_write,
+    parse_generic_region_header, parse_halftone_header, parse_pattern_dictionary_header,
+    parse_refinement_region_header, parse_region_info, parse_symbol_dictionary_header,
+    pattern_index, require_auxiliary_page, require_matching_geometry, runtime_page_index,
+    snapshot_region, symbol_index, symbol_text_error_into_decode, validate_text_segment_tail,
+    ArithmeticContext, Bitmap, ByteReader, CollectedSymbols, CollectivePatternDictionary,
+    CombinationOperator, DecodeError, DecodeWork, GenericTemplate, HuffmanTable, HuffmanTables,
+    Limits, MalformedError, MmrScratch, ParsedSegment, PatternStore, RefinementParameters,
+    RegionBuffers, RetainedBudget, RuntimePage, RuntimePages, SegmentType, SymbolDictionaryInput,
+    SymbolResource, SymbolStore, TextRegionInput, WorkBudget,
 };
 
 #[cfg(verus_keep_ghost)]
@@ -179,110 +180,6 @@ pub(super) fn decode_symbol_dictionary_segment(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-#[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    requires
-        decode_spec::runtime_pages_valid(old(pages)),
-        decode_spec::region_buffers_valid(old(buffers)),
-        decode_spec::symbol_store_valid(symbols),
-    ensures match out {
-        Ok(()) =>
-            decode_spec::runtime_pages_valid(final(pages))
-                && decode_spec::region_buffers_valid(final(buffers)),
-        Err(_) => true,
-    },
-))]
-pub(super) fn decode_text_segment(
-    segment: &ParsedSegment<'_>,
-    pages: &mut RuntimePages,
-    buffers: &mut RegionBuffers,
-    symbols: &SymbolStore,
-    tables: &HuffmanTables,
-    retained: &mut RetainedBudget,
-    work: &mut DecodeWork,
-    limits: &Limits,
-    recoveries: Option<&mut Vec<crate::Recovery>>,
-) -> Result<(), DecodeError> {
-    let available_symbols = collect_referred_symbols(segment, symbols, retained.bytes, limits)?;
-    let custom_tables = collect_referred_tables(segment, tables)?;
-    let text_input = TextRegionInput {
-        payload: segment.payload,
-        symbols: available_symbols.codebook(),
-        custom_tables: &custom_tables,
-        limits,
-        allow_missing_final_huffman_oob: recoveries.is_some()
-            && segment.header.data_length.is_some(),
-        allow_missing_final_arithmetic_oob: recoveries.is_some()
-            && segment.header.data_length.is_some(),
-    };
-    if let Some(page_index) = direct_text_page_index(segment, pages, work, limits) {
-        #[cfg(verus_keep_ghost)]
-        proof_decl! { let ghost original_pages = pages@; }
-        let output = decode_text_region_into(&text_input, &mut pages[page_index].1.bitmap)
-            .map_err(symbol_text_error_into_decode)?;
-        validate_text_segment_tail(
-            segment,
-            output.consumed_bytes,
-            output.missing_final_huffman_oob,
-            output.missing_final_arithmetic_oob,
-            recoveries,
-        )?;
-        let region_work = u64::from(output.region.width)
-            .checked_mul(u64::from(output.region.height))
-            .ok_or(MalformedError::IntegerOverflow)?;
-        work.charge(region_work, limits)?;
-        note_page_write(&mut pages[page_index].1, &output.region)?;
-        work.charge(region_work, limits)?;
-        pages[page_index].1.pristine = false;
-        #[cfg(verus_keep_ghost)]
-        proof! {
-            reveal(decode_spec::runtime_pages_valid);
-            assert forall|entry: int| 0 <= entry < pages@.len()
-                implies crate::spec::bitmap::storage_valid(#[trigger] &pages@[entry].1.bitmap) by {
-                if entry != page_index { assert(pages@[entry] == original_pages[entry]); }
-            }
-            assert forall|entry: int| 0 <= entry < original_pages.len()
-                && original_pages[entry].0 != segment.header.page_association
-                implies pages@[entry] == original_pages[entry] by { assert(entry != page_index); }
-        }
-        return Ok(());
-    }
-    let output = decode_text_region(&text_input).map_err(symbol_text_error_into_decode)?;
-    validate_text_segment_tail(
-        segment,
-        output.consumed_bytes,
-        output.missing_final_huffman_oob,
-        output.missing_final_arithmetic_oob,
-        recoveries,
-    )?;
-    let region_work = u64::from(output.region.width)
-        .checked_mul(u64::from(output.region.height))
-        .ok_or(MalformedError::IntegerOverflow)?;
-    work.charge(region_work, limits)?;
-    if segment.header.segment_type == SegmentType::IntermediateTextRegion {
-        require_auxiliary_page(segment, pages)?;
-        insert_buffer(
-            buffers,
-            segment.header.number,
-            output.region,
-            output.bitmap,
-            retained,
-            limits,
-        )?;
-    } else {
-        compose_immediate_owned(
-            segment,
-            pages,
-            &output.region,
-            output.bitmap,
-            false,
-            work,
-            limits,
-        )?;
-    }
-    Ok(())
-}
-
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires decode_spec::runtime_pages_valid(pages),
     ensures match out {
@@ -409,6 +306,7 @@ pub(super) fn decode_generic_segment(
     limits: &Limits,
     mmr_scratch: &mut MmrScratch,
     generic_scratch: &mut Vec<ArithmeticContext>,
+    best_effort: Option<&mut Vec<crate::EmbeddedRecovery>>,
 ) -> Result<(), DecodeError> {
     let arithmetic = match segment.payload.get(17) {
         Some(flags) => *flags & 0x01 == 0,
@@ -436,6 +334,7 @@ pub(super) fn decode_generic_segment(
         limits,
         mmr_scratch,
         generic_scratch,
+        best_effort,
     )
 }
 
@@ -460,15 +359,41 @@ pub(super) fn decode_generic_segment_buffered(
     limits: &Limits,
     mmr_scratch: &mut MmrScratch,
     generic_scratch: &mut Vec<ArithmeticContext>,
+    best_effort: Option<&mut Vec<crate::EmbeddedRecovery>>,
 ) -> Result<(), DecodeError> {
-    let decoded = decode_generic_region_segment_reused_with_scratch(
-        segment.payload,
-        segment.header.data_length.is_none(),
-        limits,
-        mmr_scratch,
-        generic_scratch,
-    )
-    .map_err(generic_error_into_decode)?;
+    let (decoded, truncated_mmr) = if best_effort.is_some() {
+        decode_generic_region_segment_reused_with_policy(
+            segment.payload,
+            segment.header.data_length.is_none(),
+            limits,
+            mmr_scratch,
+            generic_scratch,
+            true,
+        )
+        .map_err(generic_error_into_decode)?
+    } else {
+        (
+            decode_generic_region_segment_reused_with_scratch(
+                segment.payload,
+                segment.header.data_length.is_none(),
+                limits,
+                mmr_scratch,
+                generic_scratch,
+            )
+            .map_err(generic_error_into_decode)?,
+            false,
+        )
+    };
+    if truncated_mmr {
+        if let Some(best) = best_effort {
+            best.push(crate::EmbeddedRecovery {
+                segment: segment.header.number,
+                page: segment.header.page_association,
+                byte_offset: 0,
+                kind: crate::EmbeddedRecoveryKind::TruncatedMmrGenericRegion,
+            });
+        }
+    }
     if decoded.consumed_bytes != segment.payload.len() {
         let trailing = segment
             .payload
@@ -677,6 +602,7 @@ pub(super) fn decode_halftone_segment(
     cumulative_work: &mut DecodeWork,
     limits: &Limits,
     generic_scratch: &mut Vec<ArithmeticContext>,
+    best_effort: Option<&mut Vec<crate::EmbeddedRecovery>>,
 ) -> Result<(), DecodeError> {
     let pattern_number =
         first_referred_segment(&segment.header.referred_segments, segment.header.number)?;
@@ -703,7 +629,8 @@ pub(super) fn decode_halftone_segment(
         limits,
         generic_scratch,
     )?;
-    let mut outcome = decode_halftone_region_collective(
+    let allow_clamp = best_effort.is_some();
+    let mut outcome = decode_halftone_region_collective_with_policy(
         &header,
         region.width,
         region.height,
@@ -711,6 +638,7 @@ pub(super) fn decode_halftone_segment(
         &mut decoder,
         limits,
         &mut work,
+        allow_clamp,
     )
     .map_err(halftone_error_into_decode);
     if outcome.is_ok() {
@@ -719,7 +647,17 @@ pub(super) fn decode_halftone_segment(
         }
     }
     decoder.into_scratch(generic_scratch);
-    let bitmap = outcome?;
+    let (bitmap, clamped) = outcome?;
+    if clamped {
+        if let Some(best) = best_effort {
+            best.push(crate::EmbeddedRecovery {
+                segment: segment.header.number,
+                page: segment.header.page_association,
+                byte_offset: 0,
+                kind: crate::EmbeddedRecoveryKind::HalftonePatternIndexClamped,
+            });
+        }
+    }
 
     cumulative_work.charge(work.used(), limits)?;
     if segment.header.segment_type == SegmentType::IntermediateHalftoneRegion {
@@ -764,6 +702,7 @@ pub(super) fn generic_template(template: u8) -> Result<GenericTemplate, DecodeEr
 }
 
 mod references;
+mod text;
 
 #[allow(unused_imports)]
 use references::check_borrowed_symbol_memory;
@@ -771,3 +710,42 @@ use references::check_borrowed_symbol_memory;
 pub(super) use references::{
     borrowed_symbol_memory, collect_referred_symbols, collect_referred_tables,
 };
+
+#[allow(clippy::too_many_arguments)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        decode_spec::runtime_pages_valid(old(pages)),
+        decode_spec::region_buffers_valid(old(buffers)),
+        decode_spec::symbol_store_valid(symbols),
+    ensures match out {
+        Ok(()) =>
+            decode_spec::runtime_pages_valid(final(pages))
+                && decode_spec::region_buffers_valid(final(buffers)),
+        Err(_) => true,
+    },
+))]
+pub(super) fn decode_text_segment(
+    segment: &ParsedSegment<'_>,
+    pages: &mut RuntimePages,
+    buffers: &mut RegionBuffers,
+    symbols: &SymbolStore,
+    tables: &HuffmanTables,
+    retained: &mut RetainedBudget,
+    work: &mut DecodeWork,
+    limits: &Limits,
+    recoveries: Option<&mut Vec<crate::Recovery>>,
+    best_effort: Option<&mut Vec<crate::EmbeddedRecovery>>,
+) -> Result<(), DecodeError> {
+    text::decode_text_segment_impl(
+        segment,
+        pages,
+        buffers,
+        symbols,
+        tables,
+        retained,
+        work,
+        limits,
+        recoveries,
+        best_effort,
+    )
+}

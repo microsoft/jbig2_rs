@@ -41,23 +41,23 @@ fn reused_scratch_recovers_after_decode_and_framing_errors_then_shrinks() {
     let mut scratch = MmrScratch::default();
     let limits = Limits::default();
     let wide =
-        decode_mmr_reused(&[0x80], 128, 1, &limits, EofbPolicy::Optional, &mut scratch).unwrap();
-    assert_eq!(wide.bytes(), &[0; 16]);
+        decode_mmr_reused(&[0x80], 640, 1, &limits, EofbPolicy::Optional, &mut scratch).unwrap();
+    assert_eq!(wide.bytes(), &[0; 80]);
     let charge = capacity_charge(&scratch);
-    assert_eq!(charge, fresh_capacity_charge(128));
+    assert_eq!(charge, fresh_capacity_charge(640));
     assert_cleared(&scratch, charge);
     for (data, expected) in [
         (&[0x02][..], MmrErrorKind::ExtensionMode { bit_offset: 0 }),
         (&[0x00][..], MmrErrorKind::InvalidMode { bit_offset: 0 }),
     ] {
-        let error =
-            decode_mmr_reused(data, 8, 1, &limits, EofbPolicy::Optional, &mut scratch).unwrap_err();
+        let error = decode_mmr_reused(data, 512, 1, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap_err();
         assert_kind(error, expected);
         assert_cleared(&scratch, charge);
         assert_eq!(scratch.reserve_events, 2);
     }
-    let error =
-        decode_mmr_reused(&[0x80], 8, 1, &limits, EofbPolicy::Required, &mut scratch).unwrap_err();
+    let error = decode_mmr_reused(&[0x80], 512, 1, &limits, EofbPolicy::Required, &mut scratch)
+        .unwrap_err();
     assert_kind(error, MmrErrorKind::MissingEofb);
     assert_cleared(&scratch, charge);
     let below_requested = Limits {
@@ -66,40 +66,73 @@ fn reused_scratch_recovers_after_decode_and_framing_errors_then_shrinks() {
     };
     let error = decode_mmr_reused(
         &[0x80],
-        8,
+        512,
         1,
         &below_requested,
         EofbPolicy::Optional,
         &mut scratch,
     )
     .unwrap_err();
-    assert_limit(error, LimitKind::Memory, 80, bitmap_capacity_charge(8) + 80);
+    assert_limit(
+        error,
+        LimitKind::Memory,
+        80,
+        bitmap_capacity_charge(512) + u64::from(512_u32 + 2) * 2 * 4,
+    );
     // The requested-size rejection precedes any retained-capacity release.
     assert_cleared(&scratch, charge);
     assert_eq!(scratch.reserve_events, 2);
     let tight = Limits {
-        max_decoder_managed_memory_bytes: bitmap_capacity_charge(8) + fresh_capacity_charge(8),
+        max_decoder_managed_memory_bytes: bitmap_capacity_charge(512) + fresh_capacity_charge(512),
         ..limits
     };
-    assert!(charge + bitmap_capacity_charge(8) > tight.max_decoder_managed_memory_bytes);
-    let bitmap = decode_mmr_reused(
-        &[0x26, 0xA2, 0x80],
-        8,
-        1,
-        &tight,
-        EofbPolicy::Optional,
-        &mut scratch,
-    )
-    .unwrap();
-    assert_eq!(bitmap.bytes(), &[0xFF]);
-    assert_cleared(&scratch, fresh_capacity_charge(8));
+    assert!(charge + bitmap_capacity_charge(512) > tight.max_decoder_managed_memory_bytes);
+    let bitmap =
+        decode_mmr_reused(&[0x80], 512, 1, &tight, EofbPolicy::Optional, &mut scratch).unwrap();
+    assert_eq!(bitmap.bytes(), &[0; 64]);
+    assert_cleared(&scratch, fresh_capacity_charge(512));
     // A retained-over-budget release resets the counter before two fresh reserves.
     assert_eq!(scratch.reserve_events, 2);
 }
 
 #[test]
+fn narrow_widths_use_inline_buffers_without_heap_allocation() {
+    let mut scratch = MmrScratch::default();
+    let limits = Limits::default();
+    for width in [1_u32, 8, 128, 510] {
+        let bitmap = decode_mmr_reused(
+            &[0x80],
+            width,
+            1,
+            &limits,
+            EofbPolicy::Optional,
+            &mut scratch,
+        )
+        .unwrap();
+        assert_eq!(bitmap.width(), width);
+        assert_cleared(&scratch, 0);
+        assert_eq!(scratch.reserve_events, 0);
+    }
+    let tight = Limits {
+        max_decoder_managed_memory_bytes: bitmap_capacity_charge(8) + u64::from(8_u32 + 2) * 2 * 4
+            - 1,
+        ..limits
+    };
+    let error =
+        decode_mmr_reused(&[0x80], 8, 1, &tight, EofbPolicy::Optional, &mut scratch).unwrap_err();
+    assert_limit(
+        error,
+        LimitKind::Memory,
+        tight.max_decoder_managed_memory_bytes,
+        bitmap_capacity_charge(8) + u64::from(8_u32 + 2) * 2 * 4,
+    );
+    assert_eq!(scratch.reserve_events, 0);
+}
+
+#[test]
 fn requested_and_actual_capacity_limits_are_distinct_inclusive_and_recoverable() {
     let width = 1;
+    let bitmap = Bitmap::blank(width, 1, &Limits::default()).unwrap();
     let bitmap_bytes = bitmap_capacity_charge(width);
     let requested = bitmap_bytes + u64::from(width + 2) * 2 * 4;
     let actual = bitmap_bytes + fresh_capacity_charge(width);
@@ -117,15 +150,7 @@ fn requested_and_actual_capacity_limits_are_distinct_inclusive_and_recoverable()
             max_decoder_managed_memory_bytes: limit,
             ..Limits::default()
         };
-        let error = decode_mmr_reused(
-            &[0x80],
-            width,
-            1,
-            &limits,
-            EofbPolicy::Optional,
-            &mut scratch,
-        )
-        .unwrap_err();
+        let error = prepare_transition_storage(width, &bitmap, &limits, &mut scratch).unwrap_err();
         assert_limit(error, LimitKind::Memory, limit, expected_actual);
         assert_cleared(&scratch, 0);
         assert_eq!(scratch.reserve_events, 0);
@@ -134,17 +159,7 @@ fn requested_and_actual_capacity_limits_are_distinct_inclusive_and_recoverable()
         max_decoder_managed_memory_bytes: actual,
         ..Limits::default()
     };
-    let bitmap = decode_mmr_reused(
-        &[0x80],
-        width,
-        1,
-        &limits,
-        EofbPolicy::Optional,
-        &mut scratch,
-    )
-    .unwrap();
-    assert_eq!((bitmap.width, bitmap.height, bitmap.stride), (1, 1, 1));
-    assert_eq!(bitmap.bytes(), &[0]);
+    prepare_transition_storage(width, &bitmap, &limits, &mut scratch).unwrap();
     assert_cleared(&scratch, actual - bitmap_bytes);
     assert_eq!(scratch.reserve_events, 2);
 }
@@ -152,17 +167,19 @@ fn requested_and_actual_capacity_limits_are_distinct_inclusive_and_recoverable()
 #[test]
 fn stream_and_each_mode_work_boundary_preserve_retained_scratch_and_recover() {
     let mut scratch = MmrScratch::default();
-    let bitmap = decode_mmr_reused(
-        &[0xC0],
-        8,
-        2,
+    let warm = decode_mmr_reused(
+        &[0x80],
+        512,
+        1,
         &Limits::default(),
         EofbPolicy::Optional,
         &mut scratch,
     )
     .unwrap();
-    assert_eq!(bitmap.bytes(), &[0, 0]);
+    assert_eq!(warm.bytes(), &[0; 64]);
     let charge = capacity_charge(&scratch);
+    assert!(charge > 0);
+    assert_eq!(scratch.reserve_events, 2);
     for (stream, work, kind, limit, actual) in [
         (0, 0, LimitKind::StreamBytes, 0, 1),
         (1, 31, LimitKind::Work, 31, 32),

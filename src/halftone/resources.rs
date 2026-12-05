@@ -1,7 +1,41 @@
+#[cfg(verus_keep_ghost)]
+use super::halftone_spec;
 use super::{HalftoneError, HalftoneHeader};
 use crate::{Bitmap, DecodeError, LimitExceeded, LimitKind, Limits, MalformedError};
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
+
+/// Clamps every out-of-range gray value to `pattern_count - 1` (`BestEffort` only).
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        pattern_count >= 1,
+        pattern_count <= u32::MAX as u64 + 1,
+    ensures
+        halftone_spec::indexes_valid(final(indexes)@, pattern_count),
+        final(indexes)@.len() == old(indexes)@.len(),
+))]
+#[allow(clippy::cast_possible_truncation)]
+pub(super) fn clamp_pattern_indices(indexes: &mut [u32], pattern_count: u64) -> bool {
+    let max_index = (pattern_count - 1) as u32;
+    let mut clamped = false;
+    let mut position = 0_usize;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant
+            position <= indexes@.len(),
+            indexes@.len() == old(indexes)@.len(),
+            max_index as u64 == pattern_count - 1,
+            forall|i: int| 0 <= i < position ==> (indexes@[i] as u64) < pattern_count,
+        decreases indexes@.len() - position,
+    ))]
+    while position < indexes.len() {
+        if u64::from(indexes[position]) >= pattern_count {
+            indexes[position] = max_index;
+            clamped = true;
+        }
+        position += 1;
+    }
+    clamped
+}
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
