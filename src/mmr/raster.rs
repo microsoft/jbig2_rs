@@ -4,10 +4,243 @@
 use super::*;
 #[cfg(not(verus_keep_ghost))]
 use super::{
-    bit_reader, decode_horizontal_runs, decode_mode, enforce_input_limit, enforce_work,
-    fill_recorded_span, finish_transition_row, prepare_transition_storage, reference_elements_from,
-    BitReader, Bitmap, Limits, MmrError, MmrScratch, Mode,
+    bit_reader, check_inline_transition_budget, decode_horizontal_runs, decode_mode,
+    enforce_input_limit, enforce_work, fill_span, prepare_transition_storage,
+    reference_elements_from, BitReader, Bitmap, Limits, MmrError, MmrScratch, Mode,
 };
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) const INLINE_TRANSITION_CAP: usize = 512;
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(crate) const INLINE_MAX_WIDTH: u32 = 510;
+
+#[allow(clippy::large_enum_variant)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) enum TransitionBuf<'a> {
+    Inline {
+        data: [u32; INLINE_TRANSITION_CAP],
+        len: usize,
+    },
+    Heap(&'a mut Vec<u32>),
+}
+
+#[cfg(verus_keep_ghost)]
+verus! {
+    impl<'a> View for TransitionBuf<'a> {
+        type V = Seq<u32>;
+
+        closed spec fn view(&self) -> Seq<u32> {
+            match self {
+                TransitionBuf::Inline { data, len } => data@.subrange(0, *len as int),
+                TransitionBuf::Heap(vec) => vec@,
+            }
+        }
+    }
+
+    pub(super) open spec fn buf_is_inline(buf: &TransitionBuf<'_>) -> bool {
+        buf is Inline
+    }
+
+    pub(super) open spec fn buf_valid(buf: &TransitionBuf<'_>) -> bool {
+        match buf {
+            TransitionBuf::Inline { len, .. } => *len <= INLINE_TRANSITION_CAP,
+            TransitionBuf::Heap(_) => true,
+        }
+    }
+
+    pub(super) open spec fn buf_can_push(buf: &TransitionBuf<'_>, extra: nat) -> bool {
+        !buf_is_inline(buf) || buf@.len() + extra <= INLINE_TRANSITION_CAP as nat
+    }
+}
+
+impl TransitionBuf<'_> {
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        requires buf_valid(self),
+        ensures out@ == self@,
+    ))]
+    #[inline]
+    pub(super) fn as_slice(&self) -> &[u32] {
+        #[cfg(verus_keep_ghost)]
+        proof! { reveal(<TransitionBuf as View>::view); }
+        match self {
+            Self::Inline { data, len } => &data[..*len],
+            Self::Heap(vec) => vec.as_slice(),
+        }
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        ensures
+            buf_valid(final(self)),
+            final(self)@ == Seq::<u32>::empty(),
+            buf_is_inline(final(self)) == buf_is_inline(old(self)),
+    ))]
+    #[inline]
+    pub(super) fn clear(&mut self) {
+        #[cfg(verus_keep_ghost)]
+        proof! { reveal(<TransitionBuf as View>::view); }
+        match self {
+            Self::Inline { len, .. } => {
+                *len = 0;
+            }
+            Self::Heap(vec) => {
+                vec.clear();
+            }
+        }
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires
+            buf_valid(old(self)),
+            buf_can_push(old(self), 1),
+        ensures
+            buf_valid(final(self)),
+            final(self)@ == old(self)@.push(value),
+            buf_is_inline(final(self)) == buf_is_inline(old(self)),
+    ))]
+    #[inline]
+    pub(super) fn push(&mut self, value: u32) {
+        #[cfg(verus_keep_ghost)]
+        proof! { reveal(<TransitionBuf as View>::view); }
+        match self {
+            Self::Inline { data, len } => {
+                let idx = *len;
+                data[idx] = value;
+                *len = idx + 1;
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    vstd::assert_seqs_equal!(
+                        data@.subrange(0, *len as int),
+                        old(self)@.push(value)
+                    );
+                }
+            }
+            Self::Heap(vec) => {
+                vec.push(value);
+            }
+        }
+    }
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        mmr_spec::bitmap_storage_valid(target),
+        row < target.height,
+        col_end <= target.width,
+        mmr_spec::transition_prefix_valid(old(buf)@, col_start, width),
+        col_start <= col_end <= width,
+        buf_valid(old(buf)),
+        buf_can_push(old(buf), 1),
+    ensures
+        buf_valid(final(buf)),
+        buf_is_inline(final(buf)) == buf_is_inline(old(buf)),
+    match out {
+        Ok(()) =>
+            final(target).width == old(target).width
+            && final(target).height == old(target).height
+            && final(target).stride == old(target).stride
+            && final(target).data@.len() == old(target).data@.len()
+            && mmr_spec::bitmap_storage_valid(final(target))
+            && mmr_spec::transition_prefix_valid(final(buf)@, col_end, width)
+            && final(buf)@.len() <= old(buf)@.len() + 1
+            && (col_start == col_end ==>
+                final(buf)@.len() == old(buf)@.len())
+            && mmr_spec::transition_span_result(
+                old(buf)@, final(buf)@,
+                *old(emitted), *final(emitted), col_start, col_end, is_black,
+            )
+            && (crate::spec::bitmap::storage_valid(old(target)) ==>
+                mmr_spec::span_result(old(target), final(target), row, col_start, col_end, is_black)
+                && mmr_spec::span_pixels(old(target), final(target), row, col_start, col_end, is_black)),
+        Err(_) => final(buf)@ == old(buf)@
+            && *final(emitted) == *old(emitted),
+    },
+    crate::spec::bitmap::storage_valid(old(target)) ==> out.is_ok(),
+    mmr_spec::row_cache_prefix(
+        old(target), row, old(buf)@, *old(emitted), col_start,
+    ) ==> mmr_spec::row_cache_prefix(
+        final(target), row, final(buf)@, *final(emitted), col_end,
+    ),
+    mmr_spec::future_rows_white(old(target), row as nat + 1) ==>
+        mmr_spec::future_rows_white(final(target), row as nat + 1),
+    crate::spec::bitmap::storage_valid(old(target)) ==>
+        forall|other: u32, cache: Seq<u32>|
+            other != row && mmr_spec::row_cache_matches(old(target), other, cache) ==>
+                mmr_spec::row_cache_matches(final(target), other, cache),
+))]
+#[allow(clippy::too_many_arguments)]
+fn fill_recorded_span_buf(
+    target: &mut Bitmap,
+    row: u32,
+    col_start: u32,
+    col_end: u32,
+    is_black: bool,
+    #[cfg_attr(not(verus_keep_ghost), allow(unused_variables))] width: u32,
+    buf: &mut TransitionBuf<'_>,
+    emitted: &mut bool,
+) -> Result<(), MmrError> {
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost prev_cache = buf@;
+        let ghost prev_emitted = *emitted;
+    }
+    fill_span(target, row, col_start, col_end, is_black)?;
+    if col_start != col_end {
+        let changed = *emitted != is_black;
+        #[cfg(verus_keep_ghost)]
+        proof_decl! { let ghost before = buf@; }
+        if changed {
+            buf.push(col_start);
+        }
+        *emitted = is_black;
+        #[cfg(verus_keep_ghost)]
+        production_mmr_transition_span!(before, col_start, col_end, width, changed);
+    }
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        crate::views::bitmap_fields(old(target));
+        crate::views::bitmap_fields(target);
+        reveal(crate::spec::bitmap::storage_valid);
+        if crate::spec::bitmap::storage_valid(old(target)) {
+            mmr_properties::span_pixel_frame(old(target), target, row, col_start, col_end, is_black);
+            mmr_properties::span_row_cache_frame(old(target), target, row, col_start, col_end, is_black);
+            if mmr_spec::future_rows_white(old(target), row as nat + 1) {
+                mmr_properties::span_keeps_future_white(
+                    old(target), target, row, col_start, col_end, is_black, row as nat + 1,
+                );
+            }
+        }
+        if mmr_spec::row_cache_prefix(old(target), row, prev_cache, prev_emitted, col_start) {
+            mmr_properties::recorded_span_cache_pixels(
+                old(target), target, row, col_start, col_end, is_black, prev_cache, buf@,
+                prev_emitted, *emitted, width,
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires
+        mmr_spec::transition_prefix_valid(old(buf)@, width, width),
+        buf_valid(old(buf)),
+        buf_can_push(old(buf), 2),
+    ensures
+        buf_valid(final(buf)),
+        buf_is_inline(final(buf)) == buf_is_inline(old(buf)),
+        mmr_spec::reference_line_valid(final(buf)@, width),
+        final(buf)@.len() == old(buf)@.len() + 2,
+        final(buf)@ == old(buf)@.push(width).push(width),
+))]
+fn finish_transition_row_buf(buf: &mut TransitionBuf<'_>, width: u32) {
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost before = buf@;
+    }
+    buf.push(width);
+    buf.push(width);
+    #[cfg(verus_keep_ghost)]
+    production_mmr_transition_finish!(before, width);
+}
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
@@ -50,9 +283,35 @@ pub(super) fn decode_bitmap<'a>(
         crate::bitmap::bitmap_shared::stride_covers_width(width);
         mmr_properties::zeroed_rows_are_white(&bitmap);
     }
-    prepare_transition_storage(width, &bitmap, limits, scratch)?;
-    let mut transitions = &mut scratch.transitions;
-    let mut row_transitions = &mut scratch.row_transitions;
+    let use_inline = width <= INLINE_MAX_WIDTH;
+    let (mut buf_a, mut buf_b) = if use_inline {
+        check_inline_transition_budget(width, &bitmap, limits, scratch)?;
+        (
+            TransitionBuf::Inline {
+                data: [0_u32; INLINE_TRANSITION_CAP],
+                len: 0,
+            },
+            TransitionBuf::Inline {
+                data: [0_u32; INLINE_TRANSITION_CAP],
+                len: 0,
+            },
+        )
+    } else {
+        prepare_transition_storage(width, &bitmap, limits, scratch)?;
+        (
+            TransitionBuf::Heap(&mut scratch.transitions),
+            TransitionBuf::Heap(&mut scratch.row_transitions),
+        )
+    };
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        reveal(<TransitionBuf as View>::view);
+        assert(buf_valid(&buf_a) && buf_valid(&buf_b));
+        assert(buf_a@ == Seq::<u32>::empty());
+        assert(buf_b@ == Seq::<u32>::empty());
+    }
+    let mut transitions = &mut buf_a;
+    let mut row_transitions = &mut buf_b;
     transitions.push(width);
     transitions.push(width);
     #[cfg(verus_keep_ghost)]
@@ -83,6 +342,10 @@ pub(super) fn decode_bitmap<'a>(
             crate::spec::bitmap::storage_valid(&bitmap),
             mmr_spec::bitmap_storage_valid(&bitmap),
             mmr_spec::future_rows_white(&bitmap, row as nat),
+            buf_valid(transitions),
+            buf_valid(row_transitions),
+            buf_is_inline(transitions) == (width <= INLINE_MAX_WIDTH),
+            buf_is_inline(row_transitions) == (width <= INLINE_MAX_WIDTH),
             row == 0 ==> mmr_spec::white_reference_cache(transitions@, width),
             row > 0 ==> mmr_spec::row_cache_matches(
                 &bitmap, (row - 1) as u32, transitions@,
@@ -129,6 +392,10 @@ pub(super) fn decode_bitmap<'a>(
                 mmr_spec::bitmap_storage_valid(&bitmap),
                 crate::spec::bitmap::storage_valid(&bitmap),
                 mmr_spec::future_rows_white(&bitmap, row as nat + 1),
+                buf_valid(transitions),
+                buf_valid(row_transitions),
+                buf_is_inline(transitions) == (width <= INLINE_MAX_WIDTH),
+                buf_is_inline(row_transitions) == (width <= INLINE_MAX_WIDTH),
                 mmr_spec::row_cache_prefix(
                     &bitmap, row, row_transitions@, emitted_black, x,
                 ),
@@ -171,7 +438,7 @@ pub(super) fn decode_bitmap<'a>(
                 let ghost reference_x = x;
             }
             let (b1, b2) = reference_elements_from(
-                transitions,
+                transitions.as_slice(),
                 x,
                 black,
                 width,
@@ -220,7 +487,7 @@ pub(super) fn decode_bitmap<'a>(
                     }
                     #[cfg(verus_keep_ghost)]
                     production_mmr_pass_progress!(x, b2, width);
-                    fill_recorded_span(
+                    fill_recorded_span_buf(
                         &mut bitmap,
                         row,
                         x,
@@ -255,7 +522,7 @@ pub(super) fn decode_bitmap<'a>(
                     #[cfg(verus_keep_ghost)]
                     production_mmr_trace_mode_end!(traced_mode_end, reader);
                     let (after_first, end) = decode_horizontal_runs(&mut reader, black, x, width)?;
-                    fill_recorded_span(
+                    fill_recorded_span_buf(
                         &mut bitmap,
                         row,
                         x,
@@ -265,7 +532,7 @@ pub(super) fn decode_bitmap<'a>(
                         row_transitions,
                         &mut emitted_black,
                     )?;
-                    fill_recorded_span(
+                    fill_recorded_span_buf(
                         &mut bitmap,
                         row,
                         after_first,
@@ -315,7 +582,7 @@ pub(super) fn decode_bitmap<'a>(
                     }
                     #[cfg(verus_keep_ghost)]
                     production_mmr_vertical_progress!(x, target, width, black);
-                    fill_recorded_span(
+                    fill_recorded_span_buf(
                         &mut bitmap,
                         row,
                         x,
@@ -386,7 +653,7 @@ pub(super) fn decode_bitmap<'a>(
 
         #[cfg(verus_keep_ghost)]
         proof_decl! { let ghost completed_cache = row_transitions@; }
-        finish_transition_row(row_transitions, width);
+        finish_transition_row_buf(row_transitions, width);
         #[cfg(verus_keep_ghost)]
         proof! { mmr_properties::finished_row_cache(&bitmap, row, completed_cache, width); }
         core::mem::swap(&mut transitions, &mut row_transitions);

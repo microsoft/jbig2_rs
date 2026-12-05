@@ -22,7 +22,7 @@ impl HuffmanTable {
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     pub(crate) fn new(lines: &[HuffmanLine], limits: &Limits) -> Result<Self, HuffmanError> {
-        Self::from_line_source(HuffmanLines::Borrowed(lines), limits)
+        Self::from_line_source(HuffmanLines::Borrowed(lines), None, limits)
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
@@ -40,18 +40,26 @@ impl HuffmanTable {
         if let Some(maximum) = lengths.len().checked_sub(1) {
             i32::try_from(maximum).map_err(|_| MalformedError::IntegerOverflow)?;
         }
-        let mut table = Self::from_line_source(HuffmanLines::SymbolLengths(lengths), limits)?;
+        let mut table = Self::from_line_source(HuffmanLines::SymbolLengths(lengths), None, limits)?;
         table.attach_short_prefix_lut();
         Ok(table)
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures match out {
-            Ok(table) => huffman_spec::is_raw(lines) ==>
-                huffman_spec::assignment_contents(huffman_spec::raw_lines(lines), &table)
-                && huffman_spec::assignment_codes(huffman_spec::raw_lines(lines), &table)
-                && huffman_spec::assignment_starts(huffman_spec::raw_lines(lines), &table)
-                && huffman_spec::assignment_order(huffman_spec::raw_lines(lines), &table),
+            Ok(table) =>
+                match preowned {
+                    Some(owned) =>
+                        huffman_spec::assignment_contents(owned@, &table)
+                        && huffman_spec::assignment_codes(owned@, &table)
+                        && huffman_spec::assignment_starts(owned@, &table)
+                        && huffman_spec::assignment_order(owned@, &table),
+                    None => huffman_spec::is_raw(lines) ==>
+                        huffman_spec::assignment_contents(huffman_spec::raw_lines(lines), &table)
+                        && huffman_spec::assignment_codes(huffman_spec::raw_lines(lines), &table)
+                        && huffman_spec::assignment_starts(huffman_spec::raw_lines(lines), &table)
+                        && huffman_spec::assignment_order(huffman_spec::raw_lines(lines), &table),
+                },
             Err(_) => true,
         },
         match out {
@@ -60,71 +68,99 @@ impl HuffmanTable {
         },
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
-    #[allow(clippy::redundant_closure, clippy::too_many_lines)]
+    #[allow(
+        clippy::redundant_closure,
+        clippy::too_many_lines,
+        clippy::single_match_else
+    )]
     pub(super) fn from_line_source(
         lines: HuffmanLines<'_>,
+        preowned: Option<Vec<HuffmanLine>>,
         limits: &Limits,
     ) -> Result<Self, HuffmanError> {
-        let line_count = lines.len();
-        validate_lines(lines)?;
-        check_table_memory(line_count, false, limits)?;
-
-        let mut owned_lines: Vec<HuffmanLine> = Vec::new();
-        try_reserve::<HuffmanLine>(&mut owned_lines, line_count)?;
-        let mut source_index = 0_usize;
         let mut max_seen_len = 0_u8;
-        #[cfg_attr(verus_keep_ghost, verus_spec(
-            invariant
-                source_index <= line_count,
-                owned_lines@.len() == source_index,
-                forall|i: int| 0 <= i < source_index ==>
-                    owned_lines@[i].prefix_len <= max_seen_len,
-                max_seen_len > 0 ==> exists|i: int|
-                    0 <= i < source_index && owned_lines@[i].prefix_len == max_seen_len,
-                huffman_spec::is_raw(lines) ==>
-                    owned_lines@ == huffman_spec::raw_lines(lines).take(source_index as int),
-            decreases line_count - source_index,
-        ))]
-        while source_index < line_count {
-            #[cfg(verus_keep_ghost)]
-            proof_decl! { let ghost old_lines = owned_lines@; }
-            let line = lines.line(source_index).ok_or(HuffmanError::InvalidTable(
-                HuffmanTableError::InvalidLineOrder,
-            ))?;
-            let updated_max = line.prefix_len > max_seen_len;
-            if updated_max {
-                max_seen_len = line.prefix_len;
-            }
-            owned_lines.push(line);
-            #[cfg(verus_keep_ghost)]
-            proof! {
-                if updated_max {
-                    assert(owned_lines@[source_index as int].prefix_len == max_seen_len);
-                } else if max_seen_len > 0 {
-                    let prev_w = choose|i: int|
-                        0 <= i < source_index && old_lines[i].prefix_len == max_seen_len;
-                    assert(owned_lines@[prev_w] == old_lines[prev_w]);
-                    assert(0 <= prev_w < source_index + 1);
+        let (owned_lines, line_count): (Vec<HuffmanLine>, usize) = match preowned {
+            Some(owned) => {
+                let count = owned.len();
+                validate_lines(HuffmanLines::Borrowed(&owned))?;
+                check_table_memory(count, false, limits)?;
+                let mut source_index = 0_usize;
+                #[cfg_attr(verus_keep_ghost, verus_spec(
+                    invariant
+                        source_index <= count,
+                        owned@.len() == count,
+                        forall|i: int| 0 <= i < source_index ==>
+                            owned@[i].prefix_len <= max_seen_len,
+                        max_seen_len > 0 ==> exists|i: int|
+                            0 <= i < source_index && owned@[i].prefix_len == max_seen_len,
+                    decreases count - source_index,
+                ))]
+                while source_index < count {
+                    let plen = owned[source_index].prefix_len;
+                    if plen > max_seen_len {
+                        max_seen_len = plen;
+                    }
+                    source_index += 1;
                 }
+                (owned, count)
             }
-            source_index += 1;
-        }
-        #[cfg(verus_keep_ghost)]
-        proof! {
-            if huffman_spec::is_raw(lines) {
-                huffman_spec::full_prefix(huffman_spec::raw_lines(lines));
+            None => {
+                let count = lines.len();
+                validate_lines(lines)?;
+                check_table_memory(count, false, limits)?;
+                let mut owned_lines: Vec<HuffmanLine> = Vec::new();
+                try_reserve::<HuffmanLine>(&mut owned_lines, count)?;
+                let mut source_index = 0_usize;
+                #[cfg_attr(verus_keep_ghost, verus_spec(
+                    invariant
+                        source_index <= count,
+                        owned_lines@.len() == source_index,
+                        forall|i: int| 0 <= i < source_index ==>
+                            owned_lines@[i].prefix_len <= max_seen_len,
+                        max_seen_len > 0 ==> exists|i: int|
+                            0 <= i < source_index && owned_lines@[i].prefix_len == max_seen_len,
+                        huffman_spec::is_raw(lines) ==>
+                            owned_lines@ == huffman_spec::raw_lines(lines).take(source_index as int),
+                    decreases count - source_index,
+                ))]
+                while source_index < count {
+                    #[cfg(verus_keep_ghost)]
+                    proof_decl! { let ghost old_lines = owned_lines@; }
+                    let line = lines.line(source_index).ok_or(HuffmanError::InvalidTable(
+                        HuffmanTableError::InvalidLineOrder,
+                    ))?;
+                    let updated_max = line.prefix_len > max_seen_len;
+                    if updated_max {
+                        max_seen_len = line.prefix_len;
+                    }
+                    owned_lines.push(line);
+                    #[cfg(verus_keep_ghost)]
+                    proof! {
+                        if updated_max {
+                            assert(owned_lines@[source_index as int].prefix_len == max_seen_len);
+                        } else if max_seen_len > 0 {
+                            let prev_w = choose|i: int|
+                                0 <= i < source_index && old_lines[i].prefix_len == max_seen_len;
+                            assert(owned_lines@[prev_w] == old_lines[prev_w]);
+                            assert(0 <= prev_w < source_index + 1);
+                        }
+                    }
+                    source_index += 1;
+                }
+                #[cfg(verus_keep_ghost)]
+                proof! {
+                    if huffman_spec::is_raw(lines) {
+                        huffman_spec::full_prefix(huffman_spec::raw_lines(lines));
+                    }
+                }
+                (owned_lines, count)
             }
-        }
+        };
         if max_seen_len == 0 {
             return Err(HuffmanError::InvalidTable(HuffmanTableError::NoCodes));
         }
         if usize::from(max_seen_len) > SHORT_PREFIX_MAX {
-            return construction_long::from_line_source_long(
-                lines,
-                owned_lines,
-                line_count,
-                limits,
-            );
+            return construction_long::from_line_source_long(owned_lines, line_count, limits);
         }
 
         let max_prefix_len = max_seen_len;
@@ -133,10 +169,8 @@ impl HuffmanTable {
         let mut count_index = 0_usize;
         #[cfg(verus_keep_ghost)]
         proof! {
-            if huffman_spec::is_raw(lines) {
-                let padded = Seq::new(256, |i: int| if i <= 32 { short_length_count@[i] } else { 0u32 });
-                huffman_spec::histogram_empty(huffman_spec::raw_lines(lines), padded);
-            }
+            let padded = Seq::new(256, |i: int| if i <= 32 { short_length_count@[i] } else { 0u32 });
+            huffman_spec::histogram_empty(owned_lines@, padded);
         }
         #[cfg_attr(verus_keep_ghost, verus_spec(
             invariant
@@ -148,7 +182,6 @@ impl HuffmanTable {
                 exists|i: int| 0 <= i < line_count && owned_lines@[i].prefix_len == max_prefix_len,
                 forall|l: int| 0 <= l <= 32 ==>
                     short_length_count@[l] == huffman_spec::bucket(owned_lines@, l as nat, count_index as nat).len(),
-                huffman_spec::is_raw(lines) ==> owned_lines@ == huffman_spec::raw_lines(lines),
             decreases line_count - count_index,
         ))]
         while count_index < line_count {
@@ -451,31 +484,29 @@ impl HuffmanTable {
                 assert(huffman_spec::slice_view(&output.prefix_lookup).len() == 256);
             }
             huffman_spec::canonical_assignment_definition();
-            if huffman_spec::is_raw(lines) {
-                assert(lines_view == huffman_spec::raw_lines(lines));
-                assert(huffman_spec::histogram(lines_view, counts_full, line_count as nat)) by {
-                    assert forall|l: int| 0 <= l < 256 implies
-                        counts_full[l] == huffman_spec::bucket(lines_view, l as nat, line_count as nat).len()
-                    by {
-                        if l > 32 {
-                            huffman_spec::bucket_absent_above_max(lines_view, l as nat, line_count as nat, max_prefix_len);
-                        }
-                    };
+            assert(lines_view == owned_lines@);
+            assert(huffman_spec::histogram(lines_view, counts_full, line_count as nat)) by {
+                assert forall|l: int| 0 <= l < 256 implies
+                    counts_full[l] == huffman_spec::bucket(lines_view, l as nat, line_count as nat).len()
+                by {
+                    if l > 32 {
+                        huffman_spec::bucket_absent_above_max(lines_view, l as nat, line_count as nat, max_prefix_len);
+                    }
                 };
-                assert(counts_full[max_prefix_len as int] > 0);
-                assert(forall|i: int| max_prefix_len < i < 256 ==> counts_full[i] == 0) by {
-                    assert forall|i: int| max_prefix_len < i < 256 implies counts_full[i] == 0 by {
-                        if i <= 32 {
-                            huffman_spec::bucket_absent_above_max(lines_view, i as nat, line_count as nat, max_prefix_len);
-                        }
-                    };
+            };
+            assert(counts_full[max_prefix_len as int] > 0);
+            assert(forall|i: int| max_prefix_len < i < 256 ==> counts_full[i] == 0) by {
+                assert forall|i: int| max_prefix_len < i < 256 implies counts_full[i] == 0 by {
+                    if i <= 32 {
+                        huffman_spec::bucket_absent_above_max(lines_view, i as nat, line_count as nat, max_prefix_len);
+                    }
                 };
-                assert(codes_full[0].limbs@ == seq![0u64, 0u64, 0u64, 0u64]);
-                assert(huffman_spec::assignment_prefix(
-                    lines_view, codes_full, starts_full, order_view, max_prefix_len as nat + 1,
-                ));
-                huffman_spec::assignment_complete(lines_view, &output);
-            }
+            };
+            assert(codes_full[0].limbs@ == seq![0u64, 0u64, 0u64, 0u64]);
+            assert(huffman_spec::assignment_prefix(
+                lines_view, codes_full, starts_full, order_view, max_prefix_len as nat + 1,
+            ));
+            huffman_spec::assignment_complete(lines_view, &output);
         }
         Ok(Self {
             lines: TableSlice::Owned(owned_lines),
@@ -667,8 +698,8 @@ impl HuffmanTable {
             }
         }
 
-        let mut table = Self::from_line_source(HuffmanLines::Borrowed(&lines), limits)?;
-        if lines.len() >= 2 {
+        let mut table = Self::from_line_source(HuffmanLines::Borrowed(&[]), Some(lines), limits)?;
+        if table.lines.len() >= 16 {
             table.attach_short_prefix_lut();
         }
         #[cfg(verus_keep_ghost)]
@@ -724,7 +755,7 @@ impl HuffmanTable {
         limits: &Limits,
     ) -> Result<Self, HuffmanError> {
         let mut built =
-            Self::from_line_source(HuffmanLines::Standard(standard_lines(table)), limits)?;
+            Self::from_line_source(HuffmanLines::Standard(standard_lines(table)), None, limits)?;
         built.attach_short_prefix_lut();
         Ok(built)
     }

@@ -477,12 +477,24 @@ fn standalone_policy_preserves_necessary_extension_errors() {
 
 #[test]
 fn standalone_policy_bytes_release_old_scratch_before_preparation_and_errors() {
+    let mut wide_generic = 512_u32.to_be_bytes().to_vec();
+    wide_generic.extend_from_slice(&1_u32.to_be_bytes());
+    wide_generic.extend_from_slice(&[0; 8]);
+    wide_generic.extend_from_slice(&[0, 1, 0x80]);
+    let wide_canonical = standalone(
+        true,
+        Some(1),
+        &[
+            page(0, 1, 512, 1),
+            Segment::new(1, 38, 1, wide_generic),
+            end(2, 1),
+        ],
+    );
     let mut segments = patterned_page(0, 1);
     segments.push(end(2, 1));
     let decoder = Decoder::default();
     let mut context = decoder.context();
-    let canonical = standalone(true, Some(1), &segments);
-    context.decode(&canonical).unwrap();
+    context.decode(&wide_canonical).unwrap();
     assert!(context.retained_scratch_bytes() > 0);
     assert!(context
         .decode_with_policy(b"", DecodePolicy::Compatibility)

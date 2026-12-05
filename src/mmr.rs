@@ -376,6 +376,40 @@ pub(crate) fn decode_mmr(
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
+        Ok((bitmap, _truncated)) => crate::spec::bitmap::storage_valid(&bitmap)
+            && bitmap.width == width
+            && bitmap.height == height,
+        Err(_) => true,
+    },
+))]
+pub(crate) fn decode_mmr_reused_best_effort(
+    data: &[u8],
+    width: u32,
+    height: u32,
+    limits: &Limits,
+    eofb_policy: EofbPolicy,
+    scratch: &mut MmrScratch,
+) -> Result<(Bitmap, bool), MmrError> {
+    let result = decode_bitmap_best_effort(data, width, height, limits, scratch);
+    let (bitmap, mut reader, truncated) = match result {
+        Ok(value) => value,
+        Err(error) => {
+            scratch.clear();
+            return Err(error);
+        }
+    };
+    if truncated {
+        scratch.clear();
+        return Ok((bitmap, true));
+    }
+    let finish = finish_block(&mut reader, eofb_policy);
+    scratch.clear();
+    finish?;
+    Ok((bitmap, false))
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match out {
         Ok(bitmap) => crate::spec::bitmap::storage_valid(&bitmap)
             && bitmap.width == width
             && bitmap.height == height
@@ -468,6 +502,7 @@ mod codes;
 mod luts;
 mod memory;
 mod raster;
+mod raster_best_effort;
 mod reference;
 mod spans;
 mod tables;
@@ -483,9 +518,11 @@ use self::{
         find_run_code,
     },
     memory::{
-        enforce_input_limit, enforce_work, observed_transition_bytes, prepare_transition_storage,
+        check_inline_transition_budget, enforce_input_limit, enforce_work,
+        observed_transition_bytes, prepare_transition_storage,
     },
     raster::decode_bitmap,
+    raster_best_effort::decode_bitmap_best_effort,
     reference::{reference_elements, reference_elements_from},
     spans::{fill_recorded_span, fill_span, finish_transition_row, record_transition_span},
     tables::{

@@ -1,5 +1,6 @@
 //! Explicit, bounded recovery of supported embedded metadata inconsistencies.
 
+use super::embedded_prescan::{is_prescan_parse_error, parsed_needs_prescan, prescan_embedded};
 use super::embedded_recoveries::{
     apply_embedded_edits, collect_segment_windows, plan_pre_page_resource_recoveries,
     plan_retention_recoveries,
@@ -10,8 +11,8 @@ use super::embedded_stripes::{
 use super::{
     allocation_size, build_document_info, enforce_input_work, enforce_stream_limit,
     enforce_work_limit, parse_sequential, DecodeError, Decoder, DecoderContext, DocumentInfo,
-    GlobalSegments, LimitExceeded, LimitKind, Limits, MalformedError, Organization, ParsedData,
-    ParsedSegment, SegmentType,
+    GlobalSegments, HuffmanTable, LimitExceeded, LimitKind, Limits, MalformedError, Organization,
+    ParsedData, ParsedSegment, SegmentType,
 };
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
@@ -50,6 +51,36 @@ pub enum EmbeddedRecoveryKind {
     /// `PatternDictionary`, or `Tables`) appeared before its page's
     /// `PageInformation` segment and was re-associated to page 0.
     PrePageResourceAssociation,
+    /// An unretained, unreferenced, fixed-length reserved segment type `1` was skipped.
+    UnreferencedReservedType1,
+    /// Reserved bit 4 (`0x10`) in region-information flags byte 16 was cleared.
+    ReservedRegionBit4,
+    /// An empty, unreferenced `EndOfPage` segment with `page == 0` was omitted
+    /// in globals or re-associated to the sole open page.
+    ZeroAssociatedEndOfPage,
+    /// An empty, unreferenced `EndOfPage` segment referencing an already-closed
+    /// page was re-associated to the sole open page.
+    ClosedPageEndOfPage,
+    /// A known-length Huffman text region omitted its final strip end-of-strip OOB.
+    MissingFinalHuffmanStripEnd,
+    /// A known-length arithmetic text region omitted its final strip end-of-strip OOB.
+    MissingFinalArithmeticStripEnd,
+    /// Unused refinement-aggregation flags (`SDHUFFAGGINST` / `SDRTEMPLATE`)
+    /// and any trailing unused custom `Tables` reference were cleared on a
+    /// non-refinement `SymbolDictionary`.
+    UnusedSymbolDictionaryAggregationFlags,
+    /// An `IntermediateGenericRegion` (`type = 36`) with `data_length = 0xffffffff`
+    /// and a complete standard terminator was normalized to known length.
+    UnknownLengthIntermediateGenericRegion,
+    /// An out-of-range gray-scale pattern index in halftone rendering was
+    /// clamped to `pattern_count - 1`.
+    HalftonePatternIndexClamped,
+    /// Mid-raster `UnexpectedEof` in an MMR generic region was treated as
+    /// end-of-stream leaving remaining rows white (`0`).
+    TruncatedMmrGenericRegion,
+    /// An unreferenced unknown necessary `Extension` segment (`type = 62`,
+    /// bit 31 set) was omitted.
+    UnknownNecessaryExtension,
 }
 
 /// One allowlisted metadata or complete-marker override.
@@ -106,6 +137,67 @@ verus! {
 
 impl PreparedEmbedded {
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures
+            bytes_view(&out).is_none(),
+            recovery_view(&out).len() == 0,
+            limits_view(&out) == limits,
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
+    pub(super) fn strict(limits: Limits) -> Self {
+        let prepared = Self {
+            bytes: None,
+            recoveries: Vec::new(),
+            limits,
+        };
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(bytes_view);
+            reveal(recovery_view);
+            reveal(limits_view);
+        }
+        prepared
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures
+            bytes_view(&out) == match bytes { Some(b) => Some(b@), None => None },
+            recovery_view(&out) == recoveries@,
+            limits_view(&out) == limits,
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
+    pub(super) fn from_parts(
+        bytes: Option<Vec<u8>>,
+        recoveries: Vec<EmbeddedRecovery>,
+        limits: Limits,
+    ) -> Self {
+        let prepared = Self {
+            bytes,
+            recoveries,
+            limits,
+        };
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(bytes_view);
+            reveal(recovery_view);
+            reveal(limits_view);
+        }
+        prepared
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures match out {
+            Some(bytes) => bytes_view(&self) == Some(bytes@),
+            None => bytes_view(&self).is_none(),
+        },
+    ))]
+    #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
+    pub(super) fn into_bytes(self) -> Option<Vec<u8>> {
+        #[cfg(verus_keep_ghost)]
+        proof! { reveal(bytes_view); }
+        self.bytes
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures out == limits_view(self),
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
@@ -150,6 +242,34 @@ impl PreparedEmbedded {
             value: result?,
             recoveries: self.recoveries,
         })
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures match result {
+            Ok(value) => match out {
+                Ok(output) => output.value == value,
+                Err(_) => false,
+            },
+            Err(error) => out == Err(error),
+        },
+    ))]
+    pub(crate) fn finish_with_runtime<T>(
+        self,
+        result: Result<T, DecodeError>,
+        extra: &[EmbeddedRecovery],
+    ) -> Result<EmbeddedResult<T>, DecodeError> {
+        let value = result?;
+        let mut recoveries = self.recoveries;
+        let mut idx = 0_usize;
+        #[cfg_attr(verus_keep_ghost, verus_spec(
+            invariant idx <= extra@.len(),
+            decreases extra@.len() - idx,
+        ))]
+        while idx < extra.len() {
+            recoveries.push(extra[idx]);
+            idx += 1;
+        }
+        Ok(EmbeddedResult { value, recoveries })
     }
 }
 
@@ -225,7 +345,7 @@ pub(super) fn record(
                 None => true,
             }
             && match parsed {
-                Some((info, _)) => super::document_spec::embedded_metadata(&info),
+                Some((info, _, _)) => super::document_spec::embedded_metadata(&info),
                 None => true,
             },
         Err(_) => true,
@@ -240,7 +360,11 @@ pub(crate) fn prepare_for_decode<'a>(
 ) -> Result<
     (
         PreparedEmbedded,
-        Option<(DocumentInfo, Vec<ParsedSegment<'a>>)>,
+        Option<(
+            DocumentInfo,
+            Vec<ParsedSegment<'a>>,
+            Vec<(u32, HuffmanTable)>,
+        )>,
     ),
     DecodeError,
 > {
@@ -260,7 +384,130 @@ pub(crate) fn prepare_for_decode<'a>(
     }
     enforce_stream_limit(input.len(), limits)?;
     enforce_input_work(input.len(), limits)?;
-    let parsed_segments = parse_sequential(input, limits, false)?;
+    let (prescan_bytes, mut recoveries, prescan_work, initial_parsed, initial_tables) =
+        match super::parsing_tables::collect_sequential_with_tables(input, limits, false) {
+            Ok((parsed_segments, tables)) if !parsed_needs_prescan(&parsed_segments, false) => {
+                (None, Vec::new(), 0_u64, Some(parsed_segments), tables)
+            }
+            Ok(_) => {
+                let (bytes, recs, work) = prescan_embedded(input, globals, false, limits)?;
+                (bytes, recs, work, None, Vec::new())
+            }
+            Err(error) if is_prescan_parse_error(&error, false) => {
+                let (bytes, recs, work) = prescan_embedded(input, globals, false, limits)?;
+                (bytes, recs, work, None, Vec::new())
+            }
+            Err(error) => return Err(error),
+        };
+    if let Some(prescanned) = prescan_bytes {
+        let mut remaining = *limits;
+        budget(LimitKind::Work, prescan_work, remaining.max_work_units)?;
+        remaining.max_work_units = remaining
+            .max_work_units
+            .checked_sub(prescan_work)
+            .ok_or(MalformedError::IntegerOverflow)?;
+        let (post_prepared, _post_parsed) = prepare_for_decode_parsed(
+            &prescanned,
+            globals,
+            &remaining,
+            None,
+            Vec::new(),
+            &mut recoveries,
+        )?;
+        let final_bytes = match post_prepared.bytes {
+            Some(edited) => edited,
+            None => prescanned,
+        };
+        let mut final_limits = post_prepared.limits;
+        let retained = u64::try_from(final_bytes.len())
+            .ok()
+            .and_then(|n| {
+                allocation_size::<EmbeddedRecovery>(recoveries.len())
+                    .ok()
+                    .and_then(|r| n.checked_add(r))
+            })
+            .ok_or(MalformedError::IntegerOverflow)?;
+        budget(
+            LimitKind::RetainedState,
+            retained,
+            final_limits.max_retained_state_bytes,
+        )?;
+        budget(
+            LimitKind::Memory,
+            retained,
+            final_limits.max_decoder_managed_memory_bytes,
+        )?;
+        final_limits.max_retained_state_bytes = final_limits
+            .max_retained_state_bytes
+            .checked_sub(retained)
+            .ok_or(MalformedError::IntegerOverflow)?;
+        final_limits.max_decoder_managed_memory_bytes = final_limits
+            .max_decoder_managed_memory_bytes
+            .checked_sub(retained)
+            .ok_or(MalformedError::IntegerOverflow)?;
+        let prepared = PreparedEmbedded {
+            bytes: Some(final_bytes),
+            recoveries,
+            limits: final_limits,
+        };
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            reveal(bytes_view);
+            reveal(limits_view);
+        }
+        return Ok((prepared, None));
+    }
+    prepare_for_decode_parsed(
+        input,
+        globals,
+        limits,
+        initial_parsed,
+        initial_tables,
+        &mut recoveries,
+    )
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match out {
+        Ok((prepared, parsed)) =>
+            limits_view(&prepared).max_work_units <= limits.max_work_units
+            && limits_view(&prepared).max_retained_state_bytes <= limits.max_retained_state_bytes
+            && limits_view(&prepared).max_decoder_managed_memory_bytes
+                <= limits.max_decoder_managed_memory_bytes
+            && match bytes_view(&prepared) {
+                Some(bytes) => bytes.len() <= input@.len() && parsed.is_none(),
+                None => true,
+            }
+            && match parsed {
+                Some((info, _, _)) => super::document_spec::embedded_metadata(&info),
+                None => true,
+            },
+        Err(_) => true,
+    },
+))]
+#[allow(clippy::too_many_lines, clippy::type_complexity)]
+fn prepare_for_decode_parsed<'a>(
+    input: &'a [u8],
+    globals: Option<&GlobalSegments>,
+    limits: &Limits,
+    initial_parsed: Option<Vec<ParsedSegment<'a>>>,
+    initial_tables: Vec<(u32, HuffmanTable)>,
+    prior_recoveries: &mut Vec<EmbeddedRecovery>,
+) -> Result<
+    (
+        PreparedEmbedded,
+        Option<(
+            DocumentInfo,
+            Vec<ParsedSegment<'a>>,
+            Vec<(u32, HuffmanTable)>,
+        )>,
+    ),
+    DecodeError,
+> {
+    let parsed_segments = match initial_parsed {
+        Some(segs) => segs,
+        None => parse_sequential(input, limits, false)?,
+    };
     enforce_work_limit(input.len(), &parsed_segments, limits)?;
     let windows = collect_segment_windows(&parsed_segments, input.len())?;
 
@@ -368,6 +615,7 @@ pub(crate) fn prepare_for_decode<'a>(
         index += 1;
     }
 
+    let had_prior = !prior_recoveries.is_empty();
     let retained = if recoveries.is_empty() {
         0
     } else {
@@ -376,15 +624,19 @@ pub(crate) fn prepare_for_decode<'a>(
             .ok_or(MalformedError::IntegerOverflow)?
     };
     let (bytes, parsed) = if recoveries.is_empty() {
-        let info = build_document_info(
-            Organization::Sequential,
-            None,
-            &parsed_segments,
-            limits,
-            globals,
-            true,
-        )?;
-        (None, Some((info, parsed_segments)))
+        if had_prior {
+            (None, None)
+        } else {
+            let info = build_document_info(
+                Organization::Sequential,
+                None,
+                &parsed_segments,
+                limits,
+                globals,
+                true,
+            )?;
+            (None, Some((info, parsed_segments, initial_tables)))
+        }
     } else {
         extra_work = extra_work
             .checked_add(input_bytes)
@@ -392,6 +644,16 @@ pub(crate) fn prepare_for_decode<'a>(
         budget(LimitKind::Work, extra_work, limits.max_work_units)?;
         (Some(apply_embedded_edits(input, &edits)?), None)
     };
+    let mut rec_idx = 0_usize;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant rec_idx <= recoveries@.len(),
+        decreases recoveries@.len() - rec_idx,
+    ))]
+    while rec_idx < recoveries.len() {
+        record(prior_recoveries, recoveries[rec_idx], input_bytes, limits)?;
+        rec_idx += 1;
+    }
+    let out_recoveries = if had_prior { Vec::new() } else { recoveries };
     let mut remaining = *limits;
     remaining.max_work_units = remaining
         .max_work_units
@@ -407,7 +669,7 @@ pub(crate) fn prepare_for_decode<'a>(
         .ok_or(MalformedError::IntegerOverflow)?;
     let prepared = PreparedEmbedded {
         bytes,
-        recoveries,
+        recoveries: out_recoveries,
         limits: remaining,
     };
     #[cfg(verus_keep_ghost)]
@@ -447,131 +709,6 @@ pub(crate) fn prepare(
     Ok(prepared)
 }
 
-#[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures match out {
-        Ok(prepared) =>
-            (policy == EmbeddedPolicy::Strict ==> (
-                bytes_view(&prepared).is_none()
-                && recovery_view(&prepared).len() == 0
-                && limits_view(&prepared) == *limits
-            ))
-            && limits_view(&prepared).max_work_units <= limits.max_work_units
-            && limits_view(&prepared).max_retained_state_bytes <= limits.max_retained_state_bytes
-            && limits_view(&prepared).max_decoder_managed_memory_bytes
-                <= limits.max_decoder_managed_memory_bytes
-            && match bytes_view(&prepared) {
-                Some(bytes) => bytes.len() <= input@.len(),
-                None => true,
-            },
-        Err(_) => true,
-    },
-))]
-pub(crate) fn prepare_globals(
-    input: &[u8],
-    policy: EmbeddedPolicy,
-    limits: &Limits,
-) -> Result<PreparedEmbedded, DecodeError> {
-    if let EmbeddedPolicy::Strict = policy {
-        let prepared = PreparedEmbedded {
-            bytes: None,
-            recoveries: Vec::new(),
-            limits: *limits,
-        };
-        #[cfg(verus_keep_ghost)]
-        proof! {
-            reveal(bytes_view);
-            reveal(recovery_view);
-            reveal(limits_view);
-        }
-        return Ok(prepared);
-    }
-    enforce_stream_limit(input.len(), limits)?;
-    enforce_input_work(input.len(), limits)?;
-    let global_segments = parse_sequential(input, limits, false)?;
-    let mut seg_idx = 0_usize;
-    #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant seg_idx <= global_segments@.len(),
-        decreases global_segments@.len() - seg_idx,
-    ))]
-    while seg_idx < global_segments.len() {
-        let seg = &global_segments[seg_idx];
-        if seg.header.page_association != 0 {
-            return Err(MalformedError::InvalidPageAssociation {
-                segment: seg.header.number,
-                page: seg.header.page_association,
-            }
-            .into());
-        }
-        seg_idx += 1;
-    }
-    enforce_work_limit(input.len(), &global_segments, limits)?;
-    let windows = collect_segment_windows(&global_segments, input.len())?;
-
-    let input_bytes = u64::try_from(input.len()).map_err(|_| MalformedError::IntegerOverflow)?;
-    let count =
-        u64::try_from(global_segments.len()).map_err(|_| MalformedError::IntegerOverflow)?;
-    let references = super::references::count_total_references(&global_segments)?;
-    let mut extra_work = input_bytes
-        .checked_add(count)
-        .and_then(|work| work.checked_add(references))
-        .ok_or(MalformedError::IntegerOverflow)?;
-    budget(LimitKind::Work, extra_work, limits.max_work_units)?;
-
-    let mut recoveries = Vec::new();
-    let mut edits = Vec::new();
-    plan_retention_recoveries(
-        input,
-        &global_segments,
-        &windows,
-        None,
-        &mut recoveries,
-        &mut edits,
-        input_bytes,
-        limits,
-    )?;
-
-    let retained = if recoveries.is_empty() {
-        0
-    } else {
-        input_bytes
-            .checked_add(allocation_size::<EmbeddedRecovery>(recoveries.len())?)
-            .ok_or(MalformedError::IntegerOverflow)?
-    };
-    let bytes = if recoveries.is_empty() {
-        None
-    } else {
-        extra_work = extra_work
-            .checked_add(input_bytes)
-            .ok_or(MalformedError::IntegerOverflow)?;
-        budget(LimitKind::Work, extra_work, limits.max_work_units)?;
-        Some(apply_embedded_edits(input, &edits)?)
-    };
-    let mut remaining = *limits;
-    remaining.max_work_units = remaining
-        .max_work_units
-        .checked_sub(extra_work)
-        .ok_or(MalformedError::IntegerOverflow)?;
-    remaining.max_retained_state_bytes = remaining
-        .max_retained_state_bytes
-        .checked_sub(retained)
-        .ok_or(MalformedError::IntegerOverflow)?;
-    remaining.max_decoder_managed_memory_bytes = remaining
-        .max_decoder_managed_memory_bytes
-        .checked_sub(retained)
-        .ok_or(MalformedError::IntegerOverflow)?;
-    let prepared = PreparedEmbedded {
-        bytes,
-        recoveries,
-        limits: remaining,
-    };
-    #[cfg(verus_keep_ghost)]
-    proof! {
-        reveal(bytes_view);
-        reveal(limits_view);
-    }
-    Ok(prepared)
-}
-
 impl Decoder {
     /// Inspects an embedded stream with an explicit, observable recovery policy.
     ///
@@ -603,34 +740,6 @@ impl Decoder {
             Decoder::new(prepared.limits).inspect_embedded_internal(prepared.input(input), globals);
         prepared.finish(result)
     }
-
-    /// Parses and validates an immutable embedded global-segment stream with an
-    /// explicit recovery policy.
-    ///
-    /// Under [`EmbeddedPolicy::BestEffort`], missing advisory retention flags
-    /// on referenced global segments are normalized before running the strict
-    /// [`Decoder::parse_globals`] validator.
-    ///
-    /// # Errors
-    ///
-    /// Returns the same typed errors as [`Decoder::parse_globals`].
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
-    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-        ensures match out {
-            Ok(output) => super::document_spec::global_segment_count(&output.value)
-                == super::document_spec::global_depth_count(&output.value),
-            Err(_) => true,
-        },
-    ))]
-    pub fn parse_globals_with_policy(
-        &self,
-        input: &[u8],
-        policy: EmbeddedPolicy,
-    ) -> Result<EmbeddedResult<GlobalSegments>, DecodeError> {
-        let prepared = prepare_globals(input, policy, self.limits())?;
-        let result = Decoder::new(prepared.limits).parse_globals(prepared.input(input));
-        prepared.finish(result)
-    }
 }
 
 impl DecoderContext<'_> {
@@ -652,32 +761,6 @@ impl DecoderContext<'_> {
         let result = self
             .decoder
             .inspect_embedded_with_policy(input, globals, policy);
-        self.finish_call();
-        result
-    }
-
-    /// Parses global segments with the explicit policy of
-    /// [`Decoder::parse_globals_with_policy`].
-    ///
-    /// # Errors
-    ///
-    /// Returns the same typed errors and always performs normal context cleanup.
-    #[cfg_attr(verus_keep_ghost, verus_verify)]
-    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
-        ensures
-            super::document_spec::decoder_context_finished(old(self), final(self)),
-            match out {
-                Ok(output) => super::document_spec::global_segment_count(&output.value)
-                    == super::document_spec::global_depth_count(&output.value),
-                Err(_) => true,
-            },
-    ))]
-    pub fn parse_globals_with_policy(
-        &mut self,
-        input: &[u8],
-        policy: EmbeddedPolicy,
-    ) -> Result<EmbeddedResult<GlobalSegments>, DecodeError> {
-        let result = self.decoder.parse_globals_with_policy(input, policy);
         self.finish_call();
         result
     }

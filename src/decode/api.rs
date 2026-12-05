@@ -1,8 +1,9 @@
 use super::{
     decode_global_resources, decode_segments, decode_segments_collected, parse_embedded_document,
-    parse_standalone_document, read_bounded_input, structural_work, DecodeError, DecodedDocument,
-    Decoder, DecoderContext, DocumentInfo, GlobalSegments, MalformedError, MmrScratch,
-    PageCollector, PageSink, Read,
+    parse_embedded_with_tables, parse_standalone_document, parse_standalone_with_tables,
+    read_bounded_input, structural_work, DecodeError, DecodedDocument, Decoder, DecoderContext,
+    DocumentInfo, GlobalSegments, HuffmanTable, MalformedError, MmrScratch, PageCollector,
+    PageSink, Read,
 };
 
 #[cfg(verus_keep_ghost)]
@@ -149,7 +150,8 @@ impl Decoder {
         input: &[u8],
         sink: &mut S,
     ) -> Result<DocumentInfo, DecodeError> {
-        let (info, segments) = parse_standalone_document(input, self.limits())?;
+        let (info, segments, preparsed_tables) =
+            parse_standalone_with_tables(input, self.limits())?;
         let initial_work = structural_work(input.len(), &segments)?;
         let mut scratch = MmrScratch::default();
         decode_segments(
@@ -160,6 +162,7 @@ impl Decoder {
             self.limits(),
             &mut scratch,
             None,
+            preparsed_tables,
             sink,
         )?;
         Ok(info)
@@ -191,6 +194,7 @@ impl Decoder {
         input_len: usize,
         info: DocumentInfo,
         segments: &[crate::document::ParsedSegment<'_>],
+        preparsed_tables: Vec<(u32, HuffmanTable)>,
         globals: Option<&GlobalSegments>,
         mmr_scratch: &mut MmrScratch,
     ) -> Result<DecodedDocument, DecodeError> {
@@ -216,8 +220,61 @@ impl Decoder {
             self.limits(),
             mmr_scratch,
             global_resources,
+            preparsed_tables,
             &mut collector,
             true,
+        )?;
+        let out = DecodedDocument {
+            info,
+            pages: collector.pages,
+        };
+        #[cfg(verus_keep_ghost)]
+        production_decode_document_fields!(&out);
+        Ok(out)
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures match out {
+            Ok(document) => decode_spec::document_info(&document) == &info,
+            Err(_) => true,
+        },
+    ))]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn decode_embedded_parsed_best_effort(
+        &self,
+        input_len: usize,
+        info: DocumentInfo,
+        segments: &[crate::document::ParsedSegment<'_>],
+        preparsed_tables: Vec<(u32, HuffmanTable)>,
+        globals: Option<&GlobalSegments>,
+        mmr_scratch: &mut MmrScratch,
+        best_effort: &mut Vec<crate::EmbeddedRecovery>,
+    ) -> Result<DecodedDocument, DecodeError> {
+        let mut collector = PageCollector::new(self.limits());
+        let global_bytes = match globals {
+            Some(state) => {
+                u64::try_from(state.bytes().len()).map_err(|_| MalformedError::IntegerOverflow)?
+            }
+            None => 0,
+        };
+        let input_work = structural_work(input_len, segments)?
+            .checked_add(global_bytes)
+            .ok_or(MalformedError::IntegerOverflow)?;
+        let global_resources = match globals {
+            Some(state) => Some(decode_global_resources(state.bytes(), self.limits())?),
+            None => None,
+        };
+        super::orchestration::decode_segments_best_effort_collected(
+            segments,
+            &info,
+            input_work,
+            global_bytes,
+            self.limits(),
+            mmr_scratch,
+            global_resources,
+            preparsed_tables,
+            &mut collector,
+            best_effort,
         )?;
         let out = DecodedDocument {
             info,
@@ -241,7 +298,64 @@ impl Decoder {
         mmr_scratch: &mut MmrScratch,
     ) -> Result<DecodedDocument, DecodeError> {
         let (info, segments) = parse_embedded_document(input, self.limits(), globals)?;
-        self.decode_embedded_parsed(input.len(), info, &segments, globals, mmr_scratch)
+        self.decode_embedded_parsed(
+            input.len(),
+            info,
+            &segments,
+            Vec::new(),
+            globals,
+            mmr_scratch,
+        )
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures match out {
+            Ok(document) => crate::document::embedded_metadata(decode_spec::document_info(&document)),
+            Err(_) => true,
+        },
+    ))]
+    pub(super) fn decode_embedded_strict_tables_internal(
+        &self,
+        input: &[u8],
+        globals: Option<&GlobalSegments>,
+        mmr_scratch: &mut MmrScratch,
+    ) -> Result<DecodedDocument, DecodeError> {
+        let (info, segments, preparsed_tables) =
+            parse_embedded_with_tables(input, self.limits(), globals)?;
+        self.decode_embedded_parsed(
+            input.len(),
+            info,
+            &segments,
+            preparsed_tables,
+            globals,
+            mmr_scratch,
+        )
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+        ensures match out {
+            Ok(document) => crate::document::embedded_metadata(decode_spec::document_info(&document)),
+            Err(_) => true,
+        },
+    ))]
+    pub(super) fn decode_embedded_best_effort_internal(
+        &self,
+        input: &[u8],
+        globals: Option<&GlobalSegments>,
+        mmr_scratch: &mut MmrScratch,
+        best_effort: &mut Vec<crate::EmbeddedRecovery>,
+    ) -> Result<DecodedDocument, DecodeError> {
+        let (info, segments, preparsed_tables) =
+            parse_embedded_with_tables(input, self.limits(), globals)?;
+        self.decode_embedded_parsed_best_effort(
+            input.len(),
+            info,
+            &segments,
+            preparsed_tables,
+            globals,
+            mmr_scratch,
+            best_effort,
+        )
     }
 }
 
@@ -377,21 +491,45 @@ impl DecoderContext<'_> {
         proof! { crate::document::decoder_context_fields(); }
         let (prepared, parsed) =
             crate::document::embedded::prepare_for_decode(input, globals, policy, self.limits())?;
+        if matches!(policy, crate::EmbeddedPolicy::Strict) {
+            let result = match parsed {
+                Some((info, segments, preparsed_tables)) => Decoder::new(prepared.limits())
+                    .decode_embedded_parsed(
+                        input.len(),
+                        info,
+                        &segments,
+                        preparsed_tables,
+                        globals,
+                        &mut self.mmr,
+                    ),
+                None => Decoder::new(prepared.limits()).decode_embedded_strict_tables_internal(
+                    prepared.input(input),
+                    globals,
+                    &mut self.mmr,
+                ),
+            };
+            return prepared.finish(result);
+        }
+        let mut runtime_recoveries = Vec::new();
         let result = match parsed {
-            Some((info, segments)) => Decoder::new(prepared.limits()).decode_embedded_parsed(
-                input.len(),
-                info,
-                &segments,
-                globals,
-                &mut self.mmr,
-            ),
-            None => Decoder::new(prepared.limits()).decode_embedded_internal(
+            Some((info, segments, preparsed_tables)) => Decoder::new(prepared.limits())
+                .decode_embedded_parsed_best_effort(
+                    input.len(),
+                    info,
+                    &segments,
+                    preparsed_tables,
+                    globals,
+                    &mut self.mmr,
+                    &mut runtime_recoveries,
+                ),
+            None => Decoder::new(prepared.limits()).decode_embedded_best_effort_internal(
                 prepared.input(input),
                 globals,
                 &mut self.mmr,
+                &mut runtime_recoveries,
             ),
         };
-        prepared.finish(result)
+        prepared.finish_with_runtime(result, &runtime_recoveries)
     }
 
     /// Decodes one standalone document using retained scratch capacity.
@@ -440,6 +578,7 @@ impl DecoderContext<'_> {
             self.decoder.limits(),
             &mut self.mmr,
             None,
+            Vec::new(),
             &mut collector,
             false,
         )?;
