@@ -34,11 +34,15 @@ mod document_properties;
 mod document_shared;
 
 pub(crate) mod embedded;
+mod embedded_globals;
+mod embedded_prescan;
+mod embedded_prescan_sd;
 mod embedded_recoveries;
 mod embedded_stripes;
 mod input;
 mod pages;
 mod parsing;
+mod parsing_tables;
 mod references;
 pub(crate) mod standalone;
 
@@ -52,6 +56,7 @@ use references::validate_references;
 
 pub(crate) use input::read_bounded_input;
 pub(crate) use parsing::{parse_embedded_document, parse_standalone_document};
+pub(crate) use parsing_tables::{parse_embedded_with_tables, parse_standalone_with_tables};
 
 type SegmentTypes = Vec<(u32, SegmentType)>;
 type SegmentDepths = Vec<(u32, u32)>;

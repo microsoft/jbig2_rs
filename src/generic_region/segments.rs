@@ -8,51 +8,10 @@ use super::{
     ARITHMETIC_TERMINATOR, MMR_UNKNOWN_LENGTH_SEPARATOR,
 };
 use crate::arithmetic::{ArithmeticContext, ArithmeticDecoder};
-use crate::mmr::{decode_mmr_reused, EofbPolicy, MmrScratch};
+use crate::mmr::{decode_mmr_reused, decode_mmr_reused_best_effort, EofbPolicy, MmrScratch};
 use crate::{Bitmap, DecodeError, LimitExceeded, LimitKind, Limits, MalformedError};
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
-
-/// Decode a complete generic-region data part.
-///
-/// If `unknown_length` is true, `payload` may include following input.  The
-/// returned `consumed_bytes` stops immediately after the terminal row count.
-#[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures match out {
-        Ok(decoded) => crate::spec::bitmap::storage_valid(&decoded.bitmap),
-        Err(_) => true,
-    },
-))]
-pub(crate) fn decode_generic_region_segment(
-    payload: &[u8],
-    unknown_length: bool,
-    limits: &Limits,
-) -> Result<DecodedGenericRegion, GenericRegionError> {
-    let mut scratch = MmrScratch::default();
-    decode_generic_region_segment_reused(payload, unknown_length, limits, &mut scratch)
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(out =>
-    ensures match out {
-        Ok(decoded) => crate::spec::bitmap::storage_valid(&decoded.bitmap),
-        Err(_) => true,
-    },
-))]
-pub(crate) fn decode_generic_region_segment_reused(
-    payload: &[u8],
-    unknown_length: bool,
-    limits: &Limits,
-    scratch: &mut MmrScratch,
-) -> Result<DecodedGenericRegion, GenericRegionError> {
-    let mut generic_scratch = Vec::new();
-    decode_generic_region_segment_reused_with_scratch(
-        payload,
-        unknown_length,
-        limits,
-        scratch,
-        &mut generic_scratch,
-    )
-}
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
@@ -67,6 +26,33 @@ pub(crate) fn decode_generic_region_segment_reused_with_scratch(
     scratch: &mut MmrScratch,
     generic_scratch: &mut Vec<ArithmeticContext>,
 ) -> Result<DecodedGenericRegion, GenericRegionError> {
+    let (decoded, _truncated) = decode_generic_region_segment_reused_with_policy(
+        payload,
+        unknown_length,
+        limits,
+        scratch,
+        generic_scratch,
+        false,
+    )?;
+    Ok(decoded)
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match out {
+        Ok((decoded, truncated)) =>
+            crate::spec::bitmap::storage_valid(&decoded.bitmap)
+            && (!allow_truncated_mmr ==> !truncated),
+        Err(_) => true,
+    },
+))]
+pub(crate) fn decode_generic_region_segment_reused_with_policy(
+    payload: &[u8],
+    unknown_length: bool,
+    limits: &Limits,
+    scratch: &mut MmrScratch,
+    generic_scratch: &mut Vec<ArithmeticContext>,
+    allow_truncated_mmr: bool,
+) -> Result<(DecodedGenericRegion, bool), GenericRegionError> {
     let (header, header_length) = parse_generic_region_header(payload, limits)?;
     if header_length > payload.len() {
         return Err(MalformedError::IntegerOverflow.into());
@@ -95,31 +81,64 @@ pub(crate) fn decode_generic_region_segment_reused_with_scratch(
         )
     };
 
-    let bitmap = if !unknown_length {
-        decode_known_bitmap(coded, &header, limits, scratch, generic_scratch)?
-    } else if header.mmr {
-        let decoded = decode_mmr_reused(
-            coded,
-            header.region.width,
-            rows,
-            limits,
-            eofb_policy,
-            scratch,
-        )?;
-        pad_bitmap_height(decoded, header.region.height, limits)?
+    let (bitmap, truncated) = if header.mmr {
+        let (decoded, trunc) = if allow_truncated_mmr {
+            decode_mmr_reused_best_effort(
+                coded,
+                header.region.width,
+                rows,
+                limits,
+                eofb_policy,
+                scratch,
+            )?
+        } else {
+            (
+                decode_mmr_reused(
+                    coded,
+                    header.region.width,
+                    rows,
+                    limits,
+                    eofb_policy,
+                    scratch,
+                )?,
+                false,
+            )
+        };
+        (
+            pad_bitmap_height(decoded, header.region.height, limits)?,
+            trunc,
+        )
+    } else if !unknown_length {
+        (
+            decode_known_bitmap(coded, &header, limits, scratch, generic_scratch)?,
+            false,
+        )
     } else {
-        decode_arithmetic_generic_with_scratch(coded, &header, rows, None, limits, generic_scratch)?
+        (
+            decode_arithmetic_generic_with_scratch(
+                coded,
+                &header,
+                rows,
+                None,
+                limits,
+                generic_scratch,
+            )?,
+            false,
+        )
     };
 
     let consumed_bytes = header_length
         .checked_add(coded_consumed)
         .ok_or(MalformedError::IntegerOverflow)?;
-    Ok(DecodedGenericRegion {
-        header,
-        bitmap,
-        consumed_bytes,
-        decoded_rows: rows,
-    })
+    Ok((
+        DecodedGenericRegion {
+            header,
+            bitmap,
+            consumed_bytes,
+            decoded_rows: rows,
+        },
+        truncated,
+    ))
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>

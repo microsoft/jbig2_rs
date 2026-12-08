@@ -67,10 +67,53 @@ pub(crate) use refinement::{
 };
 #[allow(unused_imports)]
 pub(crate) use segments::{
-    decode_generic_region_segment, decode_generic_region_segment_into,
-    decode_generic_region_segment_into_with_scratch, decode_generic_region_segment_reused,
+    decode_generic_region_segment_into, decode_generic_region_segment_into_with_scratch,
+    decode_generic_region_segment_reused_with_policy,
     decode_generic_region_segment_reused_with_scratch,
 };
+
+/// Decode a complete generic-region data part.
+///
+/// If `unknown_length` is true, `payload` may include following input.  The
+/// returned `consumed_bytes` stops immediately after the terminal row count.
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match out {
+        Ok(decoded) => crate::spec::bitmap::storage_valid(&decoded.bitmap),
+        Err(_) => true,
+    },
+))]
+#[allow(dead_code)]
+pub(crate) fn decode_generic_region_segment(
+    payload: &[u8],
+    unknown_length: bool,
+    limits: &Limits,
+) -> Result<DecodedGenericRegion, GenericRegionError> {
+    let mut scratch = crate::mmr::MmrScratch::default();
+    decode_generic_region_segment_reused(payload, unknown_length, limits, &mut scratch)
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match out {
+        Ok(decoded) => crate::spec::bitmap::storage_valid(&decoded.bitmap),
+        Err(_) => true,
+    },
+))]
+#[allow(dead_code)]
+pub(crate) fn decode_generic_region_segment_reused(
+    payload: &[u8],
+    unknown_length: bool,
+    limits: &Limits,
+    scratch: &mut crate::mmr::MmrScratch,
+) -> Result<DecodedGenericRegion, GenericRegionError> {
+    let mut generic_scratch = Vec::new();
+    decode_generic_region_segment_reused_with_scratch(
+        payload,
+        unknown_length,
+        limits,
+        scratch,
+        &mut generic_scratch,
+    )
+}
 #[allow(unused_imports)]
 pub(crate) use support::{enforce_managed_memory, integer_overflow, word_byte};
 

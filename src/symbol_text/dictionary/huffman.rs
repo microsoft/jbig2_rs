@@ -291,6 +291,43 @@ pub(in crate::symbol_text) fn decode_symbol_dictionary_huffman(
     Ok((exported_symbols, retained_refinement, consumed_within_body))
 }
 
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures
+        out.max_width >= limits.max_width,
+        out.max_height == limits.max_height,
+        out.max_pixels_per_page == limits.max_pixels_per_page,
+        out.max_decoder_managed_memory_bytes == limits.max_decoder_managed_memory_bytes,
+        out.max_stream_bytes == limits.max_stream_bytes,
+        out.max_pages == limits.max_pages,
+        out.max_segments == limits.max_segments,
+        out.max_symbols == limits.max_symbols,
+        out.max_references_per_segment == limits.max_references_per_segment,
+        out.max_total_references == limits.max_total_references,
+        out.max_reference_graph_depth == limits.max_reference_graph_depth,
+        out.max_nesting_depth == limits.max_nesting_depth,
+        out.max_work_units == limits.max_work_units,
+        out.max_cumulative_decoded_bitmap_bytes == limits.max_cumulative_decoded_bitmap_bytes,
+        out.max_retained_state_bytes == limits.max_retained_state_bytes,
+))]
+fn collective_strip_limits(limits: &Limits) -> Limits {
+    let product = u64::from(limits.max_width).saturating_mul(u64::from(limits.max_symbols));
+    let collective_max_width = if product > u64::from(u32::MAX) {
+        u32::MAX
+    } else {
+        #[allow(clippy::cast_possible_truncation)]
+        let narrowed = product as u32;
+        if narrowed > limits.max_width {
+            narrowed
+        } else {
+            limits.max_width
+        }
+    };
+    Limits {
+        max_width: collective_max_width,
+        ..*limits
+    }
+}
+
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     requires
@@ -345,6 +382,7 @@ fn decode_symbol_dictionary_huffman_pure(
             requested_bytes: u64::from(header.new_symbols),
         })?;
     let mut class_state = DictionaryClassState::new(header.new_symbols, limits)?;
+    let collective_limits = collective_strip_limits(limits);
 
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
@@ -358,6 +396,7 @@ fn decode_symbol_dictionary_huffman_pure(
             symbol_text_spec::bitmaps_valid(new_symbols@),
             crate::huffman::huffman_spec::reader_valid(reader),
             reader.bytes@ == body@,
+            collective_limits.max_work_units == limits.max_work_units,
             symbol_text_spec::work_units(&resources) <= limits.max_work_units,
         decreases limits.max_work_units - symbol_text_spec::work_units(&resources),
     ))]
@@ -402,6 +441,7 @@ fn decode_symbol_dictionary_huffman_pure(
                 class_state.decoded_symbols <= class_state.declared_new_symbols,
                 class_state.class_open,
                 symbol_text_spec::dictionary_state_valid(&class_state),
+                collective_limits.max_work_units == limits.max_work_units,
                 symbol_text_spec::work_units(&resources) <= limits.max_work_units,
                 resources.work_units > class_start_work,
                 crate::huffman::huffman_spec::reader_valid(reader),
@@ -409,8 +449,14 @@ fn decode_symbol_dictionary_huffman_pure(
             decreases limits.max_work_units - symbol_text_spec::work_units(&resources),
         ))]
         while let HuffmanValue::Integer(width_delta) = width_delta_table.decode(reader)? {
-            let (width, _) =
-                class_state.add_symbol(i64::from(width_delta), limits, &mut resources)?;
+            let (width, _) = class_state.add_symbol(
+                i64::from(width_delta),
+                &collective_limits,
+                &mut resources,
+            )?;
+            if width > limits.max_width {
+                return Err(SymbolTextError::InvalidDimensions);
+            }
             if widths.len() >= remaining {
                 return Err(SymbolTextError::InvalidCount("too many new symbols"));
             }
@@ -442,10 +488,10 @@ fn decode_symbol_dictionary_huffman_pure(
             bitmap_size,
             total_width,
             height,
-            limits,
+            &collective_limits,
             mmr_scratch,
         )?;
-        resources.charge_bitmap(total_width, height, limits)?;
+        resources.charge_bitmap(total_width, height, &collective_limits)?;
 
         if widths.len() == 1 {
             if new_symbols.len() >= new_symbol_capacity {
