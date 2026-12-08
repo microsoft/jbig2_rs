@@ -2,7 +2,7 @@ use super::{
     allocation_size, bitmap_byte_len, decode_generic_segment, decode_halftone_segment,
     decode_pattern_segment, decode_refinement_segment, decode_symbol_dictionary_segment,
     decode_text_segment, find_page_info, huffman_error_into_decode, insert_huffman_table,
-    insert_runtime_page, parse_embedded_document, release_referred_buffers,
+    insert_runtime_page, parse_embedded_with_tables, release_referred_buffers,
     release_referred_patterns, release_referred_symbols, release_referred_tables,
     runtime_page_index, seal_stripe, structural_work, write_page_to_sink, Bitmap, DecodeError,
     DecodeWork, DocumentInfo, HuffmanTable, InitialResources, Limits, MalformedError, MmrScratch,
@@ -53,6 +53,25 @@ fn count_resource_segments(segments: &[ParsedSegment<'_>]) -> (usize, usize, usi
     (patterns, symbols, tables, buffers)
 }
 
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+fn take_preparsed_table(
+    preparsed: &mut Vec<(u32, HuffmanTable)>,
+    number: u32,
+) -> Option<HuffmanTable> {
+    let mut index = 0_usize;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant index <= preparsed@.len(),
+        decreases preparsed@.len() - index,
+    ))]
+    while index < preparsed.len() {
+        if preparsed[index].0 == number {
+            return Some(preparsed.swap_remove(index).1);
+        }
+        index += 1;
+    }
+    None
+}
+
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
         Ok(resources) =>
@@ -65,7 +84,7 @@ pub(super) fn decode_global_resources(
     input: &[u8],
     limits: &Limits,
 ) -> Result<InitialResources, DecodeError> {
-    let (_info, segments) = parse_embedded_document(input, limits, None)?;
+    let (_info, segments, mut preparsed_tables) = parse_embedded_with_tables(input, limits, None)?;
     let (pattern_count, symbol_count, table_count, _buffer_count) =
         count_resource_segments(&segments);
     let mut resources = InitialResources {
@@ -113,8 +132,12 @@ pub(super) fn decode_global_resources(
         let segment = &segments[segment_index];
         match segment.header.segment_type {
             SegmentType::Tables => {
-                let table = HuffmanTable::from_encoded(segment.payload, limits)
-                    .map_err(huffman_error_into_decode)?;
+                let table = match take_preparsed_table(&mut preparsed_tables, segment.header.number)
+                {
+                    Some(table) => table,
+                    None => HuffmanTable::from_encoded(segment.payload, limits)
+                        .map_err(huffman_error_into_decode)?,
+                };
                 let _ = insert_huffman_table(&mut resources.tables, segment.header.number, table);
             }
             SegmentType::PatternDictionary => {
@@ -173,10 +196,12 @@ macro_rules! decode_segments_body {
         $limits:expr,
         $mmr_scratch:expr,
         $initial_resources:expr,
+        $preparsed_tables:expr,
         $sink:expr,
         $embedded:expr,
         $recoveries:expr,
         $text_recoveries:expr,
+        $best_effort:expr,
         $write_page:path
     ) => {{
         let sink = $sink;
@@ -188,10 +213,12 @@ macro_rules! decode_segments_body {
             $limits,
             $mmr_scratch,
             $initial_resources,
+            $preparsed_tables,
             sink,
             $embedded,
             $recoveries,
             $text_recoveries,
+            $best_effort,
             $write_page,
             false
         )
@@ -204,10 +231,12 @@ macro_rules! decode_segments_body {
         $limits:expr,
         $mmr_scratch:expr,
         $initial_resources:expr,
+        $preparsed_tables:expr,
         $sink:expr,
         $embedded:expr,
         $recoveries:expr,
         $text_recoveries:expr,
+        $best_effort:expr,
         $write_page:path,
         $is_collector:tt
     ) => {{
@@ -218,6 +247,7 @@ macro_rules! decode_segments_body {
         let limits = $limits;
         let mmr_scratch = $mmr_scratch;
         let initial_resources = $initial_resources;
+        let mut preparsed_tables: Vec<(u32, HuffmanTable)> = $preparsed_tables;
         let implicit_ends = crate::document::standalone::has_missing_end($recoveries);
         let (pattern_count, symbol_count, table_count, buffer_count) =
             count_resource_segments(segments);
@@ -400,6 +430,7 @@ macro_rules! decode_segments_body {
                         limits,
                         mmr_scratch,
                         &mut generic_scratch,
+                        $best_effort,
                     )?;
                 }
                 SegmentType::IntermediateGenericRefinementRegion
@@ -448,6 +479,7 @@ macro_rules! decode_segments_body {
                         &mut cumulative_work,
                         limits,
                         $text_recoveries,
+                        $best_effort,
                     )?;
                 }
                 SegmentType::IntermediateHalftoneRegion
@@ -462,6 +494,7 @@ macro_rules! decode_segments_body {
                         &mut cumulative_work,
                         limits,
                         &mut generic_scratch,
+                        $best_effort,
                     )?;
                 }
                 SegmentType::EndOfPage => {
@@ -508,8 +541,14 @@ macro_rules! decode_segments_body {
                 }
                 SegmentType::EndOfFile | SegmentType::Profiles | SegmentType::Extension => {}
                 SegmentType::Tables => {
-                    let table = HuffmanTable::from_encoded(segment.payload, limits)
-                        .map_err(huffman_error_into_decode)?;
+                    let table = match take_preparsed_table(
+                        &mut preparsed_tables,
+                        segment.header.number,
+                    ) {
+                        Some(table) => table,
+                        None => HuffmanTable::from_encoded(segment.payload, limits)
+                            .map_err(huffman_error_into_decode)?,
+                    };
                     if !insert_huffman_table(&mut tables, segment.header.number, table) {
                         return Err(
                             MalformedError::DuplicateSegmentNumber(segment.header.number).into(),
@@ -561,6 +600,7 @@ pub(super) fn decode_segments_collected(
     limits: &Limits,
     mmr_scratch: &mut MmrScratch,
     initial_resources: Option<InitialResources>,
+    preparsed_tables: Vec<(u32, HuffmanTable)>,
     sink: &mut PageCollector,
     embedded: bool,
 ) -> Result<(), DecodeError> {
@@ -572,10 +612,57 @@ pub(super) fn decode_segments_collected(
         limits,
         mmr_scratch,
         initial_resources,
+        preparsed_tables,
         sink,
         embedded,
         &[],
         None::<&mut Vec<crate::Recovery>>,
+        None::<&mut Vec<crate::EmbeddedRecovery>>,
+        PageCollector::push_page,
+        true
+    )
+}
+
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires match initial_resources {
+        Some(resources) => decode_spec::initial_resources_valid(&resources),
+        None => true,
+    },
+    ensures
+        decode_spec::collector_pages(final(sink)).len()
+            >= decode_spec::collector_pages(old(sink)).len(),
+        decode_spec::collector_memory_limit(final(sink))
+            == decode_spec::collector_memory_limit(old(sink)),
+        decode_spec::collector_decoded_limit(final(sink))
+            == decode_spec::collector_decoded_limit(old(sink)),
+))]
+pub(super) fn decode_segments_best_effort_collected(
+    segments: &[ParsedSegment<'_>],
+    info: &DocumentInfo,
+    initial_work: u64,
+    initial_retained_bytes: u64,
+    limits: &Limits,
+    mmr_scratch: &mut MmrScratch,
+    initial_resources: Option<InitialResources>,
+    preparsed_tables: Vec<(u32, HuffmanTable)>,
+    sink: &mut PageCollector,
+    best_effort: &mut Vec<crate::EmbeddedRecovery>,
+) -> Result<(), DecodeError> {
+    decode_segments_body!(
+        segments,
+        info,
+        initial_work,
+        initial_retained_bytes,
+        limits,
+        mmr_scratch,
+        initial_resources,
+        preparsed_tables,
+        sink,
+        true,
+        &[],
+        None::<&mut Vec<crate::Recovery>>,
+        Some(&mut *best_effort),
         PageCollector::push_page,
         true
     )
@@ -590,6 +677,7 @@ pub(super) fn decode_segments<S: PageSink>(
     limits: &Limits,
     mmr_scratch: &mut MmrScratch,
     initial_resources: Option<InitialResources>,
+    preparsed_tables: Vec<(u32, HuffmanTable)>,
     sink: &mut S,
 ) -> Result<(), DecodeError> {
     decode_segments_body!(
@@ -601,10 +689,12 @@ pub(super) fn decode_segments<S: PageSink>(
         limits,
         mmr_scratch,
         initial_resources,
+        preparsed_tables,
         sink,
         false,
         &[],
         None::<&mut Vec<crate::Recovery>>,
+        None::<&mut Vec<crate::EmbeddedRecovery>>,
         write_page_to_sink::<S>
     )
 }
@@ -636,10 +726,12 @@ pub(super) fn decode_segments_compatible_collected(
         limits,
         mmr_scratch,
         None::<InitialResources>,
+        Vec::new(),
         sink,
         true,
         &*recoveries,
         Some(&mut *recoveries),
+        None::<&mut Vec<crate::EmbeddedRecovery>>,
         PageCollector::push_page,
         true
     )

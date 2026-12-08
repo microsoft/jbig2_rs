@@ -41,6 +41,7 @@ fn decode_generic_segment_oracle(
         limits,
         mmr_scratch,
         &mut generic_scratch,
+        None,
     )
 }
 
@@ -291,6 +292,7 @@ fn assert_direct_page_matches_oracle(
         limits,
         &mut direct_scratch,
         &mut direct_generic_scratch,
+        None,
     );
     let oracle = decode_generic_segment_oracle(
         segment,

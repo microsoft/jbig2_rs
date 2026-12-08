@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from os.path import commonprefix
 from pathlib import Path
@@ -313,12 +314,17 @@ def check_semantic_cases(
             source = replace_once(original, case["site"], case["replacement"])
             try:
                 group.write(directory, source)
-                compile_native_mutant(directory, environment, rust)
                 options = (
                     {"verification_module": case["verification_module"]}
                     if case["verification_module"] != case["module"] else {}
                 )
-                rejected = selected_proof(executable, directory, environment, True, *identity, **options)
+                with ThreadPoolExecutor(max_workers=2) as pair:
+                    native = pair.submit(compile_native_mutant, directory, environment, rust)
+                    strong = pair.submit(
+                        selected_proof, executable, directory, environment, True, *identity, **options,
+                    )
+                    native.result()
+                    rejected = strong.result()
                 group.write(directory, weakened_contract(source, case))
                 control = selected_proof(executable, directory, environment, False, *identity, **options)
                 if "impl_trait" in case and (

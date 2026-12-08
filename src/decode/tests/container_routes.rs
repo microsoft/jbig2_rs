@@ -25,6 +25,7 @@ fn pdfium_completion_is_not_enabled_for_the_standalone_dispatcher() {
         &limits,
         &mut MmrScratch::default(),
         None,
+        Vec::new(),
         &mut |_| {
             calls += 1;
             Ok(())
@@ -46,6 +47,7 @@ fn pdfium_completion_is_not_enabled_for_the_standalone_dispatcher() {
         &limits,
         &mut MmrScratch::default(),
         None,
+        Vec::new(),
         &mut collector,
         false,
     );

@@ -46,6 +46,47 @@ pub(super) fn enforce_work(actual: u64, limits: &Limits) -> Result<(), MmrError>
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires width <= super::raster::INLINE_MAX_WIDTH,
+    ensures match out {
+        Ok(()) =>
+            final(scratch).transitions@.len() == 0
+            && final(scratch).row_transitions@.len() == 0
+            && final(scratch).retained_bytes <= limits.max_decoder_managed_memory_bytes,
+        Err(_) => true,
+    },
+))]
+pub(super) fn check_inline_transition_budget(
+    width: u32,
+    bitmap: &Bitmap,
+    limits: &Limits,
+    scratch: &mut MmrScratch,
+) -> Result<(), MmrError> {
+    let all_transition_bytes = (u64::from(width) + 2) * 8;
+    let bitmap_bytes = bitmap.allocated_bytes();
+    let total = bitmap_bytes
+        .checked_add(all_transition_bytes)
+        .ok_or(MmrError::IntegerOverflow)?;
+    if total > limits.max_decoder_managed_memory_bytes {
+        return Err(MmrError::Bitmap(DecodeError::LimitExceeded(
+            LimitExceeded {
+                kind: LimitKind::Memory,
+                limit: limits.max_decoder_managed_memory_bytes,
+                actual: total,
+            },
+        )));
+    }
+    let retained_total = bitmap_bytes
+        .checked_add(scratch.retained_bytes())
+        .ok_or(MmrError::IntegerOverflow)?;
+    if retained_total > limits.max_decoder_managed_memory_bytes {
+        scratch.release();
+    } else {
+        scratch.clear();
+    }
+    Ok(())
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
         Ok(()) =>
             final(scratch).transitions@.len() == 0
