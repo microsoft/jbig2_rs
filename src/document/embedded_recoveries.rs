@@ -205,29 +205,102 @@ pub(super) fn retention_bit_location(
 }
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-#[cfg_attr(verus_keep_ghost, verus_spec(
-    requires
-        windows@.len() == segments@.len(),
-        forall|i: int| 0 <= i < windows@.len() ==> (
-            windows@[i].header_start <= windows@[i].payload_start
-            && windows@[i].payload_start <= windows@[i].end
-            && windows@[i].end <= input@.len()
-            && windows@[i].payload_start - windows@[i].header_start
-                == segments@[i].header.byte_length
-        ),
-))]
-#[cold]
-#[inline(never)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
 pub(super) fn plan_retention_recoveries(
     input: &[u8],
     segments: &[ParsedSegment<'_>],
-    windows: &[SegmentWindow],
     globals: Option<&GlobalSegments>,
     recoveries: &mut Vec<EmbeddedRecovery>,
     edits: &mut Vec<ByteEdit>,
     input_bytes: u64,
     limits: &Limits,
 ) -> Result<(), DecodeError> {
+    if segments.len() <= 64 {
+        let mut needs_scan = false;
+        let mut s_idx = 0_usize;
+        #[cfg_attr(verus_keep_ghost, verus_spec(
+            invariant s_idx <= segments@.len(),
+            decreases segments@.len() - s_idx,
+        ))]
+        while s_idx < segments.len() {
+            let seg = &segments[s_idx];
+            if !seg.header.retention_flags.values.is_empty()
+                && !seg.header.retention_flags.retain_this_segment()
+            {
+                let mut o_idx = 0_usize;
+                #[cfg_attr(verus_keep_ghost, verus_spec(
+                    invariant o_idx <= segments@.len(),
+                    decreases segments@.len() - o_idx,
+                ))]
+                while o_idx < segments.len() {
+                    let other = &segments[o_idx];
+                    if other.header.number > seg.header.number {
+                        let mut r_idx = 0_usize;
+                        #[cfg_attr(verus_keep_ghost, verus_spec(
+                            invariant r_idx <= other.header.referred_segments@.len(),
+                            decreases other.header.referred_segments@.len() - r_idx,
+                        ))]
+                        while r_idx < other.header.referred_segments.len() {
+                            if other.header.referred_segments[r_idx] == seg.header.number {
+                                needs_scan = true;
+                                break;
+                            }
+                            r_idx += 1;
+                        }
+                    }
+                    if needs_scan {
+                        break;
+                    }
+                    o_idx += 1;
+                }
+            }
+            let mut r_idx = 0_usize;
+            #[cfg_attr(verus_keep_ghost, verus_spec(
+                invariant r_idx <= seg.header.referred_segments@.len(),
+                decreases seg.header.referred_segments@.len() - r_idx,
+            ))]
+            while !needs_scan && r_idx < seg.header.referred_segments.len() {
+                if seg.header.retention_flags.retain_referred_segment(r_idx) == Some(false) {
+                    let referred = seg.header.referred_segments[r_idx];
+                    let mut o_idx = 0_usize;
+                    #[cfg_attr(verus_keep_ghost, verus_spec(
+                        invariant o_idx <= segments@.len(),
+                        decreases segments@.len() - o_idx,
+                    ))]
+                    while o_idx < segments.len() {
+                        let other = &segments[o_idx];
+                        if other.header.number > seg.header.number {
+                            let mut ref_pos = 0_usize;
+                            #[cfg_attr(verus_keep_ghost, verus_spec(
+                                invariant ref_pos <= other.header.referred_segments@.len(),
+                                decreases other.header.referred_segments@.len() - ref_pos,
+                            ))]
+                            while ref_pos < other.header.referred_segments.len() {
+                                if other.header.referred_segments[ref_pos] == referred {
+                                    needs_scan = true;
+                                    break;
+                                }
+                                ref_pos += 1;
+                            }
+                        }
+                        if needs_scan {
+                            break;
+                        }
+                        o_idx += 1;
+                    }
+                }
+                r_idx += 1;
+            }
+            if needs_scan {
+                break;
+            }
+            s_idx += 1;
+        }
+        if !needs_scan {
+            return Ok(());
+        }
+    }
+    let windows = collect_segment_windows(segments, input.len())?;
     let mut local_indexes: Vec<(u32, usize)> = Vec::new();
     let local_bytes = allocation_size::<(u32, usize)>(segments.len())?;
     budget(

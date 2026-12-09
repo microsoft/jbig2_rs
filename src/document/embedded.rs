@@ -327,6 +327,12 @@ pub(super) fn record(
     Ok(())
 }
 
+type ParsedEmbedded<'a> = (
+    DocumentInfo,
+    Vec<ParsedSegment<'a>>,
+    Vec<(u32, Box<HuffmanTable>)>,
+);
+
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
         Ok((prepared, parsed)) =>
@@ -351,23 +357,13 @@ pub(super) fn record(
         Err(_) => true,
     },
 ))]
-#[allow(clippy::too_many_lines, clippy::type_complexity)]
+#[allow(clippy::too_many_lines)]
 pub(crate) fn prepare_for_decode<'a>(
     input: &'a [u8],
     globals: Option<&GlobalSegments>,
     policy: EmbeddedPolicy,
     limits: &Limits,
-) -> Result<
-    (
-        PreparedEmbedded,
-        Option<(
-            DocumentInfo,
-            Vec<ParsedSegment<'a>>,
-            Vec<(u32, Box<HuffmanTable>)>,
-        )>,
-    ),
-    DecodeError,
-> {
+) -> Result<(PreparedEmbedded, Option<ParsedEmbedded<'a>>), DecodeError> {
     if let EmbeddedPolicy::Strict = policy {
         let prepared = PreparedEmbedded {
             bytes: None,
@@ -485,7 +481,7 @@ pub(crate) fn prepare_for_decode<'a>(
         Err(_) => true,
     },
 ))]
-#[allow(clippy::too_many_lines, clippy::type_complexity)]
+#[allow(clippy::too_many_lines)]
 fn prepare_for_decode_parsed<'a>(
     input: &'a [u8],
     globals: Option<&GlobalSegments>,
@@ -493,17 +489,7 @@ fn prepare_for_decode_parsed<'a>(
     initial_parsed: Option<Vec<ParsedSegment<'a>>>,
     initial_tables: Vec<(u32, Box<HuffmanTable>)>,
     prior_recoveries: &mut Vec<EmbeddedRecovery>,
-) -> Result<
-    (
-        PreparedEmbedded,
-        Option<(
-            DocumentInfo,
-            Vec<ParsedSegment<'a>>,
-            Vec<(u32, Box<HuffmanTable>)>,
-        )>,
-    ),
-    DecodeError,
-> {
+) -> Result<(PreparedEmbedded, Option<ParsedEmbedded<'a>>), DecodeError> {
     let parsed_segments = match initial_parsed {
         Some(segs) => segs,
         None => parse_sequential(input, limits, false)?,
@@ -540,7 +526,7 @@ fn prepare_for_decode_parsed<'a>(
             | SegmentType::PatternDictionary
             | SegmentType::Tables => {
                 let page = seg.header.page_association;
-                if page > 0 && (page_count == 0 || page_count > 1 || page != first_page) {
+                if page > 0 && (page_count != 1 || page != first_page) {
                     has_pre_page_resource = true;
                 }
             }
@@ -560,103 +546,13 @@ fn prepare_for_decode_parsed<'a>(
     let mut recoveries = Vec::new();
     let mut edits = Vec::new();
 
-    let mut has_retention_recovery = false;
-    if references > 0 {
-        if parsed_segments.len() > 64 {
-            has_retention_recovery = true;
-        } else {
-            let mut s_idx = 0_usize;
-            #[cfg_attr(verus_keep_ghost, verus_spec(
-                invariant s_idx <= parsed_segments@.len(),
-                decreases parsed_segments@.len() - s_idx,
-            ))]
-            while s_idx < parsed_segments.len() && !has_retention_recovery {
-                let seg = &parsed_segments[s_idx];
-                if !seg.header.retention_flags.values.is_empty()
-                    && !seg.header.retention_flags.retain_this_segment()
-                {
-                    let mut o_idx = 0_usize;
-                    #[cfg_attr(verus_keep_ghost, verus_spec(
-                        invariant o_idx <= parsed_segments@.len(),
-                        decreases parsed_segments@.len() - o_idx,
-                    ))]
-                    while o_idx < parsed_segments.len() && !has_retention_recovery {
-                        let other = &parsed_segments[o_idx];
-                        if other.header.number > seg.header.number {
-                            let mut r_idx = 0_usize;
-                            #[cfg_attr(verus_keep_ghost, verus_spec(
-                                invariant r_idx <= other.header.referred_segments@.len(),
-                                decreases other.header.referred_segments@.len() - r_idx,
-                            ))]
-                            while r_idx < other.header.referred_segments.len() {
-                                if other.header.referred_segments[r_idx] == seg.header.number {
-                                    has_retention_recovery = true;
-                                    break;
-                                }
-                                r_idx += 1;
-                            }
-                        }
-                        o_idx += 1;
-                    }
-                }
-                let mut r_idx = 0_usize;
-                #[cfg_attr(verus_keep_ghost, verus_spec(
-                    invariant r_idx <= seg.header.referred_segments@.len(),
-                    decreases seg.header.referred_segments@.len() - r_idx,
-                ))]
-                while r_idx < seg.header.referred_segments.len() && !has_retention_recovery {
-                    if seg.header.retention_flags.retain_referred_segment(r_idx) == Some(false) {
-                        let referred = seg.header.referred_segments[r_idx];
-                        let mut o_idx = 0_usize;
-                        #[cfg_attr(verus_keep_ghost, verus_spec(
-                            invariant o_idx <= parsed_segments@.len(),
-                            decreases parsed_segments@.len() - o_idx,
-                        ))]
-                        while o_idx < parsed_segments.len() && !has_retention_recovery {
-                            let other = &parsed_segments[o_idx];
-                            if other.header.number > seg.header.number {
-                                let mut ref_pos = 0_usize;
-                                #[cfg_attr(verus_keep_ghost, verus_spec(
-                                    invariant ref_pos <= other.header.referred_segments@.len(),
-                                    decreases other.header.referred_segments@.len() - ref_pos,
-                                ))]
-                                while ref_pos < other.header.referred_segments.len() {
-                                    if other.header.referred_segments[ref_pos] == referred {
-                                        has_retention_recovery = true;
-                                        break;
-                                    }
-                                    ref_pos += 1;
-                                }
-                            }
-                            o_idx += 1;
-                        }
-                    }
-                    r_idx += 1;
-                }
-                s_idx += 1;
-            }
-        }
-    }
-
-    if has_pre_page_resource || has_retention_recovery || has_end_of_stripe {
+    if has_pre_page_resource || has_end_of_stripe {
         let windows = collect_segment_windows(&parsed_segments, input.len())?;
         if has_pre_page_resource {
             plan_pre_page_resource_recoveries(
                 input,
                 &parsed_segments,
                 &windows,
-                &mut recoveries,
-                &mut edits,
-                input_bytes,
-                limits,
-            )?;
-        }
-        if has_retention_recovery {
-            plan_retention_recoveries(
-                input,
-                &parsed_segments,
-                &windows,
-                globals,
                 &mut recoveries,
                 &mut edits,
                 input_bytes,
@@ -674,6 +570,17 @@ fn prepare_for_decode_parsed<'a>(
                 limits,
             )?;
         }
+    }
+    if references > 0 {
+        plan_retention_recoveries(
+            input,
+            &parsed_segments,
+            globals,
+            &mut recoveries,
+            &mut edits,
+            input_bytes,
+            limits,
+        )?;
     }
 
     let mut offset = 0_usize;
