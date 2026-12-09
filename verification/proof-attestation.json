@@ -11,7 +11,7 @@
   },
   "command": "PATH=/workspace/jbig2-pinned-verus:$PATH CARGO_TARGET_DIR=target/verus-issue135-fields CARGO_INCREMENTAL=0 cargo +1.98.1 verus build --manifest-path verification/Cargo.toml --locked --offline -- --rlimit 30 --triggers-mode silent --num-threads 2 --log vir --log-dir \"$PWD/target/issue135-20261125/final/expanded\" --output-json",
   "result": {
-    "verified_obligations": 2035,
+    "verified_obligations": 2041,
     "verified_production_functions": 887,
     "errors": 0,
     "proof_build_compiles": true,
@@ -24,7 +24,7 @@
     "runtime_proof_divergences": 0,
     "incomplete_functions": 0
   },
-  "production_proof_coverage_sha256": "8f05368e6717167df302607d7b7fd3b58c0a296697d5eb50bb0cc6bbb1e9e814",
+  "production_proof_coverage_sha256": "dd75655386e0ed4bb64e385564301e568663a4b6dade797fad6bdc8183781bd3",
   "proof_dispositions_sha256": "3616fbadd6fd1526bdf0039bc6fbaa0c51df52949b697172f1392958107e2769",
   "standard_library_boundary": {
     "manifest": "verification/stdlib/review.json",
