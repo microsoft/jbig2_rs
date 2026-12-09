@@ -382,6 +382,8 @@ pub(crate) fn decode_mmr(
         Err(_) => true,
     },
 ))]
+#[cold]
+#[inline(never)]
 pub(crate) fn decode_mmr_reused_best_effort(
     data: &[u8],
     width: u32,

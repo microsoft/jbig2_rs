@@ -161,7 +161,9 @@ fn raw_resource_maps_preserve_key_order_identity_and_duplicate_state() {
         assert!(insert_huffman_table(
             &mut tables,
             number,
-            HuffmanTable::standard(crate::huffman::StandardHuffmanTable::A, &limits).unwrap()
+            Box::new(
+                HuffmanTable::standard(crate::huffman::StandardHuffmanTable::A, &limits).unwrap()
+            )
         ));
         let pat_bitmap = Bitmap::blank(width, 1, &limits).unwrap();
         let pat_bytes = u64::try_from(pat_bitmap.bytes().len()).unwrap();
@@ -213,7 +215,9 @@ fn raw_resource_maps_preserve_key_order_identity_and_duplicate_state() {
         assert!(!insert_huffman_table(
             &mut tables,
             number,
-            HuffmanTable::standard(crate::huffman::StandardHuffmanTable::B, &limits).unwrap()
+            Box::new(
+                HuffmanTable::standard(crate::huffman::StandardHuffmanTable::B, &limits).unwrap()
+            )
         ));
         assert_eq!(
             std::ptr::from_ref(get_huffman_table(&tables, number).unwrap()),
@@ -279,7 +283,9 @@ fn raw_referred_tables_preserve_order_repeats_missing_keys_and_retention() {
         assert!(insert_huffman_table(
             &mut tables,
             number,
-            HuffmanTable::standard(crate::huffman::StandardHuffmanTable::A, &limits).unwrap()
+            Box::new(
+                HuffmanTable::standard(crate::huffman::StandardHuffmanTable::A, &limits).unwrap()
+            )
         ));
     }
     let choices = [0, 1, 2, 9];
@@ -295,7 +301,7 @@ fn raw_referred_tables_preserve_order_repeats_missing_keys_and_retention() {
         let expected: Vec<_> = references
             .iter()
             .filter_map(|number| tables.iter().find(|(key, _)| key == number))
-            .map(|(_, table)| table)
+            .map(|(_, table)| table.as_ref())
             .collect();
         assert_eq!(collected.len(), expected.len());
         for (actual, expected) in collected.iter().zip(expected) {
@@ -332,7 +338,10 @@ fn raw_referred_tables_preserve_order_repeats_missing_keys_and_retention() {
             insert_huffman_table(
                 &mut tables,
                 number,
-                HuffmanTable::standard(crate::huffman::StandardHuffmanTable::A, &limits).unwrap(),
+                Box::new(
+                    HuffmanTable::standard(crate::huffman::StandardHuffmanTable::A, &limits)
+                        .unwrap(),
+                ),
             );
         }
         let expected: Vec<_> = [1, 2, 7]

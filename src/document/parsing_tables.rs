@@ -25,10 +25,10 @@ fn parse_segment_data_and_table(
     seg_header: &SegmentHeader,
     body: &[u8],
     limits: &Limits,
-) -> Result<(ParsedData, Option<HuffmanTable>), DecodeError> {
+) -> Result<(ParsedData, Option<Box<HuffmanTable>>), DecodeError> {
     if matches!(seg_header.segment_type, SegmentType::Tables) {
         let table = match HuffmanTable::from_encoded(body, limits) {
-            Ok(table) => table,
+            Ok(table) => Box::new(table),
             Err(error) => return Err(DecodeError::from(error)),
         };
         let parsed_data = ParsedData::Other;
@@ -55,10 +55,10 @@ pub(super) fn collect_sequential_with_tables<'a>(
     stream: &'a [u8],
     limits: &Limits,
     ordered: bool,
-) -> Result<(Vec<ParsedSegment<'a>>, Vec<(u32, HuffmanTable)>), DecodeError> {
+) -> Result<(Vec<ParsedSegment<'a>>, Vec<(u32, Box<HuffmanTable>)>), DecodeError> {
     let mut reader = ByteReader::new(stream);
     let mut parsed: Vec<ParsedSegment<'a>> = Vec::new();
-    let mut tables: Vec<(u32, HuffmanTable)> = Vec::new();
+    let mut tables: Vec<(u32, Box<HuffmanTable>)> = Vec::new();
     let mut previous_number = None;
     #[cfg(verus_keep_ghost)]
     proof_decl! { let ghost mut windows = Seq::<(int, int, int)>::empty(); }
@@ -104,7 +104,7 @@ pub(super) fn collect_sequential_with_tables<'a>(
         let is_end = matches!(header.segment_type, SegmentType::EndOfFile);
         let (data, parsed_table) = parse_segment_data_and_table(&header, payload, limits)?;
         if let Some(table) = parsed_table {
-            let requested_bytes = allocation_size::<(u32, HuffmanTable)>(1)?;
+            let requested_bytes = allocation_size::<(u32, Box<HuffmanTable>)>(1)?;
             if tables.try_reserve(1).is_err() {
                 return Err(DecodeError::Allocation { requested_bytes });
             }
@@ -170,7 +170,7 @@ pub(crate) fn parse_embedded_with_tables<'a>(
     (
         DocumentInfo,
         Vec<ParsedSegment<'a>>,
-        Vec<(u32, HuffmanTable)>,
+        Vec<(u32, Box<HuffmanTable>)>,
     ),
     DecodeError,
 > {
@@ -207,7 +207,7 @@ pub(crate) fn parse_standalone_with_tables<'a>(
     (
         DocumentInfo,
         Vec<ParsedSegment<'a>>,
-        Vec<(u32, HuffmanTable)>,
+        Vec<(u32, Box<HuffmanTable>)>,
     ),
     DecodeError,
 > {
