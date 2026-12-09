@@ -1,5 +1,31 @@
 # Release validation
 
+## Published 0.3.4 maintenance release
+
+`jbig2-decoder` **[0.3.4](release-0.3.4.md)** is published on
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.4) and as GitHub Release
+[`v0.3.4`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.4) from
+`release/0.3`. It packages six Verus-verified PDFium acceptance, limit, and
+performance fixes backported from `main` (#284–#289 via PRs #290 and #291):
+bridging standalone `Compatibility` recoveries into `EmbeddedPolicy::BestEffort`
+with lazy retry-on-error text decoding (#284), ignoring unused non-refinement
+`SymbolDictionary` aggregation flags and trailing custom `Tables` references
+under `BestEffort` (#285), recovering four approved Hayro `lenient_*` cases
+under `BestEffort` while keeping strict mode and out-of-scope rejections intact
+(#286), eliminating the 2 KiB context copy and unrolling the byte loop in
+`fast_t3.rs` (#287), single-pass `Tables` parsing, zero-clone custom Huffman
+table construction, small-table LUT skipping, and inline narrow-width MMR
+transition buffers (#288), and decoupling T.88 6.5.9 collective Huffman
+height-class strip width from individual `Limits::max_width` (#289).
+
+All runtime, spec, proof, and test bytes on `v0.3.4` match accepted
+`release/0.3` commit `31aa7d7` (PR #291). Whole-crate pinned Verus verifies
+`1,972` obligations (`0` errors), `887` directly verified production functions,
+and the same `20` reviewed limitations with zero `unsafe` code and zero
+runtime-proof divergences; runtime LLVM coverage is `93.96%` lines / `88.36%`
+regions / `86.46%` branches. All `EmbeddedPolicy::Strict` and standalone
+validators and ITU-T T.88 normative proofs remain untouched.
+
 ## Published 0.3.3 maintenance release
 
 `jbig2-decoder` **[0.3.3](release-0.3.3.md)** is published on
