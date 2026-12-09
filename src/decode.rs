@@ -3,9 +3,9 @@ use std::io::Read;
 use crate::arithmetic::ArithmeticContext;
 use crate::bitmap::CombinationOperator;
 use crate::document::{
-    parse_embedded_document, parse_embedded_with_tables, parse_standalone_document,
-    parse_standalone_with_tables, read_bounded_input, Decoder, DecoderContext, DocumentInfo,
-    GlobalSegments, PageInfo, ParsedData, ParsedSegment,
+    parse_embedded_with_tables, parse_standalone_document, parse_standalone_with_tables,
+    read_bounded_input, Decoder, DecoderContext, DocumentInfo, GlobalSegments, PageInfo,
+    ParsedData, ParsedSegment,
 };
 use crate::generic_region::{
     decode_arithmetic_refinement, decode_generic_region_segment_into_with_scratch,

@@ -24,8 +24,8 @@
     "runtime_proof_divergences": 0,
     "incomplete_functions": 0
   },
-  "production_proof_coverage_sha256": "753f0a2ece81b5c4a1d4bc78deb46d9340c26717384c56933364e961a1f6e8c1",
-  "proof_dispositions_sha256": "b496906f94ac77a0ca3b9496e24e0b6f1bd57b2181ca6e7f9fe1ee6ed757ad38",
+  "production_proof_coverage_sha256": "16f30c29b1acfbed08a6ba298cb41a490b8024c8609afa3e2d4f084325cd8d16",
+  "proof_dispositions_sha256": "0686169594aec400336dfaf186b74cce08cde6814cda268f33b345a42465bcd4",
   "standard_library_boundary": {
     "manifest": "verification/stdlib/review.json",
     "manifest_sha256": "5f007f853c6caad16d6d318bde996373c6a6f886e8949cd0df62612e5408a92c",

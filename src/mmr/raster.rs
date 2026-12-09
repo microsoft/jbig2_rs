@@ -168,6 +168,7 @@ impl TransitionBuf<'_> {
                 mmr_spec::row_cache_matches(final(target), other, cache),
 ))]
 #[allow(clippy::too_many_arguments)]
+#[inline]
 fn fill_recorded_span_buf(
     target: &mut Bitmap,
     row: u32,
@@ -231,6 +232,7 @@ fn fill_recorded_span_buf(
         final(buf)@.len() == old(buf)@.len() + 2,
         final(buf)@ == old(buf)@.push(width).push(width),
 ))]
+#[inline]
 fn finish_transition_row_buf(buf: &mut TransitionBuf<'_>, width: u32) {
     #[cfg(verus_keep_ghost)]
     proof_decl! {
