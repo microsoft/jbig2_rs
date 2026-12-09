@@ -1,5 +1,5 @@
 use super::{
-    decode_global_resources, decode_segments, decode_segments_collected,
+    decode_global_resources, decode_segments, decode_segments_collected, parse_embedded_document,
     parse_embedded_with_tables, parse_standalone_document, parse_standalone_with_tables,
     read_bounded_input, structural_work, DecodeError, DecodedDocument, Decoder, DecoderContext,
     DocumentInfo, GlobalSegments, HuffmanTable, MalformedError, MmrScratch, PageCollector,
@@ -297,7 +297,15 @@ impl Decoder {
         globals: Option<&GlobalSegments>,
         mmr_scratch: &mut MmrScratch,
     ) -> Result<DecodedDocument, DecodeError> {
-        self.decode_embedded_strict_tables_internal(input, globals, mmr_scratch)
+        let (info, segments) = parse_embedded_document(input, self.limits(), globals)?;
+        self.decode_embedded_parsed(
+            input.len(),
+            info,
+            &segments,
+            Vec::new(),
+            globals,
+            mmr_scratch,
+        )
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>

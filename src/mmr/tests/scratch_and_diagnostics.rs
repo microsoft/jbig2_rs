@@ -540,3 +540,95 @@ fn error_conversion_preserves_all_classifications_and_payloads() {
     };
     assert_eq!(error, MalformedError::InvalidBitCount(33));
 }
+
+#[test]
+fn best_effort_mmr_covers_complete_modes_wide_heap_and_errors() {
+    let limits = Limits::default();
+    let mut scratch = MmrScratch::default();
+
+    // Complete valid streams covering Vertical (-3..+3), Horizontal, Pass, and optional/required EOFB.
+    for (data, width, height, expected) in [
+        (&[0x0A][..], 8, 1, &[0x03][..]),
+        (&[0x05][..], 8, 1, &[0x07][..]),
+        (&[0x26, 0xA2, 0x87][..], 8, 2, &[0xFF, 0x3F][..]),
+        (&[0x26, 0xA2, 0x83, 0x80][..], 8, 2, &[0xFF, 0x1F][..]),
+        // Row 0: H(w=2,b=4) + V(0) -> 0x3C; Row 1: P (to b2=6) + V(0) -> 0x00.
+        (&[0x2E, 0xE3][..], 8, 2, &[0x3C, 0x00][..]),
+    ] {
+        let (bitmap, truncated) = decode_mmr_reused_best_effort(
+            data,
+            width,
+            height,
+            &limits,
+            EofbPolicy::Optional,
+            &mut scratch,
+        )
+        .unwrap();
+        assert!(!truncated);
+        assert_eq!(bitmap.bytes(), expected);
+    }
+
+    // Wide bitmap (> INLINE_MAX_WIDTH = 510) exercises heap transition buffers in decode_bitmap_best_effort.
+    // Row 0: V(0), Row 1: V(0), EOFB (24 bits) -> 11_000000 000001_00 00000000 01_000000.
+    let (wide, truncated) = decode_mmr_reused_best_effort(
+        &[0xC0, 0x04, 0x00, 0x40],
+        520,
+        2,
+        &limits,
+        EofbPolicy::Required,
+        &mut scratch,
+    )
+    .unwrap();
+    assert!(!truncated);
+    assert_eq!((wide.width, wide.height), (520, 2));
+
+    // Mid-horizontal truncation after progress returns truncated = true.
+    // Row 0: H(w=2,b=4) + V(0); Row 1 starts H ('001') then truncates mid-run.
+    let (partial, truncated) = decode_mmr_reused_best_effort(
+        &[0x2E, 0xE4],
+        8,
+        2,
+        &limits,
+        EofbPolicy::Optional,
+        &mut scratch,
+    )
+    .unwrap();
+    assert!(truncated);
+    assert_eq!(partial.bytes()[0], 0x3C);
+
+    // Non-EOF errors still fail closed through decode_mmr_reused_best_effort.
+    assert_kind(
+        decode_mmr_reused_best_effort(
+            &[0x03, 0xC0],
+            8,
+            1,
+            &limits,
+            EofbPolicy::Optional,
+            &mut scratch,
+        )
+        .unwrap_err(),
+        MmrErrorKind::ExtensionMode { bit_offset: 0 },
+    );
+    assert_kind(
+        decode_mmr_reused_best_effort(&[0x0C], 8, 1, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap_err(),
+        MmrErrorKind::InvalidTransition,
+    );
+    assert_kind(
+        decode_mmr_reused_best_effort(
+            &[0x26, 0xA1, 0xB8],
+            8,
+            1,
+            &limits,
+            EofbPolicy::Optional,
+            &mut scratch,
+        )
+        .unwrap_err(),
+        MmrErrorKind::NonProgress,
+    );
+    assert_kind(
+        decode_mmr_reused_best_effort(&[0x0A], 8, 1, &limits, EofbPolicy::Required, &mut scratch)
+            .unwrap_err(),
+        MmrErrorKind::MissingEofb,
+    );
+}
