@@ -695,23 +695,44 @@ class SemanticOrchestrationTests(unittest.TestCase):
         self.assertEqual(set(costs), {row[0] for row in CURRENT_CHECKS})
         rows = [{"id": name, "status": "passed", "seconds": seconds}
                 for name, seconds in costs.items()]
-        previous = {**runner.CURRENT_65_SHARD_ALLOCATION, "default-decoder-3": 3}
+        previous = {
+            **runner.CURRENT_65_SHARD_ALLOCATION,
+            "default-decoder-3": 3,
+            "default-limits-1": 9,
+            "default-decoder-4": 1,
+            "public-global-results": 12,
+        }
         with patch.object(runner, "CURRENT_65_SHARD_ALLOCATION", previous):
             with self.assertRaisesRegex(ValueError, "1050-second guard"):
                 runner.measured_shard_seconds(rows)
             before = runner.configured_shards()
         after = runner.configured_shards()
-        moved = next(row for row in CURRENT_CHECKS if row[0] == "default-decoder-3")
+        moved = {
+            "default-decoder-3": 10,
+            "default-limits-1": 14,
+            "default-decoder-4": 7,
+            "public-global-results": 11,
+        }
         for index, (old, current) in enumerate(zip(before, after)):
             self.assertEqual(
-                tuple(row for row in old if row != moved),
-                tuple(row for row in current if row != moved),
+                tuple(row for row in old if row[0] not in moved),
+                tuple(row for row in current if row[0] not in moved),
             )
-            self.assertEqual(moved in current, index == 10)
+            for name, destination in moved.items():
+                self.assertEqual(
+                    any(row[0] == name for row in current),
+                    index == destination,
+                )
         measured = runner.measured_shard_seconds(rows)
         self.assertAlmostEqual(measured[3], 964.324)
         self.assertAlmostEqual(measured[10], 913.673)
-        self.assertAlmostEqual(max(measured), 1012.505)
+        self.assertAlmostEqual(measured[12], 862.617)
+        self.assertAlmostEqual(measured[11], 974.467)
+        self.assertAlmostEqual(measured[9], 920.226)
+        self.assertAlmostEqual(measured[14], 958.835)
+        self.assertAlmostEqual(measured[1], 871.449)
+        self.assertAlmostEqual(measured[7], 985.168)
+        self.assertAlmostEqual(max(measured), 991.580)
         self.assertEqual(
             {row[0] for row in runner.configured_whole_checks()},
             set(runner.CURRENT_65_WHOLE_GROUPS),

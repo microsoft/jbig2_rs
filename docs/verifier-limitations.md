@@ -292,18 +292,20 @@ have 20-minute caps and semantic jobs 30-minute caps. Partial, canceled,
 misrouted, duplicate or stale receipts fail collection.
 
 The current 65-group profile uses sixteen semantic shards. The complete
-PDFium regression-fix run
+PDFium regression-fix runs
 [`48348567923`, attempt 2](https://github.com/microsoft/jbig2_rs/actions/runs/48348567923)
-passed every query but was rejected because shard 3 took 1,058.990 seconds,
-and subsequent `whole` jobs on `main` (whole-crate proof plus `arithmetic-codec`)
-hit the unchanged 20-minute cap. Moving `default-decoder-3` from shard 3 to
-shard 10 and swapping `arithmetic-codec` into the collector role (with `reset`,
-projected 819.215 seconds) while running `arithmetic-decision` and
-`clone-results` in the whole role (projected 606.882 seconds) projects a maximum
-role workload of 1,012.505 seconds from that same complete measurement set.
-All queries, historical profiles, concurrency, job caps and the 1,050-second
-guard remain unchanged. This projection does not replace fresh complete CI
-on the corrected source.
+(shard 3 at 1,058.990 seconds) and
+[`48399631234`, attempt 1](https://github.com/microsoft/jbig2_rs/actions/runs/48399631234)
+(shard 12 at 1,102.9 seconds, shard 9 at 1,062.5 seconds) passed every query
+but tripped the unchanged 1,050-second guard, and earlier `whole` jobs on
+`main` hit the 20-minute cap. Moving `default-decoder-3` (3→10),
+`public-global-results` (12→11), `default-limits-1` (9→14), and
+`default-decoder-4` (1→7) and swapping `arithmetic-codec` into the collector
+role (with `reset`) while running `arithmetic-decision` and `clone-results`
+in the whole role projects maximum role workloads of 991.580 seconds and
+974.8 seconds across those two complete runs. All queries, historical
+profiles, concurrency, job caps and the 1,050-second guard remain unchanged.
+This projection does not replace fresh complete CI on the corrected source.
 
 On the 0.2 line, the existing forty entropy-adapter contrasts are partitioned
 into twenty-seven arithmetic/diagnostic cases in the whole role and thirteen
