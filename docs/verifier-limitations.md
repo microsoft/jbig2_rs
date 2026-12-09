@@ -294,8 +294,12 @@ misrouted, duplicate or stale receipts fail collection.
 The current 65-group profile uses sixteen semantic shards. The complete
 PDFium regression-fix run
 [`48348567923`, attempt 2](https://github.com/microsoft/jbig2_rs/actions/runs/48348567923)
-passed every query but was rejected because shard 3 took 1,058.990 seconds.
-Moving the complete `default-decoder-3` group to shard 10 projects a maximum
+passed every query but was rejected because shard 3 took 1,058.990 seconds,
+and subsequent `whole` jobs on `main` (whole-crate proof plus `arithmetic-codec`)
+hit the unchanged 20-minute cap. Moving `default-decoder-3` from shard 3 to
+shard 10 and swapping `arithmetic-codec` into the collector role (with `reset`,
+projected 819.215 seconds) while running `arithmetic-decision` and
+`clone-results` in the whole role (projected 606.882 seconds) projects a maximum
 role workload of 1,012.505 seconds from that same complete measurement set.
 All queries, historical profiles, concurrency, job caps and the 1,050-second
 guard remain unchanged. This projection does not replace fresh complete CI

@@ -146,7 +146,8 @@ PORTABLE_ROBUST_SHARD_ALLOCATION = {
     "error-wrappers-basic": 3,
     "huffman-field-selection": 12,
 }
-CURRENT_65_COLLECTOR_GROUPS = ("arithmetic-decision", "reset", "clone-results")
+CURRENT_65_WHOLE_GROUPS = ("arithmetic-decision", "clone-results")
+CURRENT_65_COLLECTOR_GROUPS = ("arithmetic-codec", "reset")
 CURRENT_65_SHARDS = 16
 CURRENT_65_SHARD_ALLOCATION = {
     "arithmetic-certainty": 6,
@@ -327,6 +328,7 @@ def configured_checks(only=None):
 def use_current_65_profile(checks):
     return (
         CI_SHARDS == 14
+        and WHOLE_GROUPS == ("arithmetic-codec",)
         and COLLECTOR_GROUPS == ("arithmetic-decision", "reset", "clone-results", "context-callers")
         and any(check[0] == "colour-rgb" for check in checks)
         and any(check[0] == "huffman-field-selection" for check in checks)
@@ -337,7 +339,7 @@ def use_current_65_profile(checks):
 def configured_shards():
     all_checks = configured_checks()
     if use_current_65_profile(all_checks):
-        excluded = (*WHOLE_GROUPS, *CURRENT_65_COLLECTOR_GROUPS)
+        excluded = (*CURRENT_65_WHOLE_GROUPS, *CURRENT_65_COLLECTOR_GROUPS)
         sharded = tuple(check for check in all_checks if check[0] not in excluded)
         shards = [[] for _ in range(CURRENT_65_SHARDS)]
         for check in sharded:
@@ -382,7 +384,13 @@ def configured_shards():
 
 
 def configured_whole_checks():
-    return tuple(check for check in configured_checks() if check[0] in WHOLE_GROUPS)
+    all_checks = configured_checks()
+    groups = (
+        CURRENT_65_WHOLE_GROUPS
+        if use_current_65_profile(all_checks)
+        else WHOLE_GROUPS
+    )
+    return tuple(check for check in all_checks if check[0] in groups)
 
 
 def configured_collector_checks():
@@ -1030,7 +1038,9 @@ def aggregate(root, inputs, output, whole_result, semantic_result):
         "matrix_shards": len(shards),
         "measured_shard_seconds": shard_seconds,
         "measured_whole_group_seconds": sum(
-            row["seconds"] for row in rows if row["id"] in WHOLE_GROUPS
+            row["seconds"]
+            for row in rows
+            if row["id"] in {check[0] for check in configured_whole_checks()}
         ),
         "measured_collector_group_seconds": sum(
             row["seconds"]

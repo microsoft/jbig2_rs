@@ -712,6 +712,22 @@ class SemanticOrchestrationTests(unittest.TestCase):
         self.assertAlmostEqual(measured[3], 964.324)
         self.assertAlmostEqual(measured[10], 913.673)
         self.assertAlmostEqual(max(measured), 1012.505)
+        self.assertEqual(
+            {row[0] for row in runner.configured_whole_checks()},
+            set(runner.CURRENT_65_WHOLE_GROUPS),
+        )
+        self.assertEqual(
+            {row[0] for row in runner.configured_collector_checks()},
+            set(runner.CURRENT_65_COLLECTOR_GROUPS),
+        )
+        self.assertAlmostEqual(
+            sum(costs[row[0]] for row in runner.configured_whole_checks()),
+            606.882,
+        )
+        self.assertAlmostEqual(
+            sum(costs[row[0]] for row in runner.configured_collector_checks()),
+            819.215,
+        )
 
     @patch.object(runner, "CHECKS", CURRENT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)

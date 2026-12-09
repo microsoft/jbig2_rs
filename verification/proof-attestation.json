@@ -17,9 +17,19 @@
     "complete_per_group_projected_maximum_seconds": 1012.505,
     "measured_collector_seconds": 652.922,
     "measured_whole_group_seconds": 773.176,
+    "rebalanced_whole_groups": [
+      "arithmetic-decision",
+      "clone-results"
+    ],
+    "rebalanced_collector_groups": [
+      "arithmetic-codec",
+      "reset"
+    ],
+    "projected_whole_group_seconds": 606.882,
+    "projected_collector_seconds": 819.215,
     "guard_seconds_unchanged": 1050,
     "semantic_shards_unchanged": 16,
-    "scope": "All 65 groups and 510 contrasts passed in one complete run, but shard 3 exceeded the unchanged guard by 8.990 seconds. Move only the complete default-decoder-3 group to shard 10; preserve all queries, proof/native controls, whole/collector roles, compiler/solver limits, concurrency and job budgets. Projections are not acceptance; require a fresh complete same-run CI profile before integration. Both rejected attempts remain rejected."
+    "scope": "All 65 groups and 510 contrasts passed in one complete run, but shard 3 exceeded the unchanged guard by 8.990 seconds and subsequent whole jobs on main (2,041 obligations + arithmetic-codec) hit the 20-minute cap. Move default-decoder-3 from shard 3 to shard 10 and swap arithmetic-codec into the collector role with reset while moving arithmetic-decision and clone-results into the whole role; preserve all queries, proof/native controls, compiler/solver limits, concurrency and job budgets. Projections are not acceptance; require a fresh complete same-run CI profile before integration. All rejected attempts remain rejected."
   },
   "status": "verified_exact_project_scope_with_reviewed_limits",
   "source_revision": "3e275d1a2bfddb95a25c801ae37a277500849ce8",
