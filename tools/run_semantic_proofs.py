@@ -198,7 +198,7 @@ CURRENT_65_SHARD_ALLOCATION = {
     "default-limits-5": 11,
     "default-decoder-1": 7,
     "default-decoder-2": 13,
-    "default-decoder-3": 3,
+    "default-decoder-3": 10,
     "default-decoder-4": 1,
     "default-decoder-5": 2,
     "collector-sink": 11,

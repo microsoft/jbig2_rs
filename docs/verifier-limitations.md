@@ -291,6 +291,16 @@ Measured role workloads must not exceed 1,050 seconds; whole/collector jobs
 have 20-minute caps and semantic jobs 30-minute caps. Partial, canceled,
 misrouted, duplicate or stale receipts fail collection.
 
+The current 65-group profile uses sixteen semantic shards. The complete
+PDFium regression-fix run
+[`48348567923`, attempt 2](https://github.com/microsoft/jbig2_rs/actions/runs/48348567923)
+passed every query but was rejected because shard 3 took 1,058.990 seconds.
+Moving the complete `default-decoder-3` group to shard 10 projects a maximum
+role workload of 1,012.505 seconds from that same complete measurement set.
+All queries, historical profiles, concurrency, job caps and the 1,050-second
+guard remain unchanged. This projection does not replace fresh complete CI
+on the corrected source.
+
 On the 0.2 line, the existing forty entropy-adapter contrasts are partitioned
 into twenty-seven arithmetic/diagnostic cases in the whole role and thirteen
 Huffman-adapter cases on existing shard 3. Every mutation, selected positive,

@@ -655,6 +655,66 @@ class SemanticOrchestrationTests(unittest.TestCase):
 
     @patch.object(runner, "CHECKS", CURRENT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
+    def test_pdfium_profile_moves_one_complete_group_below_the_unchanged_guard(self):
+        # Complete rejected run 48348567923, attempt 2; projections are not acceptance.
+        costs = {
+            "arithmetic-codec": 773.176, "clone-results": 269.426,
+            "arithmetic-decision": 337.456, "reset": 46.039,
+            "huffman-assignment": 940.539, "symbol-cardinality": 750.124,
+            "operator-bit": 121.325, "default-decoder-4": 93.320,
+            "text-batch": 348.412, "arithmetic-refill": 160.756,
+            "iaid-state": 226.419, "region-dispatch": 83.420,
+            "segment-data": 340.178, "arithmetic-normalization": 164.788,
+            "error-wrappers-symbol": 206.919, "default-limits-5": 82.140,
+            "collector-sink": 56.245, "public-context": 371.961,
+            "arithmetic-initialization": 183.082, "error-conversion": 307.574,
+            "public-global-results": 124.197, "page-public": 339.354,
+            "segment-header": 311.091, "default-decoder-2": 94.529,
+            "reference-accounting": 187.729, "halftone-header": 307.586,
+            "retention": 85.720, "error-wrappers-regions": 241.742,
+            "reference-catalog": 171.726, "owned-decode": 59.782,
+            "reader-error": 339.487, "arithmetic-integer": 276.602,
+            "mmr-run": 128.036, "reference-type-lookup": 184.907,
+            "value-bridge": 606.403, "error-wrappers-basic": 289.198,
+            "default-decoder-5": 92.451, "page-state": 470.536,
+            "bitmap-compose": 214.509, "bitmap-chunk": 123.612,
+            "default-decoder-3": 94.666, "colour-rgb": 155.667,
+            "document-count": 480.829, "page-finish": 214.549,
+            "mmr-horizontal": 205.592, "default-limits-4": 90.610,
+            "huffman-field-selection": 224.818, "document-layout": 388.773,
+            "bitmap-copy": 247.271, "default-limits-3": 91.246,
+            "arithmetic-certainty": 207.398, "session-framing": 391.804,
+            "integer-state": 320.617, "huffman-codec": 461.646,
+            "context-callers": 210.550, "mmr-prefix": 127.565,
+            "default-decoder-1": 92.087, "context-lifecycle": 436.540,
+            "black-span": 191.827, "default-limits-2": 95.612,
+            "public-decode-results": 253.826, "mmr-reference": 481.498,
+            "mmr-span": 246.356, "default-limits-1": 92.279,
+            "reference-type-classes": 192.372,
+        }
+        self.assertEqual(set(costs), {row[0] for row in CURRENT_CHECKS})
+        rows = [{"id": name, "status": "passed", "seconds": seconds}
+                for name, seconds in costs.items()]
+        previous = {**runner.CURRENT_65_SHARD_ALLOCATION, "default-decoder-3": 3}
+        with patch.object(runner, "CURRENT_65_SHARD_ALLOCATION", previous):
+            with self.assertRaisesRegex(ValueError, "1050-second guard"):
+                runner.measured_shard_seconds(rows)
+            before = runner.configured_shards()
+        after = runner.configured_shards()
+        moved = next(row for row in CURRENT_CHECKS if row[0] == "default-decoder-3")
+        for index, (old, current) in enumerate(zip(before, after)):
+            self.assertEqual(
+                tuple(row for row in old if row != moved),
+                tuple(row for row in current if row != moved),
+            )
+            self.assertEqual(moved in current, index == 10)
+        measured = runner.measured_shard_seconds(rows)
+        self.assertAlmostEqual(measured[3], 964.324)
+        self.assertAlmostEqual(measured[10], 913.673)
+        self.assertAlmostEqual(max(measured), 1012.505)
+
+    @patch.object(runner, "CHECKS", CURRENT_CHECKS)
+    @patch.multiple(runner, **LIVE_TOPOLOGY)
     def test_field_selection_adds_one_complete_group_without_retiming_old_profiles(self):
         from check_arithmetic_codec_proofs import FIELD_CASES
 
