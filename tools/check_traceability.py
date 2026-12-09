@@ -1123,6 +1123,7 @@ def check_current_scope(root, ledger, report):
             ("0.3-partial-verus", "0.3.1", "release/0.3"),
             ("0.3-partial-verus", "0.3.2", "release/0.3"),
             ("0.3-partial-verus", "0.3.3", "release/0.3"),
+            ("0.3-partial-verus", "0.3.4", "release/0.3"),
         }
         or scope["crate_version"] != package["version"]
         or package.get("publish") != ["crates-io"]
