@@ -30,7 +30,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "0cfdfb077ac4bb7a7fd4abfb8cb7c482a7f9bd87fbd84a77d3b2bcf6711a6de2",
-    "project_source_sha256": "88163dbb99f951025b5a0204b7e97034f871bc1f88907a0100e83ec3f26149af",
+    "project_source_sha256": "59e6c2f583199596071a019574a91cc0e13a864e658aa6c239956f9d0b104e5e",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",

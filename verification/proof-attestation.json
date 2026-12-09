@@ -24,7 +24,7 @@
     "runtime_proof_divergences": 0,
     "incomplete_functions": 0
   },
-  "production_proof_coverage_sha256": "32b652e30a2f89cf3703ede96777fb9846b45d368bf0e2303ec18467bdbb2a4b",
+  "production_proof_coverage_sha256": "285e2cf2cf4d4a558b8520e16d02404d51fc5f66254eee687072a391e14f277f",
   "proof_dispositions_sha256": "b496906f94ac77a0ca3b9496e24e0b6f1bd57b2181ca6e7f9fe1ee6ed757ad38",
   "standard_library_boundary": {
     "manifest": "verification/stdlib/review.json",

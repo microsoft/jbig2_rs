@@ -414,4 +414,83 @@ fn best_effort_additional_edge_cases() {
             EmbeddedPolicy::BestEffort,
         )
         .is_ok());
+
+    // Exercise plan_retention_recoveries fast-skip and >64 fallback paths.
+    let mut tbl_payload = vec![0x00];
+    tbl_payload.extend_from_slice(&0_i32.to_be_bytes());
+    tbl_payload.extend_from_slice(&2_i32.to_be_bytes());
+    tbl_payload.push(0xa0);
+    let mut stream_ref = embedded(&[page(0, 1, 8, 1)]);
+    stream_ref.extend_from_slice(&raw_segment_header(
+        1,
+        53,
+        false,
+        &[],
+        true,
+        &[],
+        1,
+        u32::try_from(tbl_payload.len()).unwrap(),
+    ));
+    stream_ref.extend_from_slice(&tbl_payload);
+    stream_ref.extend_from_slice(&raw_segment_header(
+        2,
+        62,
+        false,
+        &[1],
+        false,
+        &[false],
+        1,
+        4,
+    ));
+    stream_ref.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]);
+    stream_ref.extend_from_slice(&raw_segment_header(
+        3,
+        62,
+        false,
+        &[1],
+        false,
+        &[false],
+        1,
+        4,
+    ));
+    stream_ref.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]);
+    stream_ref.extend_from_slice(&embedded(&[end(4, 1)]));
+    let ref_ok = decoder
+        .decode_embedded_with_policy(&stream_ref, None, EmbeddedPolicy::BestEffort)
+        .unwrap();
+    assert!(ref_ok
+        .recoveries
+        .iter()
+        .any(|r| r.kind == EmbeddedRecoveryKind::RetentionFlags));
+
+    let mut many_stream = embedded(&[page(0, 1, 8, 1)]);
+    many_stream.extend_from_slice(&raw_segment_header(
+        1,
+        53,
+        false,
+        &[],
+        true,
+        &[],
+        1,
+        u32::try_from(tbl_payload.len()).unwrap(),
+    ));
+    many_stream.extend_from_slice(&tbl_payload);
+    for seg_no in 2_u32..66 {
+        many_stream.extend_from_slice(&raw_segment_header(
+            seg_no,
+            62,
+            false,
+            &[1],
+            false,
+            &[true],
+            1,
+            4,
+        ));
+        many_stream.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]);
+    }
+    many_stream.extend_from_slice(&embedded(&[end(66, 1)]));
+    let many_ok = decoder
+        .decode_embedded_with_policy(&many_stream, None, EmbeddedPolicy::BestEffort)
+        .unwrap();
+    assert!(many_ok.recoveries.is_empty());
 }
