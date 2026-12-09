@@ -55,9 +55,9 @@ fn count_resource_segments(segments: &[ParsedSegment<'_>]) -> (usize, usize, usi
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 fn take_preparsed_table(
-    preparsed: &mut Vec<(u32, HuffmanTable)>,
+    preparsed: &mut Vec<(u32, Box<HuffmanTable>)>,
     number: u32,
-) -> Option<HuffmanTable> {
+) -> Option<Box<HuffmanTable>> {
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant index <= preparsed@.len(),
@@ -109,7 +109,7 @@ pub(super) fn decode_global_resources(
             })?;
     }
     if table_count != 0 {
-        let table_bytes = allocation_size::<(u32, HuffmanTable)>(table_count)?;
+        let table_bytes = allocation_size::<(u32, Box<HuffmanTable>)>(table_count)?;
         resources
             .tables
             .try_reserve(table_count)
@@ -135,8 +135,10 @@ pub(super) fn decode_global_resources(
                 let table = match take_preparsed_table(&mut preparsed_tables, segment.header.number)
                 {
                     Some(table) => table,
-                    None => HuffmanTable::from_encoded(segment.payload, limits)
-                        .map_err(huffman_error_into_decode)?,
+                    None => Box::new(
+                        HuffmanTable::from_encoded(segment.payload, limits)
+                            .map_err(huffman_error_into_decode)?,
+                    ),
                 };
                 let _ = insert_huffman_table(&mut resources.tables, segment.header.number, table);
             }
@@ -196,7 +198,7 @@ macro_rules! decode_segments_body {
         let limits = $limits;
         let mmr_scratch = $mmr_scratch;
         let initial_resources = $initial_resources;
-        let mut preparsed_tables: Vec<(u32, HuffmanTable)> = $preparsed_tables;
+        let mut preparsed_tables: Vec<(u32, Box<HuffmanTable>)> = $preparsed_tables;
         let sink = $sink;
         let implicit_ends = crate::document::standalone::has_missing_end($recoveries);
         let (pattern_count, symbol_count, table_count, buffer_count) =
@@ -241,7 +243,7 @@ macro_rules! decode_segments_body {
                 })?;
         }
         if table_count != 0 {
-            let table_allocation = allocation_size::<(u32, HuffmanTable)>(table_count)?;
+            let table_allocation = allocation_size::<(u32, Box<HuffmanTable>)>(table_count)?;
             tables
                 .try_reserve(table_count)
                 .map_err(|_| DecodeError::Allocation {
@@ -501,8 +503,10 @@ macro_rules! decode_segments_body {
                         segment.header.number,
                     ) {
                         Some(table) => table,
-                        None => HuffmanTable::from_encoded(segment.payload, limits)
-                            .map_err(huffman_error_into_decode)?,
+                        None => Box::new(
+                            HuffmanTable::from_encoded(segment.payload, limits)
+                                .map_err(huffman_error_into_decode)?,
+                        ),
                     };
                     if !insert_huffman_table(&mut tables, segment.header.number, table) {
                         return Err(
@@ -556,7 +560,7 @@ pub(super) fn decode_segments_collected(
     limits: &Limits,
     mmr_scratch: &mut MmrScratch,
     initial_resources: Option<InitialResources>,
-    preparsed_tables: Vec<(u32, HuffmanTable)>,
+    preparsed_tables: Vec<(u32, Box<HuffmanTable>)>,
     sink: &mut PageCollector,
     embedded: bool,
 ) -> Result<(), DecodeError> {
@@ -593,7 +597,7 @@ pub(super) fn decode_segments_best_effort_collected(
     limits: &Limits,
     mmr_scratch: &mut MmrScratch,
     initial_resources: Option<InitialResources>,
-    preparsed_tables: Vec<(u32, HuffmanTable)>,
+    preparsed_tables: Vec<(u32, Box<HuffmanTable>)>,
     sink: &mut PageCollector,
     best_effort: &mut Vec<crate::EmbeddedRecovery>,
 ) -> Result<(), DecodeError> {
@@ -624,7 +628,7 @@ pub(super) fn decode_segments<S: PageSink>(
     limits: &Limits,
     mmr_scratch: &mut MmrScratch,
     initial_resources: Option<InitialResources>,
-    preparsed_tables: Vec<(u32, HuffmanTable)>,
+    preparsed_tables: Vec<(u32, Box<HuffmanTable>)>,
     sink: &mut S,
 ) -> Result<(), DecodeError> {
     decode_segments_body!(

@@ -3,9 +3,9 @@ use std::io::Read;
 use crate::arithmetic::ArithmeticContext;
 use crate::bitmap::CombinationOperator;
 use crate::document::{
-    parse_embedded_document, parse_embedded_with_tables, parse_standalone_document,
-    parse_standalone_with_tables, read_bounded_input, Decoder, DecoderContext, DocumentInfo,
-    GlobalSegments, PageInfo, ParsedData, ParsedSegment,
+    parse_embedded_with_tables, parse_standalone_document, parse_standalone_with_tables,
+    read_bounded_input, Decoder, DecoderContext, DocumentInfo, GlobalSegments, PageInfo,
+    ParsedData, ParsedSegment,
 };
 use crate::generic_region::{
     decode_arithmetic_refinement, decode_generic_region_segment_into_with_scratch,
@@ -75,7 +75,12 @@ use resources::{
     release_referred_tables, runtime_page_index, structural_work, symbol_index,
 };
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match error {
+        GenericRegionError::Decode(inner) => out == inner,
+        _ => matches!(out, DecodeError::Malformed(MalformedError::InvalidGenericRegion(_))),
+    },
+))]
 pub(crate) fn generic_error_into_decode(error: GenericRegionError) -> DecodeError {
     let kind = match error {
         GenericRegionError::Decode(error) => return error,
@@ -101,7 +106,16 @@ pub(crate) fn generic_error_into_decode(error: GenericRegionError) -> DecodeErro
     DecodeError::Malformed(MalformedError::InvalidGenericRegion(kind))
 }
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match error {
+        SymbolTextError::Decode(inner) => out == inner,
+        SymbolTextError::InvalidDimensions =>
+            out == DecodeError::Malformed(MalformedError::InvalidSymbolDimensions),
+        SymbolTextError::SymbolIdOutOfRange { id, available } =>
+            out == DecodeError::Malformed(MalformedError::SymbolIdOutOfRange { id, available }),
+        _ => matches!(out, DecodeError::Malformed(MalformedError::InvalidSymbolText(_))),
+    },
+))]
 fn symbol_text_error_into_decode(error: SymbolTextError) -> DecodeError {
     match error {
         SymbolTextError::Decode(error) => error,
@@ -126,7 +140,13 @@ fn symbol_text_error_into_decode(error: SymbolTextError) -> DecodeError {
     }
 }
 
-#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    ensures match error {
+        HuffmanError::Decode(inner) => out == inner,
+        HuffmanError::InvalidTable(kind) =>
+            out == DecodeError::Malformed(MalformedError::InvalidHuffman(kind)),
+    },
+))]
 fn huffman_error_into_decode(error: HuffmanError) -> DecodeError {
     match error {
         HuffmanError::Decode(error) => error,
@@ -283,6 +303,12 @@ impl PageCollector {
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures decode_spec::collector_result(old(self), final(self), page, out),
+            decode_spec::collector_pages(final(self)).len()
+                >= decode_spec::collector_pages(old(self)).len(),
+            decode_spec::collector_memory_limit(final(self))
+                == decode_spec::collector_memory_limit(old(self)),
+            decode_spec::collector_decoded_limit(final(self))
+                == decode_spec::collector_decoded_limit(old(self)),
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     fn collect_page(&mut self, page: Page) -> Result<(), DecodeError> {
@@ -343,6 +369,12 @@ impl PageCollector {
 
     #[cfg_attr(verus_keep_ghost, verus_spec(out =>
         ensures decode_spec::collector_result(old(self), final(self), page, out),
+            decode_spec::collector_pages(final(self)).len()
+                >= decode_spec::collector_pages(old(self)).len(),
+            decode_spec::collector_memory_limit(final(self))
+                == decode_spec::collector_memory_limit(old(self)),
+            decode_spec::collector_decoded_limit(final(self))
+                == decode_spec::collector_decoded_limit(old(self)),
     ))]
     #[cfg_attr(verus_keep_ghost, allow(unused, verus_impl_method_marker))]
     fn push_page(&mut self, page: Page) -> Result<(), DecodeError> {
@@ -419,7 +451,7 @@ impl<'a> CollectedSymbols<'a> {
     }
 }
 
-type HuffmanTables = Vec<(u32, HuffmanTable)>;
+type HuffmanTables = Vec<(u32, Box<HuffmanTable>)>;
 
 type PatternStore = Vec<(u32, CollectivePatternDictionary)>;
 

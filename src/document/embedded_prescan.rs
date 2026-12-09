@@ -191,6 +191,8 @@ fn ensure_buffer(
     clippy::type_complexity,
     clippy::checked_conversions
 )]
+#[cold]
+#[inline(never)]
 pub(super) fn prescan_embedded(
     input: &[u8],
     globals: Option<&GlobalSegments>,

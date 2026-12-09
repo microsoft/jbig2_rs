@@ -178,7 +178,10 @@ pub(super) fn insert_symbol_resource(
                 tables@[index].0 != number,
     },
 ))]
-pub(super) fn huffman_table_index(tables: &[(u32, HuffmanTable)], number: u32) -> Option<usize> {
+pub(super) fn huffman_table_index(
+    tables: &[(u32, Box<HuffmanTable>)],
+    number: u32,
+) -> Option<usize> {
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
@@ -199,14 +202,14 @@ pub(super) fn huffman_table_index(tables: &[(u32, HuffmanTable)], number: u32) -
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 pub(super) fn get_huffman_table(tables: &HuffmanTables, number: u32) -> Option<&HuffmanTable> {
     let index = huffman_table_index(tables, number)?;
-    Some(&tables[index].1)
+    Some(&*tables[index].1)
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 pub(super) fn insert_huffman_table(
     tables: &mut HuffmanTables,
     number: u32,
-    table: HuffmanTable,
+    table: Box<HuffmanTable>,
 ) -> bool {
     if huffman_table_index(tables, number).is_some() {
         return false;

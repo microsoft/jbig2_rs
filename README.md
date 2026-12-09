@@ -6,7 +6,7 @@ JBIG2 black-and-white images.
 **Production readiness:** `jbig2-decoder` is ready for integration into
 consumer products (including PDF engines and document pipelines processing
 untrusted standalone or embedded JBIG2 streams) under application-appropriate
-[`Limits`](src/limits.rs). Whole-crate Verus verification (`1,972` obligations,
+[`Limits`](src/limits.rs). Whole-crate Verus verification (`1,978` obligations,
 `0` errors, `887` verified production functions, `20` explicitly reviewed
 limitations on `release/0.3`) and external validation approval on `main`
 ([#135](https://github.com/microsoft/jbig2_rs/issues/135)) are complete.
@@ -22,8 +22,8 @@ remain explicit trust boundaries; see
 [verification limitations](docs/verifier-limitations.md) and the
 [threat model](docs/threat-model.md).
 
-`jbig2-decoder` **[0.3.4](docs/release-0.3.4.md)** is the current published
-release on [crates.io](https://crates.io/crates/jbig2-decoder) from
+`jbig2-decoder` **[0.3.4](docs/release-0.3.4.md)** is the maintenance release
+for [crates.io](https://crates.io/crates/jbig2-decoder) from
 `release/0.3`.
 
 ## Decode a document
@@ -79,7 +79,8 @@ Root Cargo commands keep their existing scope; test the companion with
 
 Measured context/dictionary optimizations and the Verus-verified
 optimizations shipped in 0.3.1 (#247–#254), 0.3.2 (#270–#274), and 0.3.4
-(#287–#288), plus the bounded `BestEffort` embedded recoveries and collective
+(#287–#288 and PDFium regression fixes #293–#296), plus the bounded
+`BestEffort` embedded recoveries and collective
 strip limits in 0.3.3 (#278–#280) and 0.3.4 (#284–#286, #289), are documented
 in [performance improvements](docs/performance-improvements.md), the
 [0.3.4 release notes](docs/release-0.3.4.md), the

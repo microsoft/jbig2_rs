@@ -1,9 +1,9 @@
 # Release validation
 
-## Published 0.3.4 maintenance release
+## 0.3.4 maintenance release
 
-`jbig2-decoder` **[0.3.4](release-0.3.4.md)** is published on
-[crates.io](https://crates.io/crates/jbig2-decoder/0.3.4) and as GitHub Release
+`jbig2-decoder` **[0.3.4](release-0.3.4.md)** is distributed through
+[crates.io](https://crates.io/crates/jbig2-decoder/0.3.4) and GitHub Release
 [`v0.3.4`](https://github.com/microsoft/jbig2_rs/releases/tag/v0.3.4) from
 `release/0.3`. It packages six Verus-verified PDFium acceptance, limit, and
 performance fixes backported from `main` (#284–#289 via PRs #290 and #291):
@@ -17,14 +17,22 @@ under `BestEffort` while keeping strict mode and out-of-scope rejections intact
 table construction, small-table LUT skipping, and inline narrow-width MMR
 transition buffers (#288), and decoupling T.88 6.5.9 collective Huffman
 height-class strip width from individual `Limits::max_width` (#289).
+PRs #293–#296 additionally fix PDFium integration regressions: boxed custom
+Huffman tables and strict pre-parsed table reuse avoid allocator thrashing
+and re-parsing; allocation-free guards skip unnecessary `BestEffort`
+recovery planning; strict-first MMR decoding retries only on truncation.
 
-All runtime, spec, proof, and test bytes on `v0.3.4` match accepted
-`release/0.3` commit `31aa7d7` (PR #291). Whole-crate pinned Verus verifies
-`1,972` obligations (`0` errors), `887` directly verified production functions,
-and the same `20` reviewed limitations with zero `unsafe` code and zero
-runtime-proof divergences; runtime LLVM coverage is `93.96%` lines / `88.36%`
-regions / `86.46%` branches. All `EmbeddedPolicy::Strict` and standalone
-validators and ITU-T T.88 normative proofs remain untouched.
+The original GitHub-only candidate at `7014d745` did not reach crates.io and
+is superseded by the candidate including these integration fixes. Publication
+requires source-bound whole-crate pinned Verus verification, exact production
+accounting, all protected PR and integrated-source checks, runtime coverage
+non-regression, and an isolated publication rehearsal. The same `20`
+reviewed limitations, zero `unsafe` code, and zero runtime-proof divergences
+remain required. The combined source verifies `1,978` obligations with
+`0` errors and `887` directly verified production functions; pinned runtime
+coverage is `93.93%` lines / `88.37%` regions / `86.45%` branches, passing
+the non-regression baseline. All `EmbeddedPolicy::Strict` and standalone acceptance
+rules and ITU-T T.88 normative proofs remain unchanged.
 
 ## Published 0.3.3 maintenance release
 

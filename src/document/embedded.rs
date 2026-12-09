@@ -327,6 +327,12 @@ pub(super) fn record(
     Ok(())
 }
 
+type ParsedEmbedded<'a> = (
+    DocumentInfo,
+    Vec<ParsedSegment<'a>>,
+    Vec<(u32, Box<HuffmanTable>)>,
+);
+
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
     ensures match out {
         Ok((prepared, parsed)) =>
@@ -351,23 +357,13 @@ pub(super) fn record(
         Err(_) => true,
     },
 ))]
-#[allow(clippy::too_many_lines, clippy::type_complexity)]
+#[allow(clippy::too_many_lines)]
 pub(crate) fn prepare_for_decode<'a>(
     input: &'a [u8],
     globals: Option<&GlobalSegments>,
     policy: EmbeddedPolicy,
     limits: &Limits,
-) -> Result<
-    (
-        PreparedEmbedded,
-        Option<(
-            DocumentInfo,
-            Vec<ParsedSegment<'a>>,
-            Vec<(u32, HuffmanTable)>,
-        )>,
-    ),
-    DecodeError,
-> {
+) -> Result<(PreparedEmbedded, Option<ParsedEmbedded<'a>>), DecodeError> {
     if let EmbeddedPolicy::Strict = policy {
         let prepared = PreparedEmbedded {
             bytes: None,
@@ -485,49 +481,56 @@ pub(crate) fn prepare_for_decode<'a>(
         Err(_) => true,
     },
 ))]
-#[allow(clippy::too_many_lines, clippy::type_complexity)]
+#[allow(clippy::too_many_lines)]
 fn prepare_for_decode_parsed<'a>(
     input: &'a [u8],
     globals: Option<&GlobalSegments>,
     limits: &Limits,
     initial_parsed: Option<Vec<ParsedSegment<'a>>>,
-    initial_tables: Vec<(u32, HuffmanTable)>,
+    initial_tables: Vec<(u32, Box<HuffmanTable>)>,
     prior_recoveries: &mut Vec<EmbeddedRecovery>,
-) -> Result<
-    (
-        PreparedEmbedded,
-        Option<(
-            DocumentInfo,
-            Vec<ParsedSegment<'a>>,
-            Vec<(u32, HuffmanTable)>,
-        )>,
-    ),
-    DecodeError,
-> {
+) -> Result<(PreparedEmbedded, Option<ParsedEmbedded<'a>>), DecodeError> {
     let parsed_segments = match initial_parsed {
         Some(segs) => segs,
         None => parse_sequential(input, limits, false)?,
     };
     enforce_work_limit(input.len(), &parsed_segments, limits)?;
-    let windows = collect_segment_windows(&parsed_segments, input.len())?;
 
     let input_bytes = u64::try_from(input.len()).map_err(|_| MalformedError::IntegerOverflow)?;
     let count =
         u64::try_from(parsed_segments.len()).map_err(|_| MalformedError::IntegerOverflow)?;
     let mut page_count = 0_u64;
+    let mut first_page = 0_u32;
+    let mut has_end_of_stripe = false;
+    let mut has_pre_page_resource = false;
     let mut pc_idx = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant pc_idx <= parsed_segments@.len(),
         decreases parsed_segments@.len() - pc_idx,
     ))]
     while pc_idx < parsed_segments.len() {
-        if matches!(
-            parsed_segments[pc_idx].header.segment_type,
-            SegmentType::PageInformation
-        ) {
-            page_count = page_count
-                .checked_add(1)
-                .ok_or(MalformedError::IntegerOverflow)?;
+        let seg = &parsed_segments[pc_idx];
+        match seg.header.segment_type {
+            SegmentType::PageInformation => {
+                if page_count == 0 {
+                    first_page = seg.header.page_association;
+                }
+                page_count = page_count
+                    .checked_add(1)
+                    .ok_or(MalformedError::IntegerOverflow)?;
+            }
+            SegmentType::EndOfStripe => {
+                has_end_of_stripe = true;
+            }
+            SegmentType::SymbolDictionary
+            | SegmentType::PatternDictionary
+            | SegmentType::Tables => {
+                let page = seg.header.page_association;
+                if page > 0 && (page_count != 1 || page != first_page) {
+                    has_pre_page_resource = true;
+                }
+            }
+            _ => {}
         }
         pc_idx += 1;
     }
@@ -543,45 +546,65 @@ fn prepare_for_decode_parsed<'a>(
     let mut recoveries = Vec::new();
     let mut edits = Vec::new();
 
-    plan_pre_page_resource_recoveries(
-        input,
-        &parsed_segments,
-        &windows,
-        &mut recoveries,
-        &mut edits,
-        input_bytes,
-        limits,
-    )?;
-    plan_retention_recoveries(
-        input,
-        &parsed_segments,
-        &windows,
-        globals,
-        &mut recoveries,
-        &mut edits,
-        input_bytes,
-        limits,
-    )?;
-    plan_end_of_stripe_recoveries(
-        input,
-        &parsed_segments,
-        &windows,
-        &mut recoveries,
-        &mut edits,
-        input_bytes,
-        limits,
-    )?;
+    if has_pre_page_resource || has_end_of_stripe {
+        let windows = collect_segment_windows(&parsed_segments, input.len())?;
+        if has_pre_page_resource {
+            plan_pre_page_resource_recoveries(
+                input,
+                &parsed_segments,
+                &windows,
+                &mut recoveries,
+                &mut edits,
+                input_bytes,
+                limits,
+            )?;
+        }
+        if has_end_of_stripe {
+            plan_end_of_stripe_recoveries(
+                input,
+                &parsed_segments,
+                &windows,
+                &mut recoveries,
+                &mut edits,
+                input_bytes,
+                limits,
+            )?;
+        }
+    }
+    if references > 0 {
+        plan_retention_recoveries(
+            input,
+            &parsed_segments,
+            globals,
+            &mut recoveries,
+            &mut edits,
+            input_bytes,
+            limits,
+        )?;
+    }
 
+    let mut offset = 0_usize;
     let mut index = 0_usize;
     #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
             index <= parsed_segments@.len(),
-            windows@.len() == parsed_segments@.len(),
+            offset <= input@.len(),
         decreases parsed_segments@.len() - index,
     ))]
     while index < parsed_segments.len() {
         let segment = &parsed_segments[index];
-        let payload_start = windows[index].payload_start;
+        let payload_start = offset
+            .checked_add(segment.header.byte_length)
+            .ok_or(MalformedError::IntegerOverflow)?;
+        let end = payload_start
+            .checked_add(segment.payload.len())
+            .ok_or(MalformedError::IntegerOverflow)?;
+        if end > input.len() {
+            return Err(MalformedError::InvalidPageState(
+                "embedded segment windows exceed stream length",
+            )
+            .into());
+        }
         if let ParsedData::Page(_) = segment.data {
             let flag_offset = payload_start
                 .checked_add(16)
@@ -612,7 +635,14 @@ fn prepare_for_decode_parsed<'a>(
                 limits,
             )?;
         }
+        offset = end;
         index += 1;
+    }
+    if offset != input.len() {
+        return Err(MalformedError::InvalidPageState(
+            "embedded segment windows do not cover the stream",
+        )
+        .into());
     }
 
     let had_prior = !prior_recoveries.is_empty();

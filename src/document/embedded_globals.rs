@@ -6,9 +6,7 @@ use super::embedded::{
 #[cfg(verus_keep_ghost)]
 use super::embedded::{bytes_view, limits_view, recovery_view};
 use super::embedded_prescan::{is_prescan_parse_error, parsed_needs_prescan, prescan_embedded};
-use super::embedded_recoveries::{
-    apply_embedded_edits, collect_segment_windows, plan_retention_recoveries,
-};
+use super::embedded_recoveries::{apply_embedded_edits, plan_retention_recoveries};
 use super::{
     allocation_size, enforce_input_work, enforce_stream_limit, enforce_work_limit,
     parse_sequential, DecodeError, Decoder, DecoderContext, GlobalSegments, LimitKind, Limits,
@@ -151,7 +149,6 @@ fn prepare_globals_parsed(
         seg_idx += 1;
     }
     enforce_work_limit(input.len(), &global_segments, limits)?;
-    let windows = collect_segment_windows(&global_segments, input.len())?;
 
     let input_bytes = u64::try_from(input.len()).map_err(|_| MalformedError::IntegerOverflow)?;
     let count =
@@ -165,16 +162,17 @@ fn prepare_globals_parsed(
 
     let mut recoveries = Vec::new();
     let mut edits = Vec::new();
-    plan_retention_recoveries(
-        input,
-        &global_segments,
-        &windows,
-        None,
-        &mut recoveries,
-        &mut edits,
-        input_bytes,
-        limits,
-    )?;
+    if references > 0 {
+        plan_retention_recoveries(
+            input,
+            &global_segments,
+            None,
+            &mut recoveries,
+            &mut edits,
+            input_bytes,
+            limits,
+        )?;
+    }
 
     let had_prior = !prior_recoveries.is_empty();
     let retained = if recoveries.is_empty() {

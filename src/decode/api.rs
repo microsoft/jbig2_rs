@@ -1,5 +1,5 @@
 use super::{
-    decode_global_resources, decode_segments, decode_segments_collected, parse_embedded_document,
+    decode_global_resources, decode_segments, decode_segments_collected,
     parse_embedded_with_tables, parse_standalone_document, parse_standalone_with_tables,
     read_bounded_input, structural_work, DecodeError, DecodedDocument, Decoder, DecoderContext,
     DocumentInfo, GlobalSegments, HuffmanTable, MalformedError, MmrScratch, PageCollector,
@@ -194,7 +194,7 @@ impl Decoder {
         input_len: usize,
         info: DocumentInfo,
         segments: &[crate::document::ParsedSegment<'_>],
-        preparsed_tables: Vec<(u32, HuffmanTable)>,
+        preparsed_tables: Vec<(u32, Box<HuffmanTable>)>,
         globals: Option<&GlobalSegments>,
         mmr_scratch: &mut MmrScratch,
     ) -> Result<DecodedDocument, DecodeError> {
@@ -245,7 +245,7 @@ impl Decoder {
         input_len: usize,
         info: DocumentInfo,
         segments: &[crate::document::ParsedSegment<'_>],
-        preparsed_tables: Vec<(u32, HuffmanTable)>,
+        preparsed_tables: Vec<(u32, Box<HuffmanTable>)>,
         globals: Option<&GlobalSegments>,
         mmr_scratch: &mut MmrScratch,
         best_effort: &mut Vec<crate::EmbeddedRecovery>,
@@ -297,12 +297,13 @@ impl Decoder {
         globals: Option<&GlobalSegments>,
         mmr_scratch: &mut MmrScratch,
     ) -> Result<DecodedDocument, DecodeError> {
-        let (info, segments) = parse_embedded_document(input, self.limits(), globals)?;
+        let (info, segments, preparsed_tables) =
+            parse_embedded_with_tables(input, self.limits(), globals)?;
         self.decode_embedded_parsed(
             input.len(),
             info,
             &segments,
-            Vec::new(),
+            preparsed_tables,
             globals,
             mmr_scratch,
         )
@@ -338,6 +339,8 @@ impl Decoder {
             Err(_) => true,
         },
     ))]
+    #[cold]
+    #[inline(never)]
     pub(super) fn decode_embedded_best_effort_internal(
         &self,
         input: &[u8],

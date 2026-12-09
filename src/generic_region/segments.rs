@@ -82,27 +82,34 @@ pub(crate) fn decode_generic_region_segment_reused_with_policy(
     };
 
     let (bitmap, truncated) = if header.mmr {
-        let (decoded, trunc) = if allow_truncated_mmr {
-            decode_mmr_reused_best_effort(
-                coded,
-                header.region.width,
-                rows,
-                limits,
-                eofb_policy,
-                scratch,
-            )?
-        } else {
-            (
-                decode_mmr_reused(
-                    coded,
-                    header.region.width,
-                    rows,
-                    limits,
-                    eofb_policy,
-                    scratch,
-                )?,
-                false,
-            )
+        let (decoded, trunc) = match decode_mmr_reused(
+            coded,
+            header.region.width,
+            rows,
+            limits,
+            eofb_policy,
+            scratch,
+        ) {
+            Ok(decoded) => (decoded, false),
+            Err(error) => {
+                if allow_truncated_mmr
+                    && matches!(
+                        error,
+                        crate::mmr::MmrError::Reader(MalformedError::UnexpectedEof { .. })
+                    )
+                {
+                    decode_mmr_reused_best_effort(
+                        coded,
+                        header.region.width,
+                        rows,
+                        limits,
+                        eofb_policy,
+                        scratch,
+                    )?
+                } else {
+                    return Err(error.into());
+                }
+            }
         };
         (
             pad_bitmap_height(decoded, header.region.height, limits)?,
