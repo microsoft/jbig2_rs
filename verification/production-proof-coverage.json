@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "src/**/*.rs",
-  "verus_verified_obligations": 1972,
+  "verus_verified_obligations": 1978,
   "native_assumptions": [],
   "counts": {
     "verified": 887,
