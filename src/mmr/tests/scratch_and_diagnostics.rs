@@ -130,6 +130,79 @@ fn narrow_widths_use_inline_buffers_without_heap_allocation() {
 }
 
 #[test]
+fn best_effort_mmr_handles_non_truncated_and_error_streams() {
+    let mut scratch = MmrScratch::default();
+    let limits = Limits::default();
+    let (bitmap, truncated) =
+        decode_mmr_reused_best_effort(&[0x80], 8, 1, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap();
+    assert!(!truncated);
+    assert_eq!(bitmap.bytes(), &[0]);
+    let (wide, wide_trunc) =
+        decode_mmr_reused_best_effort(&[0x80], 640, 1, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap();
+    assert!(!wide_trunc);
+    assert_eq!(wide.bytes(), &[0; 80]);
+    // Row 0: H(W=2, B=2) + V(0) -> 001 0111 11 1; Row 1: P + V(0) -> 0001 1
+    let (multi, multi_trunc) = decode_mmr_reused_best_effort(
+        &[0x2f, 0xc6],
+        8,
+        2,
+        &limits,
+        EofbPolicy::Optional,
+        &mut scratch,
+    )
+    .unwrap();
+    assert!(!multi_trunc);
+    assert_eq!(multi.bytes(), &[0x30, 0x00]);
+    // Row 0: H(W=0, B=2) + V(0) -> 001 00110101 11 1 (zero-length first run)
+    let (zero_first, _) = decode_mmr_reused_best_effort(
+        &[0x26, 0xbc],
+        8,
+        1,
+        &limits,
+        EofbPolicy::Optional,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_eq!(zero_first.bytes(), &[0xc0]);
+    // Row 0: H(W=2, B=0) + V(0) -> 001 0111 0000110111 1 (zero-length second run)
+    let (zero_second, _) = decode_mmr_reused_best_effort(
+        &[0x2e, 0x1b, 0xc0],
+        8,
+        1,
+        &limits,
+        EofbPolicy::Optional,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_eq!(zero_second.bytes(), &[0x00]);
+    // Row 0: V(0) (1); Row 1: H (001) + truncated white prefix (0011) -> EOF inside horizontal
+    let (trunc_h, is_trunc_h) =
+        decode_mmr_reused_best_effort(&[0x93], 8, 2, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap();
+    assert!(is_trunc_h);
+    assert_eq!(trunc_h.bytes(), &[0x00, 0x00]);
+    let missing_eofb =
+        decode_mmr_reused_best_effort(&[0x80], 8, 1, &limits, EofbPolicy::Required, &mut scratch)
+            .unwrap_err();
+    assert_kind(missing_eofb, MmrErrorKind::MissingEofb);
+    let ext_err =
+        decode_mmr_reused_best_effort(&[0x02], 8, 1, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap_err();
+    assert_kind(ext_err, MmrErrorKind::ExtensionMode { bit_offset: 0 });
+    let trans_err =
+        decode_mmr_reused_best_effort(&[0x60], 8, 1, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap_err();
+    assert_kind(trans_err, MmrErrorKind::InvalidTransition);
+    let error =
+        decode_mmr_reused_best_effort(&[0x00], 8, 1, &limits, EofbPolicy::Optional, &mut scratch)
+            .unwrap_err();
+    assert_kind(error, MmrErrorKind::InvalidMode { bit_offset: 0 });
+    assert_cleared(&scratch, capacity_charge(&scratch));
+}
+
+#[test]
 fn requested_and_actual_capacity_limits_are_distinct_inclusive_and_recoverable() {
     let width = 1;
     let bitmap = Bitmap::blank(width, 1, &Limits::default()).unwrap();

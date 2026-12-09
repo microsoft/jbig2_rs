@@ -12,49 +12,49 @@
     {
       "id": "decode::PageSink::write_page",
       "file": "src/decode.rs",
-      "file_sha256": "e2d54d84ec5982eb8dd4032d4f1338fd2abe53a88eb1cab16305c02db01b4772",
+      "file_sha256": "15665d8ec938c5bf7d279c82f812bd8015512607d23fb3f4c958528b6e576154",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::F::write_page",
       "file": "src/decode.rs",
-      "file_sha256": "e2d54d84ec5982eb8dd4032d4f1338fd2abe53a88eb1cab16305c02db01b4772",
+      "file_sha256": "15665d8ec938c5bf7d279c82f812bd8015512607d23fb3f4c958528b6e576154",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::api::Decoder::decode_reader",
       "file": "src/decode/api.rs",
-      "file_sha256": "6b769c239929b8172ee2df18fce752378ec4a097f99a238f83787cb729c7abb8",
+      "file_sha256": "800f1a619f9c713aac1cd360a72d55045e4283ae2c680add3e30f0aec619fbe9",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::api::Decoder::decode_with_sink",
       "file": "src/decode/api.rs",
-      "file_sha256": "6b769c239929b8172ee2df18fce752378ec4a097f99a238f83787cb729c7abb8",
+      "file_sha256": "800f1a619f9c713aac1cd360a72d55045e4283ae2c680add3e30f0aec619fbe9",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::api::Decoder::decode_reader_with_sink",
       "file": "src/decode/api.rs",
-      "file_sha256": "6b769c239929b8172ee2df18fce752378ec4a097f99a238f83787cb729c7abb8",
+      "file_sha256": "800f1a619f9c713aac1cd360a72d55045e4283ae2c680add3e30f0aec619fbe9",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::write_page_to_sink",
       "file": "src/decode.rs",
-      "file_sha256": "e2d54d84ec5982eb8dd4032d4f1338fd2abe53a88eb1cab16305c02db01b4772",
+      "file_sha256": "15665d8ec938c5bf7d279c82f812bd8015512607d23fb3f4c958528b6e576154",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed."
     },
     {
       "id": "decode::orchestration::decode_segments",
       "file": "src/decode/orchestration.rs",
-      "file_sha256": "a4e259f1163da7abdeb7c28e0ee755156d4e65aa61639b47e5a28baa0de0b2ab",
+      "file_sha256": "9cc39af88a5e0447ad266671e603300f33ad1680e74cfe4c73b220203e96a085",
       "status": "reviewed-verifier-limitation",
       "reason": "This public or composed path depends on arbitrary caller-provided PageSink/FnMut callbacks and their error, side-effect and resource behavior. Those external implementations and the complete composed orchestration are not directly proved. Individually verified owned collection/allocation helpers do not remove this boundary; no blanket absence of fallible-allocation models is claimed. The final-Huffman recovery extension passes an explicit None in this generic strict sink invocation; no policy recovery or new callback assumption is enabled. The existing callback limitation remains."
     },

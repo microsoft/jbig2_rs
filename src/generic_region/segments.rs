@@ -8,7 +8,9 @@ use super::{
     ARITHMETIC_TERMINATOR, MMR_UNKNOWN_LENGTH_SEPARATOR,
 };
 use crate::arithmetic::{ArithmeticContext, ArithmeticDecoder};
-use crate::mmr::{decode_mmr_reused, decode_mmr_reused_best_effort, EofbPolicy, MmrScratch};
+use crate::mmr::{
+    decode_mmr_reused, decode_mmr_reused_best_effort, EofbPolicy, MmrError, MmrScratch,
+};
 use crate::{Bitmap, DecodeError, LimitExceeded, LimitKind, Limits, MalformedError};
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
@@ -82,27 +84,26 @@ pub(crate) fn decode_generic_region_segment_reused_with_policy(
     };
 
     let (bitmap, truncated) = if header.mmr {
-        let (decoded, trunc) = if allow_truncated_mmr {
-            decode_mmr_reused_best_effort(
-                coded,
-                header.region.width,
-                rows,
-                limits,
-                eofb_policy,
-                scratch,
-            )?
-        } else {
-            (
-                decode_mmr_reused(
+        let (decoded, trunc) = match decode_mmr_reused(
+            coded,
+            header.region.width,
+            rows,
+            limits,
+            eofb_policy,
+            scratch,
+        ) {
+            Ok(decoded) => (decoded, false),
+            Err(MmrError::Reader(MalformedError::UnexpectedEof { .. })) if allow_truncated_mmr => {
+                decode_mmr_reused_best_effort(
                     coded,
                     header.region.width,
                     rows,
                     limits,
                     eofb_policy,
                     scratch,
-                )?,
-                false,
-            )
+                )?
+            }
+            Err(error) => return Err(error.into()),
         };
         (
             pad_bitmap_height(decoded, header.region.height, limits)?,

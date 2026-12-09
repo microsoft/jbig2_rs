@@ -363,7 +363,7 @@ pub(crate) fn prepare_for_decode<'a>(
         Option<(
             DocumentInfo,
             Vec<ParsedSegment<'a>>,
-            Vec<(u32, HuffmanTable)>,
+            Vec<(u32, Box<HuffmanTable>)>,
         )>,
     ),
     DecodeError,
@@ -491,7 +491,7 @@ fn prepare_for_decode_parsed<'a>(
     globals: Option<&GlobalSegments>,
     limits: &Limits,
     initial_parsed: Option<Vec<ParsedSegment<'a>>>,
-    initial_tables: Vec<(u32, HuffmanTable)>,
+    initial_tables: Vec<(u32, Box<HuffmanTable>)>,
     prior_recoveries: &mut Vec<EmbeddedRecovery>,
 ) -> Result<
     (
@@ -499,7 +499,7 @@ fn prepare_for_decode_parsed<'a>(
         Option<(
             DocumentInfo,
             Vec<ParsedSegment<'a>>,
-            Vec<(u32, HuffmanTable)>,
+            Vec<(u32, Box<HuffmanTable>)>,
         )>,
     ),
     DecodeError,
