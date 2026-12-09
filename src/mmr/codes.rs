@@ -43,7 +43,8 @@ pub(super) fn append_code_bit(prefix: u16, bit: u16) -> Result<u16, MmrError> {
             Err(_) => true,
         },
 ))]
-#[allow(clippy::cast_possible_truncation)]
+#[allow(clippy::cast_possible_truncation, clippy::inline_always)]
+#[inline(always)]
 pub(super) fn decode_mode(reader: &mut BitReader<'_>) -> Result<Mode, MmrError> {
     let start = reader.bit_position;
     let byte_index = start / 8;

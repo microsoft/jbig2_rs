@@ -216,6 +216,8 @@ pub(super) fn retention_bit_location(
                 == segments@[i].header.byte_length
         ),
 ))]
+#[cold]
+#[inline(never)]
 pub(super) fn plan_retention_recoveries(
     input: &[u8],
     segments: &[ParsedSegment<'_>],
@@ -546,6 +548,8 @@ pub(super) fn plan_pre_page_resource_recoveries(
         Err(_) => true,
     },
 ))]
+#[cold]
+#[inline(never)]
 pub(super) fn apply_embedded_edits(
     input: &[u8],
     edits: &[ByteEdit],
