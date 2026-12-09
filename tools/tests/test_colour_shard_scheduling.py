@@ -12,7 +12,9 @@ import run_semantic_proofs as runner
 
 
 PORTABLE_CHECKS = tuple(
-    row for row in runner.CHECKS if row[0] != "huffman-field-selection"
+    (name, script, 33 if name == "huffman-assignment" else count, strong, weaker)
+    for name, script, count, strong, weaker in runner.CHECKS
+    if name not in {"huffman-field-selection", "huffman-setup"}
 )
 COLOUR_CERTAINTY_CHECKS = tuple(
     row for row in PORTABLE_CHECKS if row[0] not in {"owned-decode"}

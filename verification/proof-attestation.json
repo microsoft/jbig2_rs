@@ -5,37 +5,23 @@
     "attempt": 2,
     "source_revision": "8a7fd6b4793592645ce4a364d5f5599e98af508f",
     "all_semantic_groups_passed": true,
-    "group_count": 65,
+    "group_count": 66,
     "contrast_count": 510,
     "rejected_shard": 3,
     "rejected_shard_seconds": 1058.99,
-    "follow_up_rejected_run": "https://github.com/microsoft/jbig2_rs/actions/runs/48399631234",
-    "follow_up_rejected_shards": {
-      "12": 1102.9,
-      "9": 1062.5
-    },
-    "moved_groups": {
-      "default-decoder-3": {
-        "from": 3,
-        "to": 10
+    "follow_up_rejected_runs": {
+      "48399631234": {
+        "shard_12_seconds": 1102.9,
+        "shard_9_seconds": 1062.5
       },
-      "public-global-results": {
-        "from": 12,
-        "to": 11
-      },
-      "default-limits-1": {
-        "from": 9,
-        "to": 14
-      },
-      "default-decoder-4": {
-        "from": 1,
-        "to": 7
+      "48417513687": {
+        "shard_0_huffman_assignment_seconds": 1068.45
       }
     },
-    "complete_per_group_projected_maximum_seconds": 991.58,
-    "follow_up_projected_maximum_seconds": 974.8,
-    "measured_collector_seconds": 652.922,
-    "measured_whole_group_seconds": 773.176,
+    "partitioned_huffman_assignment": {
+      "huffman-assignment": 25,
+      "huffman-setup": 8
+    },
     "rebalanced_whole_groups": [
       "arithmetic-decision",
       "clone-results"
@@ -47,8 +33,8 @@
     "projected_whole_group_seconds": 606.882,
     "projected_collector_seconds": 819.215,
     "guard_seconds_unchanged": 1050,
-    "semantic_shards_unchanged": 16,
-    "scope": "All 65 groups and 510 contrasts passed in runs 48348567923 (attempt 2, shard 3 1,058.990s) and 48399631234 (attempt 1, shard 12 1,102.9s, shard 9 1,062.5s), and earlier whole jobs on main hit the 20-minute cap. Move default-decoder-3 (3->10), public-global-results (12->11), default-limits-1 (9->14), and default-decoder-4 (1->7), and swap arithmetic-codec into collector with reset while moving arithmetic-decision and clone-results into whole. Preserve all queries, proof/native controls, compiler/solver limits, concurrency and job budgets. Projections are not acceptance; require a fresh complete same-run CI profile before integration."
+    "semantic_shards": 16,
+    "scope": "All 510 contrasts passed, but monolithic huffman-assignment (33 cases, up to 1,068.45s on 48417513687), shards 3/9/12, and main whole jobs hit the unchanged 1,050s guard / 20-minute cap on slower runners. Partition check_huffman_assignment_proofs.py into huffman-assignment (25 huffman cases) and huffman-setup (8 symbol_text cases), rebalance the 66 groups across the unchanged 16 shards plus rebalanced whole (arithmetic-decision, clone-results) and collector (arithmetic-codec, reset) with projected max 954.16s (48348567923#2) and 939.00s (48399631234#1), keeping all 510 contrasts, historical profiles, solver limits, concurrency, 1,050s guard, and 20m/30m caps unchanged. Require fresh complete same-run CI before integration."
   },
   "status": "verified_exact_project_scope_with_reviewed_limits",
   "source_revision": "3e275d1a2bfddb95a25c801ae37a277500849ce8",

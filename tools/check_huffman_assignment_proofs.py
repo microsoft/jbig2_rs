@@ -484,16 +484,22 @@ CASES = (
     segment_setup_case(False),
     segment_setup_case(True),
 )
+CASE_GROUPS = {
+    "huffman-assignment": tuple(case for case in CASES if case["module"] == "huffman"),
+    "huffman-setup": tuple(case for case in CASES if case["module"] != "huffman"),
+}
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verus-executable", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--case-group", choices=tuple(CASE_GROUPS))
     arguments = parser.parse_args()
     try:
         report = check_semantic_cases(
-            ROOT, arguments.verus_executable.resolve(), CASES,
+            ROOT, arguments.verus_executable.resolve(),
+            CASES if arguments.case_group is None else CASE_GROUPS[arguments.case_group],
             ("src/huffman.rs", "specs/huffman.rs", "specs/huffman_lookup.rs", "proofs/model_support/huffman.rs",
              "proofs/shared/huffman.rs", "proofs/spec_properties/huffman.rs",
              "proofs/production_impl/huffman.rs", "src/symbol_text/codec/huffman.rs",
@@ -504,6 +510,7 @@ def main():
             "jbig2-huffman-assignment-",
             "Raw assignment, complete operational decoding, exact production-cache retention and fresh Huffman codec input/cursor/bindings/strip/refinement metadata. Reached actual text/dictionary Huffman setup composes the requested refinement configuration. Controls retain prior reader/success/frame/assignment boundaries. This does not prove complete upstream table/codec selection, retained-bank lifecycle, raster semantics or normative approval.",
         )
+        report["case_group"] = arguments.case_group or "all"
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(f"Huffman assignment proof sensitivity failed: {error}", file=sys.stderr)
         report = {"schema_version": 2, "status": "failed", "error": str(error)}

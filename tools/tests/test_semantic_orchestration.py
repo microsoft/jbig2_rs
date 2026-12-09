@@ -33,9 +33,14 @@ collector-sink public-decode-results public-global-results reference-accounting
 reference-catalog reference-type-lookup reference-type-classes
 """.split())
 CURRENT_CHECKS = runner.CHECKS
-PORTABLE_CHECKS = tuple(row for row in CURRENT_CHECKS if row[0] != "huffman-field-selection")
+PRE_HUFFMAN_SPLIT_CHECKS = tuple(
+    (name, script, 33 if name == "huffman-assignment" else count, strong, weaker)
+    for name, script, count, strong, weaker in CURRENT_CHECKS
+    if name != "huffman-setup"
+)
+PORTABLE_CHECKS = tuple(row for row in PRE_HUFFMAN_SPLIT_CHECKS if row[0] != "huffman-field-selection")
 PRE_OWNED_CHECKS = tuple(row for row in PORTABLE_CHECKS if row[0] != "owned-decode")
-LIVE_CHECKS = tuple(row for row in CURRENT_CHECKS if row[0] in ORIGINAL_CHECK_IDS)
+LIVE_CHECKS = tuple(row for row in PRE_HUFFMAN_SPLIT_CHECKS if row[0] in ORIGINAL_CHECK_IDS)
 RGB_CHECKS = tuple(row for row in PRE_OWNED_CHECKS if row[0] != "arithmetic-certainty")
 PRE_REFERENCE_TYPE_CHECKS = tuple(
     row for row in LIVE_CHECKS if row[0] not in {"reference-type-lookup", "reference-type-classes"}
@@ -640,6 +645,7 @@ class SemanticOrchestrationTests(unittest.TestCase):
 
     def test_live_huffman_id_counts_match_the_executed_case_sets(self):
         from check_arithmetic_codec_proofs import CASE_GROUPS as codec_cases
+        from check_huffman_assignment_proofs import CASE_GROUPS as assignment_cases
         from check_value_bridge_proofs import CASES as value_cases
         from check_symbol_cardinality_proofs import CASES as cardinality_cases
 
@@ -648,10 +654,12 @@ class SemanticOrchestrationTests(unittest.TestCase):
         counts = {row[0]: row[2] for row in checks}
         for identity, cases in codec_cases.items():
             self.assertEqual(counts[identity], len(cases))
+        for identity, cases in assignment_cases.items():
+            self.assertEqual(counts[identity], len(cases))
         self.assertEqual(counts["value-bridge"], len(value_cases))
         self.assertEqual(counts["symbol-cardinality"], len(cardinality_cases))
         self.assertEqual(sum(row[2] for row in checks), 510)
-        self.assertEqual(len(checks), 65)
+        self.assertEqual(len(checks), 66)
 
     @patch.object(runner, "CHECKS", CURRENT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
@@ -660,7 +668,9 @@ class SemanticOrchestrationTests(unittest.TestCase):
         costs = {
             "arithmetic-codec": 773.176, "clone-results": 269.426,
             "arithmetic-decision": 337.456, "reset": 46.039,
-            "huffman-assignment": 940.539, "symbol-cardinality": 750.124,
+            "huffman-assignment": 940.539 * 25 / 33,
+            "huffman-setup": 940.539 * 8 / 33,
+            "symbol-cardinality": 750.124,
             "operator-bit": 121.325, "default-decoder-4": 93.320,
             "text-batch": 348.412, "arithmetic-refill": 160.756,
             "iaid-state": 226.419, "region-dispatch": 83.420,
@@ -695,51 +705,27 @@ class SemanticOrchestrationTests(unittest.TestCase):
         self.assertEqual(set(costs), {row[0] for row in CURRENT_CHECKS})
         rows = [{"id": name, "status": "passed", "seconds": seconds}
                 for name, seconds in costs.items()]
-        previous = {
-            **runner.CURRENT_65_SHARD_ALLOCATION,
-            "default-decoder-3": 3,
-            "default-limits-1": 9,
-            "default-decoder-4": 1,
-            "public-global-results": 12,
-        }
-        with patch.object(runner, "CURRENT_65_SHARD_ALLOCATION", previous):
-            with self.assertRaisesRegex(ValueError, "1050-second guard"):
-                runner.measured_shard_seconds(rows)
-            before = runner.configured_shards()
-        after = runner.configured_shards()
-        moved = {
-            "default-decoder-3": 10,
-            "default-limits-1": 14,
-            "default-decoder-4": 7,
-            "public-global-results": 11,
-        }
-        for index, (old, current) in enumerate(zip(before, after)):
-            self.assertEqual(
-                tuple(row for row in old if row[0] not in moved),
-                tuple(row for row in current if row[0] not in moved),
-            )
-            for name, destination in moved.items():
-                self.assertEqual(
-                    any(row[0] == name for row in current),
-                    index == destination,
-                )
+        shards = runner.configured_shards()
+        self.assertEqual(len(shards), runner.CURRENT_66_SHARDS)
+        assigned = [
+            row for role in (
+                runner.configured_whole_checks(),
+                runner.configured_collector_checks(),
+                *shards,
+            ) for row in role
+        ]
+        self.assertEqual(len(assigned), 66)
+        self.assertEqual(set(assigned), set(CURRENT_CHECKS))
+        self.assertEqual(sum(row[2] for row in assigned), 510)
         measured = runner.measured_shard_seconds(rows)
-        self.assertAlmostEqual(measured[3], 964.324)
-        self.assertAlmostEqual(measured[10], 913.673)
-        self.assertAlmostEqual(measured[12], 862.617)
-        self.assertAlmostEqual(measured[11], 974.467)
-        self.assertAlmostEqual(measured[9], 920.226)
-        self.assertAlmostEqual(measured[14], 958.835)
-        self.assertAlmostEqual(measured[1], 871.449)
-        self.assertAlmostEqual(measured[7], 985.168)
-        self.assertAlmostEqual(max(measured), 991.580)
+        self.assertLess(max(measured), 960.0)
         self.assertEqual(
             {row[0] for row in runner.configured_whole_checks()},
-            set(runner.CURRENT_65_WHOLE_GROUPS),
+            set(runner.CURRENT_66_WHOLE_GROUPS),
         )
         self.assertEqual(
             {row[0] for row in runner.configured_collector_checks()},
-            set(runner.CURRENT_65_COLLECTOR_GROUPS),
+            set(runner.CURRENT_66_COLLECTOR_GROUPS),
         )
         self.assertAlmostEqual(
             sum(costs[row[0]] for row in runner.configured_whole_checks()),
@@ -750,7 +736,7 @@ class SemanticOrchestrationTests(unittest.TestCase):
             819.215,
         )
 
-    @patch.object(runner, "CHECKS", CURRENT_CHECKS)
+    @patch.object(runner, "CHECKS", PRE_HUFFMAN_SPLIT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
     def test_field_selection_adds_one_complete_group_without_retiming_old_profiles(self):
         from check_arithmetic_codec_proofs import FIELD_CASES

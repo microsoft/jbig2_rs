@@ -146,8 +146,7 @@ PORTABLE_ROBUST_SHARD_ALLOCATION = {
     "error-wrappers-basic": 3,
     "huffman-field-selection": 12,
 }
-CURRENT_65_WHOLE_GROUPS = ("arithmetic-decision", "clone-results")
-CURRENT_65_COLLECTOR_GROUPS = ("arithmetic-codec", "reset")
+CURRENT_65_COLLECTOR_GROUPS = ("arithmetic-decision", "reset", "clone-results")
 CURRENT_65_SHARDS = 16
 CURRENT_65_SHARD_ALLOCATION = {
     "arithmetic-certainty": 6,
@@ -192,25 +191,92 @@ CURRENT_65_SHARD_ALLOCATION = {
     "error-wrappers-basic": 2,
     "error-wrappers-regions": 14,
     "error-wrappers-symbol": 11,
-    "default-limits-1": 14,
+    "default-limits-1": 9,
     "default-limits-2": 8,
     "default-limits-3": 5,
     "default-limits-4": 4,
     "default-limits-5": 11,
     "default-decoder-1": 7,
     "default-decoder-2": 13,
-    "default-decoder-3": 10,
-    "default-decoder-4": 7,
+    "default-decoder-3": 3,
+    "default-decoder-4": 1,
     "default-decoder-5": 2,
     "collector-sink": 11,
     "public-decode-results": 8,
-    "public-global-results": 11,
+    "public-global-results": 12,
     "reference-accounting": 13,
     "reference-catalog": 14,
     "reference-type-lookup": 15,
     "reference-type-classes": 9,
     "colour-rgb": 3,
     "owned-decode": 14,
+}
+CURRENT_66_WHOLE_GROUPS = ("arithmetic-decision", "clone-results")
+CURRENT_66_COLLECTOR_GROUPS = ("arithmetic-codec", "reset")
+CURRENT_66_SHARDS = 16
+CURRENT_66_SHARD_ALLOCATION = {
+    "arithmetic-certainty": 11,
+    "arithmetic-initialization": 13,
+    "arithmetic-integer": 9,
+    "arithmetic-normalization": 6,
+    "arithmetic-refill": 7,
+    "bitmap-chunk": 13,
+    "bitmap-compose": 2,
+    "bitmap-copy": 8,
+    "black-span": 12,
+    "collector-sink": 5,
+    "colour-rgb": 4,
+    "context-callers": 5,
+    "context-lifecycle": 8,
+    "default-decoder-1": 10,
+    "default-decoder-2": 1,
+    "default-decoder-3": 15,
+    "default-decoder-4": 11,
+    "default-decoder-5": 14,
+    "default-limits-1": 12,
+    "default-limits-2": 9,
+    "default-limits-3": 4,
+    "default-limits-4": 6,
+    "default-limits-5": 8,
+    "document-count": 4,
+    "document-layout": 11,
+    "error-conversion": 13,
+    "error-wrappers-basic": 14,
+    "error-wrappers-regions": 7,
+    "error-wrappers-symbol": 14,
+    "halftone-header": 12,
+    "huffman-assignment": 1,
+    "huffman-codec": 7,
+    "huffman-field-selection": 5,
+    "huffman-setup": 6,
+    "iaid-state": 4,
+    "integer-state": 13,
+    "mmr-horizontal": 10,
+    "mmr-prefix": 1,
+    "mmr-reference": 3,
+    "mmr-run": 0,
+    "mmr-span": 11,
+    "operator-bit": 5,
+    "owned-decode": 0,
+    "page-finish": 3,
+    "page-public": 12,
+    "page-state": 6,
+    "public-context": 9,
+    "public-decode-results": 10,
+    "public-global-results": 2,
+    "reader-error": 5,
+    "reference-accounting": 9,
+    "reference-catalog": 3,
+    "reference-type-classes": 15,
+    "reference-type-lookup": 8,
+    "region-dispatch": 3,
+    "retention": 7,
+    "segment-data": 15,
+    "segment-header": 15,
+    "session-framing": 10,
+    "symbol-cardinality": 0,
+    "text-batch": 14,
+    "value-bridge": 2,
 }
 RECEIPT_SCHEMA = 3
 CHECKS = (
@@ -250,7 +316,8 @@ CHECKS = (
     ("iaid-state", "check_iaid_state_proofs.py", 8, "strong_contract", "weaker_control"),
     ("arithmetic-initialization", "check_arithmetic_initialization_proofs.py", 6, "strong_contract", "weaker_control"),
     ("mmr-run", "check_mmr_run_sequence_proofs.py", 4, "strong_contract", "weaker_control"),
-    ("huffman-assignment", "check_huffman_assignment_proofs.py", 33, "strong_contract", "weaker_control"),
+    ("huffman-assignment", "check_huffman_assignment_proofs.py", 25, "strong_contract", "weaker_control"),
+    ("huffman-setup", "check_huffman_assignment_proofs.py", 8, "strong_contract", "weaker_control"),
     ("region-dispatch", "check_region_dispatch_proofs.py", 3, "strong_contract", "weaker_control"),
     ("operator-bit", "check_operator_bit_proofs.py", 4, "strong_contract", "weaker_control"),
     ("retention", "check_retention_proofs.py", 3, "strong_contract", "weaker_control"),
@@ -325,6 +392,13 @@ def configured_checks(only=None):
     return tuple(row for row in CHECKS if only is None or row[0] == only)
 
 
+def use_current_66_profile(checks):
+    return (
+        use_current_65_profile(checks)
+        and any(check[0] == "huffman-setup" for check in checks)
+    )
+
+
 def use_current_65_profile(checks):
     return (
         CI_SHARDS == 14
@@ -338,8 +412,15 @@ def use_current_65_profile(checks):
 
 def configured_shards():
     all_checks = configured_checks()
+    if use_current_66_profile(all_checks):
+        excluded = (*CURRENT_66_WHOLE_GROUPS, *CURRENT_66_COLLECTOR_GROUPS)
+        sharded = tuple(check for check in all_checks if check[0] not in excluded)
+        shards = [[] for _ in range(CURRENT_66_SHARDS)]
+        for check in sharded:
+            shards[CURRENT_66_SHARD_ALLOCATION[check[0]]].append(check)
+        return tuple(tuple(shard) for shard in shards)
     if use_current_65_profile(all_checks):
-        excluded = (*CURRENT_65_WHOLE_GROUPS, *CURRENT_65_COLLECTOR_GROUPS)
+        excluded = (*WHOLE_GROUPS, *CURRENT_65_COLLECTOR_GROUPS)
         sharded = tuple(check for check in all_checks if check[0] not in excluded)
         shards = [[] for _ in range(CURRENT_65_SHARDS)]
         for check in sharded:
@@ -386,8 +467,8 @@ def configured_shards():
 def configured_whole_checks():
     all_checks = configured_checks()
     groups = (
-        CURRENT_65_WHOLE_GROUPS
-        if use_current_65_profile(all_checks)
+        CURRENT_66_WHOLE_GROUPS
+        if use_current_66_profile(all_checks)
         else WHOLE_GROUPS
     )
     return tuple(check for check in all_checks if check[0] in groups)
@@ -395,11 +476,12 @@ def configured_whole_checks():
 
 def configured_collector_checks():
     all_checks = configured_checks()
-    groups = (
-        CURRENT_65_COLLECTOR_GROUPS
-        if use_current_65_profile(all_checks)
-        else COLLECTOR_GROUPS
-    )
+    if use_current_66_profile(all_checks):
+        groups = CURRENT_66_COLLECTOR_GROUPS
+    elif use_current_65_profile(all_checks):
+        groups = CURRENT_65_COLLECTOR_GROUPS
+    else:
+        groups = COLLECTOR_GROUPS
     return tuple(check for check in all_checks if check[0] in groups)
 
 
@@ -708,6 +790,7 @@ def run_checks(
                 "check_error_wrapper_proofs.py",
                 "check_default_proofs.py",
                 "check_arithmetic_codec_proofs.py",
+                "check_huffman_assignment_proofs.py",
                 "check_public_context_proofs.py",
                 "check_public_result_proofs.py",
                 "check_reference_catalog_proofs.py",
