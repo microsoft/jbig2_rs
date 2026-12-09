@@ -219,7 +219,7 @@ pub(super) fn huffman_table_index(
 ))]
 pub(super) fn get_huffman_table(tables: &HuffmanTables, number: u32) -> Option<&HuffmanTable> {
     let index = huffman_table_index(tables, number)?;
-    Some(&tables[index].1)
+    Some(&*tables[index].1)
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(out =>
