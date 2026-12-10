@@ -16,6 +16,13 @@
       },
       "48417513687": {
         "shard_0_huffman_assignment_seconds": 1068.45
+      },
+      "48428025987": {
+        "attempt": 2,
+        "shard_1_seconds": 1088.0,
+        "shard_7_seconds": 1072.7,
+        "measured_huffman_assignment_seconds": 869.1,
+        "measured_huffman_setup_seconds": 190.6
       }
     },
     "partitioned_huffman_assignment": {

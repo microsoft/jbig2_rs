@@ -304,7 +304,9 @@ into `huffman-assignment` (25 `huffman` cases) and `huffman-setup` (8
 `symbol_text` cases), rebalancing the 66 groups across the 16 shards, and
 swapping `arithmetic-codec` into the collector role (with `reset`) while
 running `arithmetic-decision` and `clone-results` in the whole role projects
-every role below 955 seconds (954.16s / 939.00s across the two complete runs).
+every role below 965 seconds (963.0s / 941.9s / 959.4s across the three
+complete runs, using the measured 869.1s / 190.6s split from run
+[`48428025987`, attempt 2](https://github.com/microsoft/jbig2_rs/actions/runs/48428025987)).
 Projections do not replace fresh complete CI on the corrected source.
 
 On the 0.2 line, the existing forty entropy-adapter contrasts are partitioned

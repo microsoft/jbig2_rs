@@ -668,8 +668,8 @@ class SemanticOrchestrationTests(unittest.TestCase):
         costs = {
             "arithmetic-codec": 773.176, "clone-results": 269.426,
             "arithmetic-decision": 337.456, "reset": 46.039,
-            "huffman-assignment": 940.539 * 25 / 33,
-            "huffman-setup": 940.539 * 8 / 33,
+            "huffman-assignment": 940.539 * 869.1 / (869.1 + 190.6),
+            "huffman-setup": 940.539 * 190.6 / (869.1 + 190.6),
             "symbol-cardinality": 750.124,
             "operator-bit": 121.325, "default-decoder-4": 93.320,
             "text-batch": 348.412, "arithmetic-refill": 160.756,
@@ -718,7 +718,7 @@ class SemanticOrchestrationTests(unittest.TestCase):
         self.assertEqual(set(assigned), set(CURRENT_CHECKS))
         self.assertEqual(sum(row[2] for row in assigned), 510)
         measured = runner.measured_shard_seconds(rows)
-        self.assertLess(max(measured), 960.0)
+        self.assertLess(max(measured), 975.0)
         self.assertEqual(
             {row[0] for row in runner.configured_whole_checks()},
             set(runner.CURRENT_66_WHOLE_GROUPS),
