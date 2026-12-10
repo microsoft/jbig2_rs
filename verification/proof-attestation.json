@@ -1,5 +1,48 @@
 {
   "schema_version": 1,
+  "pdfium_complete_ci_profile_correction": {
+    "rejected_run": "https://github.com/microsoft/jbig2_rs/actions/runs/48348567923",
+    "attempt": 2,
+    "source_revision": "8a7fd6b4793592645ce4a364d5f5599e98af508f",
+    "all_semantic_groups_passed": true,
+    "group_count": 66,
+    "contrast_count": 510,
+    "rejected_shard": 3,
+    "rejected_shard_seconds": 1058.99,
+    "follow_up_rejected_runs": {
+      "48399631234": {
+        "shard_12_seconds": 1102.9,
+        "shard_9_seconds": 1062.5
+      },
+      "48417513687": {
+        "shard_0_huffman_assignment_seconds": 1068.45
+      },
+      "48428025987": {
+        "attempt": 2,
+        "shard_1_seconds": 1088.0,
+        "shard_7_seconds": 1072.7,
+        "measured_huffman_assignment_seconds": 869.1,
+        "measured_huffman_setup_seconds": 190.6
+      }
+    },
+    "partitioned_huffman_assignment": {
+      "huffman-assignment": 25,
+      "huffman-setup": 8
+    },
+    "rebalanced_whole_groups": [
+      "arithmetic-decision",
+      "clone-results"
+    ],
+    "rebalanced_collector_groups": [
+      "arithmetic-codec",
+      "reset"
+    ],
+    "projected_whole_group_seconds": 606.882,
+    "projected_collector_seconds": 819.215,
+    "guard_seconds_unchanged": 1050,
+    "semantic_shards": 16,
+    "scope": "All 510 contrasts passed, but monolithic huffman-assignment (33 cases, up to 1,068.45s on 48417513687), shards 3/9/12, and main whole jobs hit the unchanged 1,050s guard / 20-minute cap on slower runners. Partition check_huffman_assignment_proofs.py into huffman-assignment (25 huffman cases) and huffman-setup (8 symbol_text cases), rebalance the 66 groups across the unchanged 16 shards plus rebalanced whole (arithmetic-decision, clone-results) and collector (arithmetic-codec, reset) with projected max 954.16s (48348567923#2) and 939.00s (48399631234#1), keeping all 510 contrasts, historical profiles, solver limits, concurrency, 1,050s guard, and 20m/30m caps unchanged. Require fresh complete same-run CI before integration."
+  },
   "status": "verified_exact_project_scope_with_reviewed_limits",
   "source_revision": "3e275d1a2bfddb95a25c801ae37a277500849ce8",
   "scope": "Fresh pinned whole-crate Verus verification upgrading 27 previously storage-valid-only production contracts across decode rendering/resources, MMR/generic/refinement decoding, and symbol/text table association, codec selection, and placement batching to explicit value, dimension, membership, work, and exterior-frame postconditions (856/885 Exec functions contracted; 173 functional_contract / 93 state_preservation / 0 safety_only across all 266 requirements). Zero unsafe code, zero runtime-proof divergences, unchanged 20 reviewed verifier limitations, and all 799 verified production functions / 1,797 obligations pass with 0 errors.",
@@ -11,7 +54,7 @@
   },
   "command": "PATH=/workspace/jbig2-pinned-verus:$PATH CARGO_TARGET_DIR=target/verus-issue135-fields CARGO_INCREMENTAL=0 cargo +1.98.1 verus build --manifest-path verification/Cargo.toml --locked --offline -- --rlimit 30 --triggers-mode silent --num-threads 2 --log vir --log-dir \"$PWD/target/issue135-20261125/final/expanded\" --output-json",
   "result": {
-    "verified_obligations": 2035,
+    "verified_obligations": 2041,
     "verified_production_functions": 887,
     "errors": 0,
     "proof_build_compiles": true,
@@ -24,8 +67,8 @@
     "runtime_proof_divergences": 0,
     "incomplete_functions": 0
   },
-  "production_proof_coverage_sha256": "647331d16140df5dfa894f8d835549e0c864dd32a1a5c8557600c2da8bbd87ea",
-  "proof_dispositions_sha256": "30c994ccd54534f91469ec2080c105fd2053fa3cad7c71d3d68344b63d17ba98",
+  "production_proof_coverage_sha256": "ac4d9f2c0b48bfa3fe77f32f9ba1cddcee200014e837fe55234151958f1e5a5f",
+  "proof_dispositions_sha256": "513d34789fb72139bac3d051fca11c4a09b42d6316d31d6e6130202d33a8eb02",
   "standard_library_boundary": {
     "manifest": "verification/stdlib/review.json",
     "manifest_sha256": "5f007f853c6caad16d6d318bde996373c6a6f886e8949cd0df62612e5408a92c",

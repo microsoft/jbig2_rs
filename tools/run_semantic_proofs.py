@@ -211,6 +211,73 @@ CURRENT_65_SHARD_ALLOCATION = {
     "colour-rgb": 3,
     "owned-decode": 14,
 }
+CURRENT_66_WHOLE_GROUPS = ("arithmetic-decision", "clone-results")
+CURRENT_66_COLLECTOR_GROUPS = ("arithmetic-codec", "reset")
+CURRENT_66_SHARDS = 16
+CURRENT_66_SHARD_ALLOCATION = {
+    "arithmetic-certainty": 13,
+    "arithmetic-initialization": 10,
+    "arithmetic-integer": 9,
+    "arithmetic-normalization": 2,
+    "arithmetic-refill": 7,
+    "bitmap-chunk": 4,
+    "bitmap-compose": 5,
+    "bitmap-copy": 7,
+    "black-span": 2,
+    "collector-sink": 5,
+    "colour-rgb": 9,
+    "context-callers": 3,
+    "context-lifecycle": 8,
+    "default-decoder-1": 9,
+    "default-decoder-2": 15,
+    "default-decoder-3": 3,
+    "default-decoder-4": 0,
+    "default-decoder-5": 1,
+    "default-limits-1": 14,
+    "default-limits-2": 6,
+    "default-limits-3": 8,
+    "default-limits-4": 1,
+    "default-limits-5": 7,
+    "document-count": 6,
+    "document-layout": 11,
+    "error-conversion": 13,
+    "error-wrappers-basic": 14,
+    "error-wrappers-regions": 11,
+    "error-wrappers-symbol": 11,
+    "halftone-header": 12,
+    "huffman-assignment": 0,
+    "huffman-codec": 3,
+    "huffman-field-selection": 5,
+    "huffman-setup": 6,
+    "iaid-state": 4,
+    "integer-state": 13,
+    "mmr-horizontal": 14,
+    "mmr-prefix": 10,
+    "mmr-reference": 4,
+    "mmr-run": 4,
+    "mmr-span": 8,
+    "operator-bit": 12,
+    "owned-decode": 9,
+    "page-finish": 6,
+    "page-public": 12,
+    "page-state": 7,
+    "public-context": 9,
+    "public-decode-results": 10,
+    "public-global-results": 5,
+    "reader-error": 5,
+    "reference-accounting": 8,
+    "reference-catalog": 12,
+    "reference-type-classes": 3,
+    "reference-type-lookup": 15,
+    "region-dispatch": 13,
+    "retention": 11,
+    "segment-data": 15,
+    "segment-header": 15,
+    "session-framing": 10,
+    "symbol-cardinality": 1,
+    "text-batch": 14,
+    "value-bridge": 2,
+}
 RECEIPT_SCHEMA = 3
 CHECKS = (
     ("arithmetic-certainty", "check_arithmetic_certainty_proofs.py", 4, "strong_contract", "weaker_control"),
@@ -249,7 +316,8 @@ CHECKS = (
     ("iaid-state", "check_iaid_state_proofs.py", 8, "strong_contract", "weaker_control"),
     ("arithmetic-initialization", "check_arithmetic_initialization_proofs.py", 6, "strong_contract", "weaker_control"),
     ("mmr-run", "check_mmr_run_sequence_proofs.py", 4, "strong_contract", "weaker_control"),
-    ("huffman-assignment", "check_huffman_assignment_proofs.py", 33, "strong_contract", "weaker_control"),
+    ("huffman-assignment", "check_huffman_assignment_proofs.py", 25, "strong_contract", "weaker_control"),
+    ("huffman-setup", "check_huffman_assignment_proofs.py", 8, "strong_contract", "weaker_control"),
     ("region-dispatch", "check_region_dispatch_proofs.py", 3, "strong_contract", "weaker_control"),
     ("operator-bit", "check_operator_bit_proofs.py", 4, "strong_contract", "weaker_control"),
     ("retention", "check_retention_proofs.py", 3, "strong_contract", "weaker_control"),
@@ -324,9 +392,17 @@ def configured_checks(only=None):
     return tuple(row for row in CHECKS if only is None or row[0] == only)
 
 
+def use_current_66_profile(checks):
+    return (
+        use_current_65_profile(checks)
+        and any(check[0] == "huffman-setup" for check in checks)
+    )
+
+
 def use_current_65_profile(checks):
     return (
         CI_SHARDS == 14
+        and WHOLE_GROUPS == ("arithmetic-codec",)
         and COLLECTOR_GROUPS == ("arithmetic-decision", "reset", "clone-results", "context-callers")
         and any(check[0] == "colour-rgb" for check in checks)
         and any(check[0] == "huffman-field-selection" for check in checks)
@@ -336,6 +412,13 @@ def use_current_65_profile(checks):
 
 def configured_shards():
     all_checks = configured_checks()
+    if use_current_66_profile(all_checks):
+        excluded = (*CURRENT_66_WHOLE_GROUPS, *CURRENT_66_COLLECTOR_GROUPS)
+        sharded = tuple(check for check in all_checks if check[0] not in excluded)
+        shards = [[] for _ in range(CURRENT_66_SHARDS)]
+        for check in sharded:
+            shards[CURRENT_66_SHARD_ALLOCATION[check[0]]].append(check)
+        return tuple(tuple(shard) for shard in shards)
     if use_current_65_profile(all_checks):
         excluded = (*WHOLE_GROUPS, *CURRENT_65_COLLECTOR_GROUPS)
         sharded = tuple(check for check in all_checks if check[0] not in excluded)
@@ -382,16 +465,23 @@ def configured_shards():
 
 
 def configured_whole_checks():
-    return tuple(check for check in configured_checks() if check[0] in WHOLE_GROUPS)
+    all_checks = configured_checks()
+    groups = (
+        CURRENT_66_WHOLE_GROUPS
+        if use_current_66_profile(all_checks)
+        else WHOLE_GROUPS
+    )
+    return tuple(check for check in all_checks if check[0] in groups)
 
 
 def configured_collector_checks():
     all_checks = configured_checks()
-    groups = (
-        CURRENT_65_COLLECTOR_GROUPS
-        if use_current_65_profile(all_checks)
-        else COLLECTOR_GROUPS
-    )
+    if use_current_66_profile(all_checks):
+        groups = CURRENT_66_COLLECTOR_GROUPS
+    elif use_current_65_profile(all_checks):
+        groups = CURRENT_65_COLLECTOR_GROUPS
+    else:
+        groups = COLLECTOR_GROUPS
     return tuple(check for check in all_checks if check[0] in groups)
 
 
@@ -700,6 +790,7 @@ def run_checks(
                 "check_error_wrapper_proofs.py",
                 "check_default_proofs.py",
                 "check_arithmetic_codec_proofs.py",
+                "check_huffman_assignment_proofs.py",
                 "check_public_context_proofs.py",
                 "check_public_result_proofs.py",
                 "check_reference_catalog_proofs.py",
@@ -1030,7 +1121,9 @@ def aggregate(root, inputs, output, whole_result, semantic_result):
         "matrix_shards": len(shards),
         "measured_shard_seconds": shard_seconds,
         "measured_whole_group_seconds": sum(
-            row["seconds"] for row in rows if row["id"] in WHOLE_GROUPS
+            row["seconds"]
+            for row in rows
+            if row["id"] in {check[0] for check in configured_whole_checks()}
         ),
         "measured_collector_group_seconds": sum(
             row["seconds"]

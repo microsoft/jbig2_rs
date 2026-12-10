@@ -291,6 +291,24 @@ Measured role workloads must not exceed 1,050 seconds; whole/collector jobs
 have 20-minute caps and semantic jobs 30-minute caps. Partial, canceled,
 misrouted, duplicate or stale receipts fail collection.
 
+The current 66-group profile preserves the sixteen semantic shards, all 510
+contrasts, historical profiles, concurrency, job caps and the 1,050-second
+guard. Monolithic `huffman-assignment` (33 cases, 1,068.45 seconds
+on run [`48417513687`](https://github.com/microsoft/jbig2_rs/actions/runs/48417513687)),
+heavy shards on runs
+[`48348567923`, attempt 2](https://github.com/microsoft/jbig2_rs/actions/runs/48348567923)
+and [`48399631234`](https://github.com/microsoft/jbig2_rs/actions/runs/48399631234),
+and earlier `whole` jobs on `main` hit the unchanged 1,050-second guard or
+20-minute job cap on slower runners. Partitioning `check_huffman_assignment_proofs.py`
+into `huffman-assignment` (25 `huffman` cases) and `huffman-setup` (8
+`symbol_text` cases), rebalancing the 66 groups across the 16 shards, and
+swapping `arithmetic-codec` into the collector role (with `reset`) while
+running `arithmetic-decision` and `clone-results` in the whole role projects
+every role below 965 seconds (963.0s / 941.9s / 959.4s across the three
+complete runs, using the measured 869.1s / 190.6s split from run
+[`48428025987`, attempt 2](https://github.com/microsoft/jbig2_rs/actions/runs/48428025987)).
+Projections do not replace fresh complete CI on the corrected source.
+
 On the 0.2 line, the existing forty entropy-adapter contrasts are partitioned
 into twenty-seven arithmetic/diagnostic cases in the whole role and thirteen
 Huffman-adapter cases on existing shard 3. Every mutation, selected positive,

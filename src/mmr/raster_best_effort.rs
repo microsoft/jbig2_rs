@@ -24,6 +24,8 @@ use super::{
     },
 ))]
 #[allow(clippy::too_many_lines)]
+#[cold]
+#[inline(never)]
 pub(super) fn decode_bitmap_best_effort<'a>(
     data: &'a [u8],
     width: u32,

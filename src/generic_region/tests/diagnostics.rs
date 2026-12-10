@@ -354,3 +354,66 @@ fn diagnostic_variants_preserve_fields_sources_and_formatter_failures() {
         Some(DecodeError::Io(_)),
     ));
 }
+
+#[test]
+fn mmr_policy_lazy_retry_covers_valid_truncated_and_error_paths() {
+    let limits = Limits::default();
+    let mut scratch = MmrScratch::default();
+    let mut generic_scratch = Vec::new();
+    let header = |height: u32, coded: &[u8]| {
+        let mut out = Vec::with_capacity(18 + coded.len());
+        out.extend_from_slice(&8_u32.to_be_bytes());
+        out.extend_from_slice(&height.to_be_bytes());
+        out.extend_from_slice(&0_u32.to_be_bytes());
+        out.extend_from_slice(&0_u32.to_be_bytes());
+        out.push(0); // OR
+        out.push(1); // MMR
+        out.extend_from_slice(coded);
+        out
+    };
+    let valid = header(1, &[0x80]);
+    let (decoded, truncated) = decode_generic_region_segment_reused_with_policy(
+        &valid,
+        false,
+        &limits,
+        &mut scratch,
+        &mut generic_scratch,
+        true,
+    )
+    .unwrap();
+    assert!(!truncated);
+    assert_eq!(decoded.bitmap.bytes(), &[0]);
+
+    let truncated_payload = header(9, &[0xff]);
+    assert!(decode_generic_region_segment_reused_with_policy(
+        &truncated_payload,
+        false,
+        &limits,
+        &mut scratch,
+        &mut generic_scratch,
+        false,
+    )
+    .is_err());
+    let (retried, truncated) = decode_generic_region_segment_reused_with_policy(
+        &truncated_payload,
+        false,
+        &limits,
+        &mut scratch,
+        &mut generic_scratch,
+        true,
+    )
+    .unwrap();
+    assert!(truncated);
+    assert_eq!(retried.bitmap.bytes(), &[0; 9]);
+
+    let invalid_mode = header(1, &[0x00]);
+    assert!(decode_generic_region_segment_reused_with_policy(
+        &invalid_mode,
+        false,
+        &limits,
+        &mut scratch,
+        &mut generic_scratch,
+        true,
+    )
+    .is_err());
+}

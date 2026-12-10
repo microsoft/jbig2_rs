@@ -303,7 +303,11 @@ class ProofModeInventoryTests(unittest.TestCase):
             "session-framing": 291.233, "default-limits-4": 93.455,
             "page-finish": 181.860, "default-limits-5": 92.766,
         }
-        historical_checks = tuple(row for row in runner.CHECKS if row[0] in costs)
+        historical_checks = tuple(
+            (name, script, 33 if name == "huffman-assignment" else count, strong, weaker)
+            for name, script, count, strong, weaker in runner.CHECKS
+            if name in costs
+        )
         self.assertEqual(len(historical_checks), 61)
         self.assertEqual(sum(row[2] for row in historical_checks), 494)
         self.assertEqual(set(costs), {row[0] for row in historical_checks})

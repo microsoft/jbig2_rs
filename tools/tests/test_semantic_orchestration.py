@@ -33,9 +33,14 @@ collector-sink public-decode-results public-global-results reference-accounting
 reference-catalog reference-type-lookup reference-type-classes
 """.split())
 CURRENT_CHECKS = runner.CHECKS
-PORTABLE_CHECKS = tuple(row for row in CURRENT_CHECKS if row[0] != "huffman-field-selection")
+PRE_HUFFMAN_SPLIT_CHECKS = tuple(
+    (name, script, 33 if name == "huffman-assignment" else count, strong, weaker)
+    for name, script, count, strong, weaker in CURRENT_CHECKS
+    if name != "huffman-setup"
+)
+PORTABLE_CHECKS = tuple(row for row in PRE_HUFFMAN_SPLIT_CHECKS if row[0] != "huffman-field-selection")
 PRE_OWNED_CHECKS = tuple(row for row in PORTABLE_CHECKS if row[0] != "owned-decode")
-LIVE_CHECKS = tuple(row for row in CURRENT_CHECKS if row[0] in ORIGINAL_CHECK_IDS)
+LIVE_CHECKS = tuple(row for row in PRE_HUFFMAN_SPLIT_CHECKS if row[0] in ORIGINAL_CHECK_IDS)
 RGB_CHECKS = tuple(row for row in PRE_OWNED_CHECKS if row[0] != "arithmetic-certainty")
 PRE_REFERENCE_TYPE_CHECKS = tuple(
     row for row in LIVE_CHECKS if row[0] not in {"reference-type-lookup", "reference-type-classes"}
@@ -640,6 +645,7 @@ class SemanticOrchestrationTests(unittest.TestCase):
 
     def test_live_huffman_id_counts_match_the_executed_case_sets(self):
         from check_arithmetic_codec_proofs import CASE_GROUPS as codec_cases
+        from check_huffman_assignment_proofs import CASE_GROUPS as assignment_cases
         from check_value_bridge_proofs import CASES as value_cases
         from check_symbol_cardinality_proofs import CASES as cardinality_cases
 
@@ -648,12 +654,89 @@ class SemanticOrchestrationTests(unittest.TestCase):
         counts = {row[0]: row[2] for row in checks}
         for identity, cases in codec_cases.items():
             self.assertEqual(counts[identity], len(cases))
+        for identity, cases in assignment_cases.items():
+            self.assertEqual(counts[identity], len(cases))
         self.assertEqual(counts["value-bridge"], len(value_cases))
         self.assertEqual(counts["symbol-cardinality"], len(cardinality_cases))
         self.assertEqual(sum(row[2] for row in checks), 510)
-        self.assertEqual(len(checks), 65)
+        self.assertEqual(len(checks), 66)
 
     @patch.object(runner, "CHECKS", CURRENT_CHECKS)
+    @patch.multiple(runner, **LIVE_TOPOLOGY)
+    def test_pdfium_profile_moves_one_complete_group_below_the_unchanged_guard(self):
+        # Complete rejected run 48348567923, attempt 2; projections are not acceptance.
+        costs = {
+            "arithmetic-codec": 773.176, "clone-results": 269.426,
+            "arithmetic-decision": 337.456, "reset": 46.039,
+            "huffman-assignment": 940.539 * 869.1 / (869.1 + 190.6),
+            "huffman-setup": 940.539 * 190.6 / (869.1 + 190.6),
+            "symbol-cardinality": 750.124,
+            "operator-bit": 121.325, "default-decoder-4": 93.320,
+            "text-batch": 348.412, "arithmetic-refill": 160.756,
+            "iaid-state": 226.419, "region-dispatch": 83.420,
+            "segment-data": 340.178, "arithmetic-normalization": 164.788,
+            "error-wrappers-symbol": 206.919, "default-limits-5": 82.140,
+            "collector-sink": 56.245, "public-context": 371.961,
+            "arithmetic-initialization": 183.082, "error-conversion": 307.574,
+            "public-global-results": 124.197, "page-public": 339.354,
+            "segment-header": 311.091, "default-decoder-2": 94.529,
+            "reference-accounting": 187.729, "halftone-header": 307.586,
+            "retention": 85.720, "error-wrappers-regions": 241.742,
+            "reference-catalog": 171.726, "owned-decode": 59.782,
+            "reader-error": 339.487, "arithmetic-integer": 276.602,
+            "mmr-run": 128.036, "reference-type-lookup": 184.907,
+            "value-bridge": 606.403, "error-wrappers-basic": 289.198,
+            "default-decoder-5": 92.451, "page-state": 470.536,
+            "bitmap-compose": 214.509, "bitmap-chunk": 123.612,
+            "default-decoder-3": 94.666, "colour-rgb": 155.667,
+            "document-count": 480.829, "page-finish": 214.549,
+            "mmr-horizontal": 205.592, "default-limits-4": 90.610,
+            "huffman-field-selection": 224.818, "document-layout": 388.773,
+            "bitmap-copy": 247.271, "default-limits-3": 91.246,
+            "arithmetic-certainty": 207.398, "session-framing": 391.804,
+            "integer-state": 320.617, "huffman-codec": 461.646,
+            "context-callers": 210.550, "mmr-prefix": 127.565,
+            "default-decoder-1": 92.087, "context-lifecycle": 436.540,
+            "black-span": 191.827, "default-limits-2": 95.612,
+            "public-decode-results": 253.826, "mmr-reference": 481.498,
+            "mmr-span": 246.356, "default-limits-1": 92.279,
+            "reference-type-classes": 192.372,
+        }
+        self.assertEqual(set(costs), {row[0] for row in CURRENT_CHECKS})
+        rows = [{"id": name, "status": "passed", "seconds": seconds}
+                for name, seconds in costs.items()]
+        shards = runner.configured_shards()
+        self.assertEqual(len(shards), runner.CURRENT_66_SHARDS)
+        assigned = [
+            row for role in (
+                runner.configured_whole_checks(),
+                runner.configured_collector_checks(),
+                *shards,
+            ) for row in role
+        ]
+        self.assertEqual(len(assigned), 66)
+        self.assertEqual(set(assigned), set(CURRENT_CHECKS))
+        self.assertEqual(sum(row[2] for row in assigned), 510)
+        measured = runner.measured_shard_seconds(rows)
+        self.assertLess(max(measured), 975.0)
+        self.assertEqual(
+            {row[0] for row in runner.configured_whole_checks()},
+            set(runner.CURRENT_66_WHOLE_GROUPS),
+        )
+        self.assertEqual(
+            {row[0] for row in runner.configured_collector_checks()},
+            set(runner.CURRENT_66_COLLECTOR_GROUPS),
+        )
+        self.assertAlmostEqual(
+            sum(costs[row[0]] for row in runner.configured_whole_checks()),
+            606.882,
+        )
+        self.assertAlmostEqual(
+            sum(costs[row[0]] for row in runner.configured_collector_checks()),
+            819.215,
+        )
+
+    @patch.object(runner, "CHECKS", PRE_HUFFMAN_SPLIT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
     def test_field_selection_adds_one_complete_group_without_retiming_old_profiles(self):
         from check_arithmetic_codec_proofs import FIELD_CASES
