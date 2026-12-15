@@ -148,3 +148,78 @@ jobs:
           name: release-publication-${{ github.run_id }}-${{ github.run_attempt }}
           path: target/release-publication/*.json
           if-no-files-found: error
+
+  attest:
+    needs: [validate, publish]
+    if: always() && github.event_name == 'release' && needs.validate.result == 'success' && (needs.publish.result == 'success' || (needs.publish.result == 'skipped' && needs.validate.outputs.publish_needed == 'false'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: release-attest-jbig2-decoder-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG_NAME: ${{ github.event.release.tag_name }}
+      COMMIT: ${{ needs.validate.outputs.commit }}
+      VERSION: ${{ needs.validate.outputs.version }}
+      ARCHIVE_SHA256: ${{ needs.validate.outputs.archive_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ startsWith(github.event.release.tag_name || inputs.tag, 'v0.3.') && 'release/0.3' || startsWith(github.event.release.tag_name || inputs.tag, 'v0.2.') && 'release/0.2' || 'release/0.1' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preserve trusted validation and SBOM helpers
+        run: |
+          cp tools/check_release.py "$RUNNER_TEMP/check-release.py"
+          cp tools/generate_sbom.py "$RUNNER_TEMP/generate-sbom.py"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.88.0
+      - name: Rebuild verified release archive
+        run: cargo +1.88.0 package --locked
+      - name: Verify published crates.io archive before attestation
+        run: >-
+          python -B "$RUNNER_TEMP/check-release.py" --tag "$TAG_NAME" --commit "$COMMIT"
+          --archive "target/package/jbig2-decoder-${VERSION}.crate" --expected-sha256 "$ARCHIVE_SHA256"
+          --verify-published --output target/release-attestation/registry.json
+      - name: Generate CycloneDX SBOM
+        run: >-
+          python -B "$RUNNER_TEMP/generate-sbom.py" --manifest Cargo.toml
+          --archive "target/package/jbig2-decoder-${VERSION}.crate"
+          --tag "$TAG_NAME" --commit "$COMMIT" --expected-sha256 "$ARCHIVE_SHA256"
+          --output "target/release-attestation/jbig2-decoder-${VERSION}.cdx.json"
+      - name: Generate SLSA build provenance
+        id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            target/package/jbig2-decoder-${{ needs.validate.outputs.version }}.crate
+            target/release-attestation/jbig2-decoder-${{ needs.validate.outputs.version }}.cdx.json
+      - name: Upload verified archive, SBOM and provenance bundle to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE_PATH" "target/release-attestation/jbig2-decoder-${VERSION}.crate.sigstore.json"
+          gh release upload "$TAG_NAME" \
+            "target/package/jbig2-decoder-${VERSION}.crate" \
+            "target/release-attestation/jbig2-decoder-${VERSION}.cdx.json" \
+            "target/release-attestation/jbig2-decoder-${VERSION}.crate.sigstore.json" \
+            --clobber
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-attestation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/release-attestation/*.json
+          if-no-files-found: error

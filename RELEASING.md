@@ -189,9 +189,26 @@ internal-hook rejection. Metadata-only reports are retained as Actions artifacts
 An upload or verification failure remains a failed workflow; inspect the registry
 before retrying. Restricted conformance assets are not acquired by this workflow.
 
+On published GitHub Releases, an isolated post-publish `attest` job runs after
+crates.io publication succeeds (or is skipped with a matching unyanked registry
+checksum). It rebuilds and re-verifies the published `.crate` archive against
+crates.io, generates a deterministic CycloneDX 1.5 SBOM (`jbig2-decoder-<ver>.cdx.json`),
+creates a Sigstore SLSA build provenance attestation via
+`actions/attest-build-provenance`, and uploads the `.crate`, `.cdx.json`, and
+`.crate.sigstore.json` bundle to the GitHub Release. Manual `workflow_dispatch`
+runs never execute `attest`, and the `publish` job itself retains no
+`contents: write` permission.
+
 ## Verify the published result
 
 - Check the registry version and archive checksum.
+- Verify the GitHub Release provenance bundle and SBOM against the exact `.crate`:
+
+```sh
+gh attestation verify jbig2-decoder-<version>.crate \
+  --bundle jbig2-decoder-<version>.crate.sigstore.json \
+  --repo microsoft/jbig2_rs
+```
 - Download and audit the registry archive; compare runtime, documentation,
   license and manifest contents with the released source.
 - Check `.cargo_vcs_info.json` against the exact source revision.

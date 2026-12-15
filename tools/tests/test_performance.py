@@ -309,7 +309,7 @@ class PerformanceReportTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
         self.assertIn("GITHUB_STEP_SUMMARY", workflow)
         self.assertIn("tools/check_performance_controls.py", workflow)
-        self.assertIn("python -m pip install -r tools/requirements.txt", workflow)
+        self.assertIn("python -m pip install --require-hashes -r tools/requirements.txt", workflow)
         self.assertGreaterEqual(workflow.count("--measure-rss"), 2)
         self.assertIn("cargo test --locked --example performance_ci", workflow)
         self.assertNotIn("            target/performance-controls/\n", workflow)

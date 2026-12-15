@@ -76,15 +76,18 @@ class WorkflowPolicyTests(unittest.TestCase):
 
     def test_release_permissions_and_commands_are_narrowly_scoped(self):
         actual = load_workflow((TOOLS.parent / ".github/workflows/release.yml").read_text())
-        self.assertEqual(len(check_workflow(actual, "release.yml")), 11)
+        self.assertEqual(len(check_workflow(actual, "release.yml")), 17)
         for mutation in ("trigger", "dispatch", "default", "trust", "oidc_validation", "contents_write",
                          "publish_condition", "environment", "cancel", "source_ref", "target_ref",
                          "credentials", "source_command", "dry_run_command", "recheck", "auth_condition",
                          "auth_pin", "auth_url", "auth_order", "publish_command", "static_secret",
                          "post_verify", "artifact", "extra_step", "global_env", "extra_job",
-                         "wait_flag", "wait_timeout"):
+                         "wait_flag", "wait_timeout",
+                         "attest_condition", "attest_needs", "attest_pin", "attest_verify", "attest_upload"):
             document = copy.deepcopy(actual)
-            validate, publish = document["jobs"]["validate"], document["jobs"]["publish"]
+            validate, publish, attest = (
+                document["jobs"]["validate"], document["jobs"]["publish"], document["jobs"]["attest"],
+            )
             if mutation == "trigger":
                 document["on"]["pull_request"] = ""
             elif mutation == "dispatch":
@@ -141,6 +144,16 @@ class WorkflowPolicyTests(unittest.TestCase):
                 validate["steps"][2]["run"] = validate["steps"][2]["run"].replace(" --wait-for-checks", "")
             elif mutation == "wait_timeout":
                 validate["timeout-minutes"] = "121"
+            elif mutation == "attest_condition":
+                attest["if"] = "always()"
+            elif mutation == "attest_needs":
+                attest["needs"] = ["validate"]
+            elif mutation == "attest_pin":
+                attest["steps"][8]["uses"] = "actions/attest-build-provenance@" + "a" * 40
+            elif mutation == "attest_verify":
+                attest["steps"][6]["run"] = "true"
+            elif mutation == "attest_upload":
+                attest["steps"][9]["run"] = "gh release upload $TAG_NAME target/package/*.crate"
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 check_workflow(document, "release.yml")
         with self.assertRaises(ValueError):
@@ -335,6 +348,7 @@ class WorkflowPolicyTests(unittest.TestCase):
             ("performance.yml", "performance"): toolchains["cargo_rust_toolchain"],
             ("release.yml", "validate"): "1.88.0",
             ("release.yml", "publish"): "1.88.0",
+            ("release.yml", "attest"): "1.88.0",
             ("verus.yml", "whole"): toolchains["verus"]["rust_toolchain"],
             ("verus.yml", "semantic"): toolchains["verus"]["rust_toolchain"],
             ("verus.yml", "verify"): toolchains["verus"]["rust_toolchain"],
@@ -640,6 +654,39 @@ class WorkflowPolicyTests(unittest.TestCase):
         step["run"] += "\ncargo verus verify --manifest-path verification/Cargo.toml\n"
         with self.assertRaisesRegex(ValueError, "exact pinned Cargo"):
             check_workflow(document, "verus.yml")
+
+    def test_codeql_workflow_is_pinned_and_minimally_scoped(self):
+        actual = load_workflow((TOOLS.parent / ".github/workflows/codeql.yml").read_text())
+        self.assertEqual(len(check_workflow(actual, "codeql.yml")), 3)
+        for mutation in ("contents_write", "unpinned_init", "missing_rust", "persist_credentials", "extra_job", "pr_target"):
+            document = copy.deepcopy(actual)
+            analyze = document["jobs"]["analyze"]
+            if mutation == "contents_write":
+                analyze["permissions"]["contents"] = "write"
+            elif mutation == "unpinned_init":
+                analyze["steps"][1]["uses"] = "github/codeql-action/init@" + "a" * 40
+            elif mutation == "missing_rust":
+                analyze["strategy"]["matrix"]["language"] = ["actions", "python"]
+            elif mutation == "persist_credentials":
+                analyze["steps"][0]["with"]["persist-credentials"] = "true"
+            elif mutation == "extra_job":
+                document["jobs"]["extra"] = copy.deepcopy(analyze)
+            elif mutation == "pr_target":
+                document["on"]["pull_request_target"] = ""
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                check_workflow(document, "codeql.yml")
+        with self.assertRaises(ValueError):
+            check_workflow(actual, "unrelated.yml")
+
+    def test_pip_install_in_workflows_requires_hashes(self):
+        document = copy.deepcopy(self.document)
+        document["jobs"]["checks"]["steps"].append({"run": "python -m pip install -r tools/requirements.txt"})
+        with self.assertRaisesRegex(ValueError, "--require-hashes"):
+            check_workflow(document, "fixture.yml")
+        document["jobs"]["checks"]["steps"][-1]["run"] = (
+            "python -m pip install --require-hashes -r tools/requirements.txt"
+        )
+        self.assertTrue(check_workflow(document, "fixture.yml"))
 
     def test_cli_failure_removes_prior_success_evidence(self):
         with tempfile.TemporaryDirectory() as temporary:
