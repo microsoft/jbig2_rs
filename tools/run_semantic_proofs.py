@@ -264,7 +264,7 @@ CURRENT_66_SHARD_ALLOCATION = {
     "public-context": 9,
     "public-decode-results": 10,
     "public-global-results": 5,
-    "reader-error": 5,
+    "reader-error": 14,
     "reference-accounting": 8,
     "reference-catalog": 12,
     "reference-type-classes": 3,
@@ -275,7 +275,7 @@ CURRENT_66_SHARD_ALLOCATION = {
     "segment-header": 15,
     "session-framing": 10,
     "symbol-cardinality": 1,
-    "text-batch": 14,
+    "text-batch": 5,
     "value-bridge": 2,
 }
 RECEIPT_SCHEMA = 3

@@ -325,7 +325,7 @@
     "tools/tests/test_conformance_acquisition.py": "57535afa7a966244302b51554c3dd6dc1fc00dac11fec7f33f49906fe35258f7",
     "tools/check_workflows.py": "5ea85fd0a7a9080f22ce0f2a9d71f4b5022f9a38be15d7aa00036828a4a58a7f",
     "tools/tests/test_workflows.py": "648796c55703571c22413c9da8b040802e6aa61a1beefff5902c9e1b899949ab",
-    ".github/workflows/conformance.yml": "3da7b1553cd8c0661dab3538866712afe5c9b017b2d4e93db36e01a6dec98dc3"
+    ".github/workflows/conformance.yml": "d72db580cd0202ab2f4939b0d3e4d0ee2629931067f79686d222dbafc80b49f8"
   },
   "normalization_controls": {
     "fixture_origin": "Original first-party pixel grids, not official bytes.",

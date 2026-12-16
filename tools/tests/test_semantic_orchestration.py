@@ -663,7 +663,7 @@ class SemanticOrchestrationTests(unittest.TestCase):
 
     @patch.object(runner, "CHECKS", CURRENT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
-    def test_pdfium_profile_moves_one_complete_group_below_the_unchanged_guard(self):
+    def test_pdfium_profile_stays_below_the_unchanged_guard(self):
         # Complete rejected run 48348567923, attempt 2; projections are not acceptance.
         costs = {
             "arithmetic-codec": 773.176, "clone-results": 269.426,
@@ -735,6 +735,29 @@ class SemanticOrchestrationTests(unittest.TestCase):
             sum(costs[row[0]] for row in runner.configured_collector_checks()),
             819.215,
         )
+
+    @patch.object(runner, "CHECKS", CURRENT_CHECKS)
+    @patch.multiple(runner, **LIVE_TOPOLOGY)
+    def test_rejected_run_rebalances_complete_groups_without_relaxing_guard(self):
+        # Run 49297325057 attempt 2: measured groups on shards 5 and 14.
+        costs = {
+            "huffman-field-selection": 163.891211212, "reader-error": 205.766344298,
+            "bitmap-compose": 163.135074706, "collector-sink": 49.404004843,
+            "public-global-results": 99.192290330, "text-batch": 428.460555736,
+            "mmr-horizontal": 220.683130455, "error-wrappers-basic": 311.333285959,
+            "default-limits-1": 97.868508157,
+        }
+        rows = [{"id": row[0], "status": "passed", "seconds": costs.get(row[0], 1)}
+                for row in CURRENT_CHECKS]
+        old_allocation = {**runner.CURRENT_66_SHARD_ALLOCATION,
+                          "text-batch": 14, "reader-error": 5}
+        with patch.object(runner, "CURRENT_66_SHARD_ALLOCATION", old_allocation):
+            with self.assertRaisesRegex(ValueError, "1050-second guard"):
+                runner.measured_shard_seconds(rows)
+        measured = runner.measured_shard_seconds(rows)
+        self.assertAlmostEqual(measured[5], 904.083136827)
+        self.assertAlmostEqual(measured[14], 835.651268869)
+        self.assertLess(max(measured), 950)
 
     @patch.object(runner, "CHECKS", PRE_HUFFMAN_SPLIT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
