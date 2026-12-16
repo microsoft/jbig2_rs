@@ -375,8 +375,8 @@ fn arithmetic_enum_integer_preserves_direct_result_state_and_other_banks() {
     let mut outcomes = [0; 2];
     for (slot, field) in fields.into_iter().enumerate() {
         for bytes in samples {
-            for salt in [0, 1, 23, 46] {
-                let initial = arithmetic_codec_fixture(bytes, 7, salt);
+            for state_offset in [0, 1, 23, 46] {
+                let initial = arithmetic_codec_fixture(bytes, 7, state_offset);
                 let before_banks = initial.integers.slots;
                 let before_iaid = initial.iaid.clone();
                 let mut expected_bank = before_banks[slot];
