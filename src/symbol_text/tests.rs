@@ -27,15 +27,19 @@ use super::*;
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-fn arithmetic_codec_fixture(bytes: &[u8], iaid_count: usize, salt: usize) -> ArithmeticCodec<'_> {
+fn arithmetic_codec_fixture(
+    bytes: &[u8],
+    iaid_count: usize,
+    state_offset: usize,
+) -> ArithmeticCodec<'_> {
     ArithmeticCodec {
         decoder: ArithmeticDecoder::new(bytes).expect("arithmetic constructor"),
         integers: IntegerContexts {
             slots: std::array::from_fn(|slot| {
                 std::array::from_fn(|index| {
                     ArithmeticContext::from_state(
-                        u8::try_from((index * 17 + slot + salt) % 47).unwrap(),
-                        u8::try_from((index / 2 + slot + salt) % 2).unwrap(),
+                        u8::try_from((index * 17 + slot + state_offset) % 47).unwrap(),
+                        u8::try_from((index / 2 + slot + state_offset) % 2).unwrap(),
                     )
                     .unwrap()
                 })
@@ -44,8 +48,8 @@ fn arithmetic_codec_fixture(bytes: &[u8], iaid_count: usize, salt: usize) -> Ari
         iaid: (0..iaid_count)
             .map(|index| {
                 ArithmeticContext::from_state(
-                    u8::try_from((index * 17 + salt) % 47).unwrap(),
-                    u8::try_from((index / 2 + salt) % 2).unwrap(),
+                    u8::try_from((index * 17 + state_offset) % 47).unwrap(),
+                    u8::try_from((index / 2 + state_offset) % 2).unwrap(),
                 )
                 .unwrap()
             })

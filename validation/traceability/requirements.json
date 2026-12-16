@@ -24,7 +24,7 @@
   "model_classifications": {
     "review": "author-navigation-only-not-independent-normative-approval",
     "registry_sha256": "f82c2d491f73f68346f2e8648d7f77e4c1901f8baa52042feb16b5e8f185be34",
-    "project_source_sha256": "df8b3376342b2d452c7bc33b913d26e72e6a2f6f142ec2757dced66aead869ab",
+    "project_source_sha256": "d35d0ffc4827f3cb50a4a25d491f9899cc356e4080d8bd23e689b75b21dc2f3c",
     "families": [
       {
         "file": "specs/huffman_lookup.rs",
@@ -2598,8 +2598,8 @@
     "src/symbol_text/headers.rs": "7142c4a73685be7b2fa48eba9295aba22ca6e4447cffb5859b39ffa12ed31068",
     "src/symbol_text/placement.rs": "caa07e3c5679142ca7d1e5702da5f5dc0e4b2fb54dc518a277ba4d97cc190f0e",
     "src/symbol_text/tables.rs": "fcdb868ded5cd5c0fdedc6467608a7c70e409d2aba35ff956935bb735ce1bf4e",
-    "src/symbol_text/tests/arithmetic_composition.rs": "8749f6561c7b3030deafa47358bd499514821726851cb296d4f00b2ff2110120",
-    "src/symbol_text/tests/codec_and_exports.rs": "4215ca5d6af0d628d33fb5b9818d0c0012f8ef09dddf4b5a73f8db467f02540f",
+    "src/symbol_text/tests/arithmetic_composition.rs": "1ffb53efdbbbf3d916e8a596e14ed040121a7f8172df192d7c03cebd66387421",
+    "src/symbol_text/tests/codec_and_exports.rs": "b8addd1a6766336bb4b07ccbf55cd4e5bf039a5b8ba3c08c2ced181dd4791773",
     "src/symbol_text/tests/dictionary_dispatch.rs": "73ba40871d8fb278dd21302555440d381580cde7251cc9a477fefecb58fb37dd",
     "src/symbol_text/tests/dictionary_dispatch/huffman_aggregation.rs": "0349534fe6854219a69f33105ed9fdf5cdfe63d0298002bdc4a6098c43afcc8b",
     "src/symbol_text/tests/flags_and_tables.rs": "ac4e3ee2b5aadda78ebbe2c7804584f49a48a96816c85fa37adb99aa2a0113fe",

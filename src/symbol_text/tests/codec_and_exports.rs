@@ -34,8 +34,8 @@ fn arithmetic_integer_caller_matches_direct_procedure_and_preserves_other_banks(
     for (slot, field) in fields.into_iter().enumerate() {
         assert_eq!(field.slot(), slot);
         for bytes in samples {
-            for salt in [0, 1, 23, 46] {
-                let mut actual = arithmetic_codec_fixture(bytes, 7, salt);
+            for state_offset in [0, 1, 23, 46] {
+                let mut actual = arithmetic_codec_fixture(bytes, 7, state_offset);
                 let before = actual.integers.slots;
                 let before_iaid = actual.iaid.clone();
                 let mut expected_bank = before[slot];
