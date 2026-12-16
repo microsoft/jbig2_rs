@@ -38,7 +38,7 @@ semantic correctness.
 
 ```sh
 cargo test --all-features
-python3 -m pip install -r tools/requirements.txt
+python3 -m pip install --require-hashes -r tools/requirements.txt
 python3 -B -m unittest discover -s tools/tests -v
 cargo package --locked --list | python3 -B tools/audit_package.py
 python3 -B tools/check_distribution.py --toolchain 1.88.0 --publish-dry-run \

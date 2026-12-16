@@ -49,7 +49,17 @@ RELEASE_PUBLISH = (
 RELEASE_RECHECK = "steps.recheck.outputs.publish_needed == 'true'"
 RELEASE_READ = {"contents": "read", "actions": "read", "checks": "read", "pull-requests": "read"}
 RELEASE_OIDC = {"contents": "read", "id-token": "write"}
+RELEASE_ATTEST = {"contents": "write", "id-token": "write", "attestations": "write"}
+RELEASE_ATTEST_IF = (
+    "always() && github.event_name == 'release' && needs.validate.result == 'success'"
+    " && (needs.publish.result == 'success'"
+    " || (needs.publish.result == 'skipped' && needs.validate.outputs.publish_needed == 'false'))"
+)
 RELEASE_TAG = "${{ github.event.release.tag_name || inputs.tag }}"
+CODEQL_PERMISSIONS = {"actions": "read", "contents": "read", "security-events": "write"}
+CODEQL_ACTION_SHA = "819595899d1cfe1cc8699600736abce75d59edb3"
+ATTEST_PROVENANCE_ACTION = "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8"
+PIP_INSTALL = re.compile(r"\bpip3?(?:\s+install)\b|\bpython3?\s+-m\s+pip\s+install\b")
 COLLECTOR_READY = "needs.whole.result == 'success' && needs.semantic.result == 'success'"
 DISABLED_VERUS_CHECK = re.compile(
     r"(?<![\w-])--(?:no-verify|no-lifetime|no-erasure-check|no-trait-conflicts"
@@ -150,7 +160,7 @@ def check_release_workflow(document):
         or set(events) != {"release", "workflow_dispatch"}
         or events["release"] != {"types": ["published"]}
         or set(inputs) != {"tag", "dry_run"}
-        or set(jobs) != {"validate", "publish"}
+        or set(jobs) != {"validate", "publish", "attest"}
     ):
         raise ValueError("release workflow requires published releases and bounded manual inputs only")
     for name, required in (
@@ -163,8 +173,8 @@ def check_release_workflow(document):
             or not isinstance(inputs[name]["description"], str) or not inputs[name]["description"].strip()
         ):
             raise ValueError("manual release runs must default to credential-free dry runs")
-    validate, publish = jobs["validate"], jobs["publish"]
-    if not isinstance(validate, dict) or not isinstance(publish, dict):
+    validate, publish, attest = jobs["validate"], jobs["publish"], jobs["attest"]
+    if not isinstance(validate, dict) or not isinstance(publish, dict) or not isinstance(attest, dict):
         raise ValueError("release jobs must be mappings")
     if (
         set(validate) != {"if", "runs-on", "timeout-minutes", "permissions", "outputs", "env", "steps"}
@@ -189,9 +199,24 @@ def check_release_workflow(document):
             "VERSION": "${{ needs.validate.outputs.version }}",
             "ARCHIVE_SHA256": "${{ needs.validate.outputs.archive_sha256 }}",
         }
+        or set(attest) != {"needs", "if", "runs-on", "timeout-minutes",
+                          "concurrency", "permissions", "env", "steps"}
+        or attest["needs"] != ["validate", "publish"] or attest["if"] != RELEASE_ATTEST_IF
+        or attest["permissions"] != RELEASE_ATTEST
+        or attest["timeout-minutes"] != "15" or attest["runs-on"] != "ubuntu-latest"
+        or attest["concurrency"] != {
+            "group": "release-attest-jbig2-decoder-${{ github.repository }}", "cancel-in-progress": "false",
+        }
+        or attest["env"] != {
+            "TAG_NAME": "${{ github.event.release.tag_name }}",
+            "COMMIT": "${{ needs.validate.outputs.commit }}",
+            "VERSION": "${{ needs.validate.outputs.version }}",
+            "ARCHIVE_SHA256": "${{ needs.validate.outputs.archive_sha256 }}",
+        }
         or not isinstance(validate["steps"], list) or not isinstance(publish["steps"], list)
-        or len(validate["steps"]) != 9 or len(publish["steps"]) != 11
-        or any(not isinstance(step, dict) for step in validate["steps"] + publish["steps"])
+        or not isinstance(attest["steps"], list)
+        or len(validate["steps"]) != 9 or len(publish["steps"]) != 11 or len(attest["steps"]) != 11
+        or any(not isinstance(step, dict) for step in validate["steps"] + publish["steps"] + attest["steps"])
     ):
         raise ValueError("release source validation, dry-run isolation or publisher-only OIDC changed")
     source_command = (
@@ -233,6 +258,30 @@ def check_release_workflow(document):
                              ' --archive "target/package/jbig2-decoder-${VERSION}.crate"'
                              ' --expected-sha256 "$ARCHIVE_SHA256"'
                              " --verify-published --output target/release-publication/registry.json"}),
+        (attest, 1, {"name": "Preserve trusted validation and SBOM helpers",
+                     "run": 'cp tools/check_release.py "$RUNNER_TEMP/check-release.py"\n'
+                            'cp tools/generate_sbom.py "$RUNNER_TEMP/generate-sbom.py"'}),
+        (attest, 5, {"name": "Rebuild verified release archive",
+                     "run": "cargo +1.88.0 package --locked"}),
+        (attest, 6, {"name": "Verify published crates.io archive before attestation",
+                     "run": 'python -B "$RUNNER_TEMP/check-release.py" --tag "$TAG_NAME" --commit "$COMMIT"'
+                            ' --archive "target/package/jbig2-decoder-${VERSION}.crate"'
+                            ' --expected-sha256 "$ARCHIVE_SHA256"'
+                            " --verify-published --output target/release-attestation/registry.json"}),
+        (attest, 7, {"name": "Generate CycloneDX SBOM",
+                     "run": 'python -B "$RUNNER_TEMP/generate-sbom.py" --manifest Cargo.toml'
+                            ' --archive "target/package/jbig2-decoder-${VERSION}.crate"'
+                            ' --tag "$TAG_NAME" --commit "$COMMIT" --expected-sha256 "$ARCHIVE_SHA256"'
+                            ' --output "target/release-attestation/jbig2-decoder-${VERSION}.cdx.json"'}),
+        (attest, 9, {"name": "Upload verified archive, SBOM and provenance bundle to GitHub Release",
+                     "env": {"GH_TOKEN": "${{ github.token }}",
+                             "BUNDLE_PATH": "${{ steps.provenance.outputs.bundle-path }}"},
+                     "run": 'cp "$BUNDLE_PATH" "target/release-attestation/jbig2-decoder-${VERSION}.crate.sigstore.json"\n'
+                            'gh release upload "$TAG_NAME" \\\n'
+                            '  "target/package/jbig2-decoder-${VERSION}.crate" \\\n'
+                            '  "target/release-attestation/jbig2-decoder-${VERSION}.cdx.json" \\\n'
+                            '  "target/release-attestation/jbig2-decoder-${VERSION}.crate.sigstore.json" \\\n'
+                            '  --clobber'}),
     )
     for job, index, expected in commands:
         actual = {**job["steps"][index]}
@@ -259,6 +308,15 @@ def check_release_workflow(document):
             "name": "release-publication-${{ github.run_id }}-${{ github.run_attempt }}",
             "path": "target/release-publication/*.json", "if-no-files-found": "error",
         }),
+        (attest, 0, "actions/checkout", {"ref": RELEASE_POLICY_REF, "fetch-depth": "0", "persist-credentials": "false"}),
+        (attest, 2, "actions/checkout", {"ref": "${{ needs.validate.outputs.commit }}",
+                                        "fetch-depth": "0", "persist-credentials": "false"}),
+        (attest, 3, "actions/setup-python", {"python-version": "3.13"}),
+        (attest, 4, "dtolnay/rust-toolchain", {"toolchain": "1.88.0"}),
+        (attest, 10, "actions/upload-artifact", {
+            "name": "release-attestation-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "target/release-attestation/*.json", "if-no-files-found": "error",
+        }),
     )
     for job, index, action, settings in actions:
         step = job["steps"][index]
@@ -272,6 +330,63 @@ def check_release_workflow(document):
         "uses": "rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9",
     }:
         raise ValueError("OIDC authentication must use the reviewed pin only after the registry recheck")
+    if attest["steps"][8] != {
+        "name": "Generate SLSA build provenance", "id": "provenance",
+        "uses": ATTEST_PROVENANCE_ACTION,
+        "with": {
+            "subject-path": (
+                "target/package/jbig2-decoder-${{ needs.validate.outputs.version }}.crate\n"
+                "target/release-attestation/jbig2-decoder-${{ needs.validate.outputs.version }}.cdx.json\n"
+            ),
+        },
+    }:
+        raise ValueError("release provenance must use the reviewed attest-build-provenance pin for archive and SBOM")
+
+
+def check_codeql_workflow(document):
+    events = document.get("on", {})
+    jobs = document.get("jobs", {})
+    if (
+        set(document) != {"name", "on", "permissions", "jobs"}
+        or not isinstance(events, dict)
+        or set(events) != {"pull_request", "push", "schedule", "workflow_dispatch"}
+        or events["pull_request"] != {"branches": ["main", "release/0.1", "release/0.2", "release/0.3"]}
+        or events["push"] != {"branches": ["main", "release/0.1", "release/0.2", "release/0.3"]}
+        or not isinstance(events["schedule"], list) or not events["schedule"]
+        or not isinstance(jobs, dict) or set(jobs) != {"analyze"}
+    ):
+        raise ValueError("CodeQL workflow must keep exact triggers and single analyze job")
+    analyze = jobs["analyze"]
+    if (
+        not isinstance(analyze, dict)
+        or analyze.get("permissions") != CODEQL_PERMISSIONS
+        or analyze.get("runs-on") != "ubuntu-latest"
+        or analyze.get("strategy") != {
+            "fail-fast": "false",
+            "matrix": {"language": ["actions", "python", "rust"]},
+        }
+    ):
+        raise ValueError("CodeQL analyze job requires minimal SARIF permissions and actions/python/rust matrix")
+    steps = analyze.get("steps")
+    if not isinstance(steps, list) or len(steps) != 3:
+        raise ValueError("CodeQL analyze job must contain checkout, init and analyze steps only")
+    if (
+        set(steps[0]) != {"uses", "with"}
+        or not isinstance(steps[0]["uses"], str)
+        or steps[0]["uses"].split("@")[0] != "actions/checkout"
+        or steps[0]["with"] != {"persist-credentials": "false"}
+        or steps[1] != {
+            "name": "Initialize CodeQL",
+            "uses": f"github/codeql-action/init@{CODEQL_ACTION_SHA}",
+            "with": {"languages": "${{ matrix.language }}", "build-mode": "none"},
+        }
+        or steps[2] != {
+            "name": "Perform CodeQL Analysis",
+            "uses": f"github/codeql-action/analyze@{CODEQL_ACTION_SHA}",
+            "with": {"category": "/language:${{ matrix.language }}"},
+        }
+    ):
+        raise ValueError("CodeQL steps must use pinned checkout and codeql-action init/analyze with build-mode none")
 
 
 def selected_toolchain(step, job):
@@ -629,6 +744,8 @@ def check_workflow(document, name):
             raise ValueError("distribution checks require the actual isolated publication dry run")
     if name in {"release.yml", "release.yaml"}:
         check_release_workflow(document)
+    if name in {"codeql.yml", "codeql.yaml"}:
+        check_codeql_workflow(document)
     if name in {"conformance.yml", "conformance.yaml"}:
         if document["on"] != {"workflow_dispatch": ""} or set(jobs) != {"official"}:
             raise ValueError("official conformance requires manual trusted-main execution only")
@@ -673,7 +790,7 @@ def check_workflow(document, name):
         if not isinstance(job, dict):
             raise ValueError(f"{name}/{job_name}: job must be a mapping")
         if "permissions" in job:
-            if name not in {"release.yml", "release.yaml"}:
+            if name not in {"release.yml", "release.yaml", "codeql.yml", "codeql.yaml"}:
                 read_permissions(job["permissions"])
         timeout = job.get("timeout-minutes")
         maximum = 120 if name in {"release.yml", "release.yaml"} and job_name == "validate" else 60
@@ -694,6 +811,10 @@ def check_workflow(document, name):
                 raise ValueError(f"{name}/{job_name}: a step must choose either uses or run")
             if step.get("continue-on-error", "false") != "false" or "permissions" in step:
                 raise ValueError(f"{name}/{job_name}: step failure/permission override is unsupported")
+            if "run" in step and isinstance(step["run"], str):
+                for raw_line in step["run"].replace("\\\n", " ").splitlines():
+                    if PIP_INSTALL.search(raw_line) and "--require-hashes" not in raw_line:
+                        raise ValueError(f"{name}/{job_name}: pip install must enforce --require-hashes")
             if "uses" not in step:
                 continue
             reference = step["uses"]

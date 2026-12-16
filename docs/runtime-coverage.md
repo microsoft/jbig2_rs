@@ -70,7 +70,7 @@ run all ratchet checks.
 After installing the recorded development dependencies and pinned tools:
 
 ```sh
-python3 -m pip install -r tools/requirements.txt
+python3 -m pip install --require-hashes -r tools/requirements.txt
 rustup component add llvm-tools-preview --toolchain nightly-2026-10-12
 cargo +nightly-2026-10-12 install cargo-llvm-cov --version 0.9.1 --locked
 python3 -B tools/run_coverage.py --base-ref HEAD

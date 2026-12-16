@@ -527,7 +527,7 @@ coverage remain unqualified.
 ## Reproduction
 
 ```sh
-python3 -m pip install -r tools/requirements.txt
+python3 -m pip install --require-hashes -r tools/requirements.txt
 python3 -B tools/check_traceability.py --discover-tests \
   --output target/traceability/reference-report.json
 python3 -B tools/check_traceability.py \
