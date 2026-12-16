@@ -759,6 +759,37 @@ class SemanticOrchestrationTests(unittest.TestCase):
         self.assertAlmostEqual(measured[14], 835.651268869)
         self.assertLess(max(measured), 950)
 
+    @patch.object(runner, "CHECKS", CURRENT_CHECKS)
+    @patch.multiple(runner, **LIVE_TOPOLOGY)
+    def test_rejected_run_rebalances_shards_six_and_nine_below_guard(self):
+        # Run 49778846012 attempt 2: measured groups on shards 6, 9, 10, and 13.
+        costs = {
+            "document-count": 483.5, "huffman-setup": 264.2,
+            "page-finish": 225.9, "default-limits-2": 99.9,
+            "public-context": 409.3, "arithmetic-integer": 310.6,
+            "colour-rgb": 171.1, "default-decoder-1": 104.2, "owned-decode": 70.2,
+            "session-framing": 299.8, "public-decode-results": 174.2,
+            "arithmetic-initialization": 137.5, "mmr-prefix": 97.5,
+            "integer-state": 256.1, "error-conversion": 245.8,
+            "arithmetic-certainty": 141.4, "region-dispatch": 83.3,
+        }
+        rows = [{"id": row[0], "status": "passed", "seconds": costs.get(row[0], 1)}
+                for row in CURRENT_CHECKS]
+        old_allocation = {
+            **runner.CURRENT_66_SHARD_ALLOCATION,
+            "huffman-setup": 6, "arithmetic-initialization": 10,
+            "public-context": 9, "integer-state": 13,
+        }
+        with patch.object(runner, "CURRENT_66_SHARD_ALLOCATION", old_allocation):
+            with self.assertRaisesRegex(ValueError, "1050-second guard"):
+                runner.measured_shard_seconds(rows)
+        measured = runner.measured_shard_seconds(rows)
+        self.assertAlmostEqual(measured[6], 946.8)
+        self.assertAlmostEqual(measured[10], 835.7)
+        self.assertAlmostEqual(measured[9], 912.2)
+        self.assertAlmostEqual(measured[13], 879.8)
+        self.assertLess(max(measured), 950)
+
     @patch.object(runner, "CHECKS", PRE_HUFFMAN_SPLIT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
     def test_field_selection_adds_one_complete_group_without_retiming_old_profiles(self):
