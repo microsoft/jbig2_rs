@@ -57,7 +57,7 @@ RELEASE_ATTEST_IF = (
 )
 RELEASE_TAG = "${{ github.event.release.tag_name || inputs.tag }}"
 CODEQL_PERMISSIONS = {"actions": "read", "contents": "read", "security-events": "write"}
-CODEQL_ACTION_SHA = "819595899d1cfe1cc8699600736abce75d59edb3"
+CODEQL_ACTION_SHA = "536ab0cf61cdc964bbc218ac93b5274e7c297b2c"
 ATTEST_PROVENANCE_ACTION = "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8"
 PIP_INSTALL = re.compile(r"\bpip3?(?:\s+install)\b|\bpython3?\s+-m\s+pip\s+install\b")
 COLLECTOR_READY = "needs.whole.result == 'success' && needs.semantic.result == 'success'"
