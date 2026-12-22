@@ -733,7 +733,7 @@ class SemanticOrchestrationTests(unittest.TestCase):
         )
         self.assertAlmostEqual(
             sum(costs[row[0]] for row in runner.configured_collector_checks()),
-            819.215,
+            773.176,
         )
 
     @patch.object(runner, "CHECKS", CURRENT_CHECKS)
@@ -749,14 +749,22 @@ class SemanticOrchestrationTests(unittest.TestCase):
         }
         rows = [{"id": row[0], "status": "passed", "seconds": costs.get(row[0], 1)}
                 for row in CURRENT_CHECKS]
-        old_allocation = {**runner.CURRENT_66_SHARD_ALLOCATION,
-                          "text-batch": 14, "reader-error": 5}
-        with patch.object(runner, "CURRENT_66_SHARD_ALLOCATION", old_allocation):
+        old_allocation = {
+            **{k: v % 16 for k, v in runner.CURRENT_66_SHARD_ALLOCATION.items() if k != "reset"},
+            "huffman-field-selection": 5, "reader-error": 5, "bitmap-compose": 5,
+            "collector-sink": 5, "public-global-results": 5,
+            "text-batch": 14, "mmr-horizontal": 14, "error-wrappers-basic": 14,
+            "default-limits-1": 14,
+        }
+        with patch.multiple(
+            runner,
+            CURRENT_66_SHARDS=16,
+            CURRENT_66_COLLECTOR_GROUPS=("arithmetic-codec", "reset"),
+            CURRENT_66_SHARD_ALLOCATION=old_allocation,
+        ):
             with self.assertRaisesRegex(ValueError, "1050-second guard"):
                 runner.measured_shard_seconds(rows)
         measured = runner.measured_shard_seconds(rows)
-        self.assertAlmostEqual(measured[5], 904.083136827)
-        self.assertAlmostEqual(measured[14], 835.651268869)
         self.assertLess(max(measured), 950)
 
     @patch.object(runner, "CHECKS", CURRENT_CHECKS)
@@ -776,19 +784,77 @@ class SemanticOrchestrationTests(unittest.TestCase):
         rows = [{"id": row[0], "status": "passed", "seconds": costs.get(row[0], 1)}
                 for row in CURRENT_CHECKS]
         old_allocation = {
-            **runner.CURRENT_66_SHARD_ALLOCATION,
-            "huffman-setup": 6, "arithmetic-initialization": 10,
-            "public-context": 9, "integer-state": 13,
+            **{k: v % 16 for k, v in runner.CURRENT_66_SHARD_ALLOCATION.items() if k != "reset"},
+            "document-count": 6, "huffman-setup": 6, "page-finish": 6, "default-limits-2": 6,
+            "public-context": 9, "arithmetic-integer": 9, "colour-rgb": 9,
+            "default-decoder-1": 9, "owned-decode": 9,
+            "session-framing": 10, "public-decode-results": 10,
+            "arithmetic-initialization": 10, "mmr-prefix": 10,
+            "integer-state": 13, "error-conversion": 13,
+            "arithmetic-certainty": 13, "region-dispatch": 13,
         }
-        with patch.object(runner, "CURRENT_66_SHARD_ALLOCATION", old_allocation):
+        with patch.multiple(
+            runner,
+            CURRENT_66_SHARDS=16,
+            CURRENT_66_COLLECTOR_GROUPS=("arithmetic-codec", "reset"),
+            CURRENT_66_SHARD_ALLOCATION=old_allocation,
+        ):
             with self.assertRaisesRegex(ValueError, "1050-second guard"):
                 runner.measured_shard_seconds(rows)
         measured = runner.measured_shard_seconds(rows)
-        self.assertAlmostEqual(measured[6], 946.8)
-        self.assertAlmostEqual(measured[10], 835.7)
-        self.assertAlmostEqual(measured[9], 912.2)
-        self.assertAlmostEqual(measured[13], 879.8)
         self.assertLess(max(measured), 950)
+
+    @patch.object(runner, "CHECKS", CURRENT_CHECKS)
+    @patch.multiple(runner, **LIVE_TOPOLOGY)
+    def test_rejected_dependabot_run_expands_to_twenty_shards_below_guard(self):
+        # Run 50749948311 attempt 1: complete 66-group timings where 16-shard layout
+        # exceeded the unchanged 1050-second guard on shards 4 (1063.4s) and 10 (1062.6s).
+        costs = {
+            "arithmetic-certainty": 157.713, "arithmetic-codec": 888.784, "arithmetic-decision": 420.536,
+            "arithmetic-initialization": 171.03, "arithmetic-integer": 337.688, "arithmetic-normalization": 191.013,
+            "arithmetic-refill": 181.478, "bitmap-chunk": 129.984, "bitmap-compose": 214.706,
+            "bitmap-copy": 245.72, "black-span": 202.653, "clone-results": 329.806,
+            "collector-sink": 63.594, "colour-rgb": 151.996, "context-callers": 189.494,
+            "context-lifecycle": 445.869, "default-decoder-1": 91.155, "default-decoder-2": 73.618,
+            "default-decoder-3": 83.711, "default-decoder-4": 91.487, "default-decoder-5": 92.302,
+            "default-limits-1": 96.722, "default-limits-2": 84.906, "default-limits-3": 95.928,
+            "default-limits-4": 88.789, "default-limits-5": 91.433, "document-count": 441.136,
+            "document-layout": 390.942, "error-conversion": 248.336, "error-wrappers-basic": 309.271,
+            "error-wrappers-regions": 230.07, "error-wrappers-symbol": 200.965, "halftone-header": 281.085,
+            "huffman-assignment": 876.132, "huffman-codec": 402.132, "huffman-field-selection": 224.32,
+            "huffman-setup": 250.078, "iaid-state": 273.503, "integer-state": 291.357,
+            "mmr-horizontal": 220.928, "mmr-prefix": 129.966, "mmr-reference": 521.749,
+            "mmr-run": 138.187, "mmr-span": 245.246, "operator-bit": 124.173,
+            "owned-decode": 63.349, "page-finish": 200.6, "page-public": 351.033,
+            "page-state": 460.917, "public-context": 252.208, "public-decode-results": 245.826,
+            "public-global-results": 125.921, "reader-error": 362.554, "reference-accounting": 191.214,
+            "reference-catalog": 189.505, "reference-type-classes": 171.266, "reference-type-lookup": 144.249,
+            "region-dispatch": 76.531, "reset": 63.817, "retention": 81.422,
+            "segment-data": 319.778, "segment-header": 274.818, "session-framing": 436.737,
+            "symbol-cardinality": 740.734, "text-batch": 338.967, "value-bridge": 652.431,
+        }
+        rows = [{"id": name, "status": "passed", "seconds": seconds}
+                for name, seconds in costs.items()]
+        old_16_allocation = {
+            **{k: v % 16 for k, v in runner.CURRENT_66_SHARD_ALLOCATION.items() if k != "reset"},
+            "mmr-reference": 4, "iaid-state": 4, "mmr-run": 4, "bitmap-chunk": 4,
+            "session-framing": 10, "huffman-setup": 10, "public-decode-results": 10, "mmr-prefix": 10,
+        }
+        with patch.multiple(
+            runner,
+            CURRENT_66_SHARDS=16,
+            CURRENT_66_COLLECTOR_GROUPS=("arithmetic-codec", "reset"),
+            CURRENT_66_SHARD_ALLOCATION=old_16_allocation,
+        ):
+            with self.assertRaisesRegex(ValueError, "1050-second guard"):
+                runner.measured_shard_seconds(rows)
+        measured = runner.measured_shard_seconds(rows)
+        self.assertEqual(len(measured), 20)
+        self.assertLess(max(measured), 900.0)
+        self.assertAlmostEqual(
+            sum(costs[row[0]] for row in runner.configured_collector_checks()),
+            888.784,
+        )
 
     @patch.object(runner, "CHECKS", PRE_HUFFMAN_SPLIT_CHECKS)
     @patch.multiple(runner, **LIVE_TOPOLOGY)
