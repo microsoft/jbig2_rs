@@ -323,8 +323,8 @@
     "validation/conformance/expected-differences.json": "e5ed1fad86ed60bf46808e4519c2116f222f3190b8a127e3d3a18925b87d4a91",
     "validation/conformance/fetch_itu.py": "ef7d846d05440ff052581de0d04caaa76f6e9cc9582ee1b9fb8baff34b89e86b",
     "tools/tests/test_conformance_acquisition.py": "57535afa7a966244302b51554c3dd6dc1fc00dac11fec7f33f49906fe35258f7",
-    "tools/check_workflows.py": "5ea85fd0a7a9080f22ce0f2a9d71f4b5022f9a38be15d7aa00036828a4a58a7f",
-    "tools/tests/test_workflows.py": "648796c55703571c22413c9da8b040802e6aa61a1beefff5902c9e1b899949ab",
+    "tools/check_workflows.py": "a306ab21e5980380a64cef27c3fa55dc33a3c5f898598638b551114bbc3dfd24",
+    "tools/tests/test_workflows.py": "b5b13c74ec3b734c642ab189043f0272231c053485a486fca59d51851f6f807b",
     ".github/workflows/conformance.yml": "d72db580cd0202ab2f4939b0d3e4d0ee2629931067f79686d222dbafc80b49f8"
   },
   "normalization_controls": {
@@ -1229,7 +1229,7 @@
     "normative_approval": false,
     "conformance_pass": false
   },
-  "validation_binding_note": "Current trust/workflow/provenance fixture hashes are refreshed after their stricter source gates. This metadata-only validation binding update does not rerun or relabel official/native/oracle observations, change any pending diagnosis or grant normative/public-release approval. The complete source inventory additionally includes src/symbol_text/tests/huffman_symbol_ids.rs, whose non-test projection is empty. This test-only inventory addition preserves the original execution identities and outcomes.",
+  "validation_binding_note": "Current trust/workflow/provenance fixture hashes are refreshed after their stricter source gates. This metadata-only validation binding update does not rerun or relabel official/native/oracle observations, change any pending diagnosis or grant normative/public-release approval. The complete source inventory additionally includes src/symbol_text/tests/huffman_symbol_ids.rs, whose non-test projection is empty. This test-only inventory addition preserves the original execution identities and outcomes. Workflow checker and test identities are refreshed for the CodeQL action pin update and 20-shard Verus profile only; conformance evidence and release gates are unchanged.",
   "previous_source_revision": "b45340399417abd820de7b9c7ebc533d297d45fd",
   "dictionary_fixed_ids_replay": {
     "source_revision": "3a1b3b4bf6bb3d6bd0090fce2b3268fe6aed8dce",
