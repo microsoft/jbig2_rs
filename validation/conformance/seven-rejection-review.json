@@ -323,8 +323,8 @@
     "validation/conformance/expected-differences.json": "e5ed1fad86ed60bf46808e4519c2116f222f3190b8a127e3d3a18925b87d4a91",
     "validation/conformance/fetch_itu.py": "ef7d846d05440ff052581de0d04caaa76f6e9cc9582ee1b9fb8baff34b89e86b",
     "tools/tests/test_conformance_acquisition.py": "57535afa7a966244302b51554c3dd6dc1fc00dac11fec7f33f49906fe35258f7",
-    "tools/check_workflows.py": "a306ab21e5980380a64cef27c3fa55dc33a3c5f898598638b551114bbc3dfd24",
-    "tools/tests/test_workflows.py": "b5b13c74ec3b734c642ab189043f0272231c053485a486fca59d51851f6f807b",
+    "tools/check_workflows.py": "58ca229149cd08ebec4fc29258da5d61f0ac323cb8124b11bfbbb9454a87d633",
+    "tools/tests/test_workflows.py": "4f42ad7347e33a3eeecd677d65dd3e5bcb09490b0182a8a76379c62915712baa",
     ".github/workflows/conformance.yml": "d72db580cd0202ab2f4939b0d3e4d0ee2629931067f79686d222dbafc80b49f8"
   },
   "normalization_controls": {
@@ -1355,6 +1355,10 @@
     "source_revision": "f4ba17a8f02596038da5d966e748f32ac7e7ab34",
     "results_sha256": "b6607a6ce27fe85c06441a8f276a192afe95dceb8e7db462c924d713b533260c",
     "scope": "Fresh exact original ten-case strict replay; historical dispositions and normative approval are not renewed."
+  },
+  "verus_timeout_policy_update": {
+    "scope": "The whole Verus job cap increased from 20 to 40 minutes after a run timed out during semantic checks. The workflow policy and tests were updated to match; conformance outcomes, historical dispositions and normative approval are unchanged.",
+    "timed_out_run": "https://github.com/microsoft/jbig2_rs/actions/runs/52246717725"
   },
   "owned_decode_replay": {
     "source_revision": "f2ded09787e983edf76ed05a7487fabcbedfe728",
