@@ -432,11 +432,11 @@ def check_verus_sharding(document):
         raise ValueError("Verus requires whole, semantic and stable verify collector jobs")
     whole, semantic, verify = (jobs[name] for name in ("whole", "semantic", "verify"))
     if (
-        whole.get("timeout-minutes") != "20"
+        whole.get("timeout-minutes") != "40"
         or semantic.get("timeout-minutes") != "30"
         or verify.get("timeout-minutes") != "20"
     ):
-        raise ValueError("Verus job caps must remain 20 minutes, except 30 minutes for semantic shards")
+        raise ValueError("Verus job caps must remain 40 minutes for whole, 30 for semantic and 20 for verify")
     if (
         semantic.get("needs") != "whole"
         or semantic.get("strategy") != {
